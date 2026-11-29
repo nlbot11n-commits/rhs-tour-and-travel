@@ -150,6 +150,166 @@ function paymentMethodLabel(method) {
 
 
 // =========================
+// CUSTOMER WHATSAPP NUMBER
+// =========================
+
+function whatsappNumber(phone) {
+
+  let value =
+    String(phone || "")
+      .replace(/\D/g, "");
+
+  if (!value) {
+    return "";
+  }
+
+  // Bangladesh local number
+  // 018XXXXXXXX -> 88018XXXXXXXX
+  if (
+    value.startsWith("01") &&
+    value.length === 11
+  ) {
+    return "88" + value;
+  }
+
+  // Already international
+  if (
+    value.startsWith("880")
+  ) {
+    return value;
+  }
+
+  return value;
+}
+
+
+// =========================
+// GET RECEIPT LINK
+// =========================
+
+async function getReceiptUrl(
+  bookingId
+) {
+
+  const data =
+    await api(
+      `/admin/bookings/${encodeURIComponent(
+        bookingId
+      )}/receipt`
+    );
+
+  return data.receiptUrl;
+}
+
+
+// =========================
+// OPEN RECEIPT
+// =========================
+
+async function openReceipt(
+  booking
+) {
+
+  try {
+
+    const receiptUrl =
+      await getReceiptUrl(
+        booking.booking_id
+      );
+
+    window.open(
+      receiptUrl,
+      "_blank"
+    );
+
+  } catch (err) {
+
+    $("loadMessage").textContent =
+      err.message;
+  }
+}
+
+
+// =========================
+// SEND RECEIPT
+// =========================
+
+async function sendReceipt(
+  booking
+) {
+
+  try {
+
+    const receiptUrl =
+      await getReceiptUrl(
+        booking.booking_id
+      );
+
+
+    const message =
+      `Hello ${booking.customer_name},
+
+Your booking with RHS TOUR & TRAVELS has been confirmed and your payment has been received.
+
+Booking Reference: ${booking.booking_id}
+Package: ${booking.package_name}
+Travel Date: ${booking.travel_date}
+People: ${booking.people}
+
+🧾 Your official payment receipt:
+${receiptUrl}
+
+Thank you for choosing RHS TOUR & TRAVELS.
+Explore • Travel • Discover`;
+
+
+    const phone =
+      whatsappNumber(
+        booking.phone
+      );
+
+
+    // Try customer WhatsApp directly
+    if (phone) {
+
+      const whatsappUrl =
+        "https://wa.me/" +
+        phone +
+        "?text=" +
+        encodeURIComponent(
+          message
+        );
+
+      window.open(
+        whatsappUrl,
+        "_blank"
+      );
+
+      return;
+    }
+
+
+    // Fallback if phone is missing
+    const genericUrl =
+      "https://wa.me/?text=" +
+      encodeURIComponent(
+        message
+      );
+
+    window.open(
+      genericUrl,
+      "_blank"
+    );
+
+  } catch (err) {
+
+    $("loadMessage").textContent =
+      err.message;
+  }
+}
+
+
+// =========================
 // BOOKINGS
 // =========================
 
@@ -220,7 +380,9 @@ async function loadBookings() {
       referenceTd.textContent =
         b.booking_id;
 
-      tr.appendChild(referenceTd);
+      tr.appendChild(
+        referenceTd
+      );
 
 
       // =========================
@@ -236,7 +398,9 @@ async function loadBookings() {
       customerTd.style.whiteSpace =
         "pre-line";
 
-      tr.appendChild(customerTd);
+      tr.appendChild(
+        customerTd
+      );
 
 
       // =========================
@@ -249,7 +413,9 @@ async function loadBookings() {
       packageTd.textContent =
         b.package_name;
 
-      tr.appendChild(packageTd);
+      tr.appendChild(
+        packageTd
+      );
 
 
       // =========================
@@ -262,7 +428,9 @@ async function loadBookings() {
       dateTd.textContent =
         b.travel_date;
 
-      tr.appendChild(dateTd);
+      tr.appendChild(
+        dateTd
+      );
 
 
       // =========================
@@ -275,7 +443,9 @@ async function loadBookings() {
       peopleTd.textContent =
         b.people;
 
-      tr.appendChild(peopleTd);
+      tr.appendChild(
+        peopleTd
+      );
 
 
       // =========================
@@ -290,7 +460,9 @@ async function loadBookings() {
           b.payment_method
         );
 
-      tr.appendChild(paymentMethodTd);
+      tr.appendChild(
+        paymentMethodTd
+      );
 
 
       // =========================
@@ -308,7 +480,9 @@ async function loadBookings() {
           ? "700"
           : "400";
 
-      tr.appendChild(transactionTd);
+      tr.appendChild(
+        transactionTd
+      );
 
 
       // =========================
@@ -326,7 +500,6 @@ async function loadBookings() {
         paymentStatusLabel(
           b.payment_status
         );
-
 
       paymentStatusTd.appendChild(
         paymentStatusText
@@ -350,7 +523,9 @@ async function loadBookings() {
           "8px";
 
 
-        // PAID BUTTON
+        // =========================
+        // MARK PAID
+        // =========================
 
         const paidButton =
           document.createElement("button");
@@ -380,18 +555,20 @@ async function loadBookings() {
             paidButton.disabled =
               true;
 
-
             try {
 
               await api(
-                `/admin/bookings/${encodeURIComponent(b.booking_id)}/payment`,
+                `/admin/bookings/${encodeURIComponent(
+                  b.booking_id
+                )}/payment`,
                 {
                   method: "PATCH",
 
-                  body: JSON.stringify({
-                    paymentStatus:
-                      "paid"
-                  })
+                  body:
+                    JSON.stringify({
+                      paymentStatus:
+                        "paid"
+                    })
                 }
               );
 
@@ -411,7 +588,9 @@ async function loadBookings() {
         );
 
 
-        // REJECT BUTTON
+        // =========================
+        // REJECT
+        // =========================
 
         const rejectButton =
           document.createElement("button");
@@ -441,18 +620,20 @@ async function loadBookings() {
             rejectButton.disabled =
               true;
 
-
             try {
 
               await api(
-                `/admin/bookings/${encodeURIComponent(b.booking_id)}/payment`,
+                `/admin/bookings/${encodeURIComponent(
+                  b.booking_id
+                )}/payment`,
                 {
                   method: "PATCH",
 
-                  body: JSON.stringify({
-                    paymentStatus:
-                      "rejected"
-                  })
+                  body:
+                    JSON.stringify({
+                      paymentStatus:
+                        "rejected"
+                    })
                 }
               );
 
@@ -481,6 +662,78 @@ async function loadBookings() {
         );
 
 
+        // =========================
+        // RECEIPT BUTTONS
+        // =========================
+
+        if (
+          b.payment_status === "paid" &&
+          b.status === "confirmed"
+        ) {
+
+          // VIEW RECEIPT
+
+          const receiptButton =
+            document.createElement("button");
+
+          receiptButton.type =
+            "button";
+
+          receiptButton.textContent =
+            "🧾 View Receipt";
+
+          receiptButton.className =
+            "secondary";
+
+          receiptButton.style.marginTop =
+            "6px";
+
+
+          receiptButton.addEventListener(
+            "click",
+            () => {
+              openReceipt(b);
+            }
+          );
+
+
+          // SEND RECEIPT
+
+          const sendButton =
+            document.createElement("button");
+
+          sendButton.type =
+            "button";
+
+          sendButton.textContent =
+            "📱 Send Receipt";
+
+          sendButton.className =
+            "secondary";
+
+          sendButton.style.marginTop =
+            "6px";
+
+
+          sendButton.addEventListener(
+            "click",
+            () => {
+              sendReceipt(b);
+            }
+          );
+
+
+          paymentActions.appendChild(
+            receiptButton
+          );
+
+          paymentActions.appendChild(
+            sendButton
+          );
+
+        }
+
+
         paymentStatusTd.appendChild(
           paymentActions
         );
@@ -504,11 +757,13 @@ async function loadBookings() {
         document.createElement("select");
 
 
-      for (const s of [
-        "pending",
-        "confirmed",
-        "cancelled"
-      ]) {
+      for (
+        const s of [
+          "pending",
+          "confirmed",
+          "cancelled"
+        ]
+      ) {
 
         const o =
           document.createElement("option");
@@ -538,14 +793,17 @@ async function loadBookings() {
           try {
 
             await api(
-              `/admin/bookings/${encodeURIComponent(b.booking_id)}`,
+              `/admin/bookings/${encodeURIComponent(
+                b.booking_id
+              )}`,
               {
                 method: "PATCH",
 
-                body: JSON.stringify({
-                  status:
-                    sel.value
-                })
+                body:
+                  JSON.stringify({
+                    status:
+                      sel.value
+                  })
               }
             );
 
@@ -594,7 +852,9 @@ async function loadBookings() {
       );
 
 
-      body.appendChild(tr);
+      body.appendChild(
+        tr
+      );
     }
 
 
@@ -621,15 +881,12 @@ async function loadPackages() {
   body.innerHTML =
     '<tr><td colspan="4">Loading packages…</td></tr>';
 
-
   try {
 
     const { packages } =
       await api("/packages");
 
-
     body.replaceChildren();
-
 
     if (!packages.length) {
 
@@ -638,7 +895,6 @@ async function loadPackages() {
 
       return;
     }
-
 
     for (const p of packages) {
 
@@ -775,11 +1031,14 @@ async function loadPackages() {
           try {
 
             await api(
-              `/admin/packages/${encodeURIComponent(p.id)}`,
+              `/admin/packages/${encodeURIComponent(
+                p.id
+              )}`,
               {
                 method: "DELETE"
               }
             );
+
 
             await loadPackages();
 
@@ -805,7 +1064,9 @@ async function loadPackages() {
         actionTd
       );
 
-      body.appendChild(tr);
+      body.appendChild(
+        tr
+      );
     }
 
   } catch (err) {
@@ -828,37 +1089,54 @@ $("packageForm").addEventListener(
 
 
     const editId =
-      $("packageEditId").value.trim();
+      $("packageEditId")
+        .value
+        .trim();
 
 
     const data = {
 
       id:
-        $("packageId").value.trim(),
+        $("packageId")
+          .value
+          .trim(),
 
       name:
-        $("packageName").value.trim(),
+        $("packageName")
+          .value
+          .trim(),
 
       category:
-        $("packageCategory").value,
+        $("packageCategory")
+          .value,
 
       price:
-        $("packagePrice").value,
+        $("packagePrice")
+          .value,
 
       oldPrice:
-        $("packageOldPrice").value,
+        $("packageOldPrice")
+          .value,
 
       tag:
-        $("packageTag").value.trim(),
+        $("packageTag")
+          .value
+          .trim(),
 
       priceLabel:
-        $("packagePriceLabel").value.trim(),
+        $("packagePriceLabel")
+          .value
+          .trim(),
 
       image:
-        $("packageImage").value.trim(),
+        $("packageImage")
+          .value
+          .trim(),
 
       description:
-        $("packageDescription").value.trim()
+        $("packageDescription")
+          .value
+          .trim()
     };
 
 
@@ -873,10 +1151,14 @@ $("packageForm").addEventListener(
       if (editId) {
 
         await api(
-          `/admin/packages/${encodeURIComponent(editId)}`,
+          `/admin/packages/${encodeURIComponent(
+            editId
+          )}`,
           {
             method: "PATCH",
-            body: JSON.stringify(data)
+
+            body:
+              JSON.stringify(data)
           }
         );
 
@@ -886,7 +1168,9 @@ $("packageForm").addEventListener(
           "/admin/packages",
           {
             method: "POST",
-            body: JSON.stringify(data)
+
+            body:
+              JSON.stringify(data)
           }
         );
       }
@@ -953,7 +1237,6 @@ async function loadGallery() {
 
   const box =
     $("galleryRows");
-
 
   box.innerHTML =
     "Loading gallery…";
@@ -1032,6 +1315,7 @@ async function loadGallery() {
           $("gallerySave").textContent =
             "Update Photo";
 
+
           window.scrollTo({
             top:
               $("galleryForm").offsetTop,
@@ -1074,6 +1358,7 @@ async function loadGallery() {
               }
             );
 
+
             await loadGallery();
 
           } catch (err) {
@@ -1087,11 +1372,8 @@ async function loadGallery() {
 
 
       card.appendChild(img);
-
       card.appendChild(caption);
-
       card.appendChild(edit);
-
       card.appendChild(del);
 
       box.appendChild(card);
@@ -1117,16 +1399,22 @@ $("galleryForm").addEventListener(
 
 
     const editId =
-      $("galleryEditId").value.trim();
+      $("galleryEditId")
+        .value
+        .trim();
 
 
     const data = {
 
       image:
-        $("galleryImage").value.trim(),
+        $("galleryImage")
+          .value
+          .trim(),
 
       caption:
-        $("galleryCaption").value.trim()
+        $("galleryCaption")
+          .value
+          .trim()
     };
 
 
@@ -1144,7 +1432,9 @@ $("galleryForm").addEventListener(
           `/admin/gallery/${editId}`,
           {
             method: "PATCH",
-            body: JSON.stringify(data)
+
+            body:
+              JSON.stringify(data)
           }
         );
 
@@ -1154,7 +1444,9 @@ $("galleryForm").addEventListener(
           "/admin/gallery",
           {
             method: "POST",
-            body: JSON.stringify(data)
+
+            body:
+              JSON.stringify(data)
           }
         );
       }
