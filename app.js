@@ -11,6 +11,23 @@ let packages = [];
 
 
 // =========================
+// ELEMENTS
+// =========================
+
+const grid = document.getElementById("packageGrid");
+const select = document.getElementById("packageSelect");
+
+
+// =========================
+// MONEY FORMAT
+// =========================
+
+function money(n) {
+  return "৳" + Number(n).toLocaleString("en-BD");
+}
+
+
+// =========================
 // LOAD PACKAGES FROM DATABASE
 // =========================
 
@@ -18,11 +35,9 @@ async function loadPackages() {
 
   try {
 
-    const response =
-      await fetch("/api/packages");
+    const response = await fetch("/api/packages");
 
-    const data =
-      await response.json();
+    const data = await response.json();
 
     if (!response.ok) {
       throw new Error(
@@ -30,18 +45,17 @@ async function loadPackages() {
       );
     }
 
-    packages =
-      (data.packages || []).map(p => ({
-        id: p.id,
-        name: p.name,
-        category: p.category,
-        price: p.price,
-        oldPrice: p.old_price,
-        tag: p.tag,
-        image: p.image,
-        desc: p.description,
-        priceLabel: p.price_label || "From"
-      }));
+    packages = (data.packages || []).map(p => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      price: p.price,
+      oldPrice: p.old_price,
+      tag: p.tag,
+      image: p.image,
+      desc: p.description,
+      priceLabel: p.price_label || "From"
+    }));
 
     renderPackages();
 
@@ -54,31 +68,13 @@ async function loadPackages() {
       error
     );
 
-    grid.innerHTML =
-      "<p>Tour packages could not be loaded. Please try again later.</p>";
+    if (grid) {
+      grid.innerHTML =
+        "<p>Tour packages could not be loaded. Please try again later.</p>";
+    }
+
   }
-}
 
-
-// =========================
-// ELEMENTS
-// =========================
-
-const grid =
-  document.getElementById("packageGrid");
-
-const select =
-  document.getElementById("packageSelect");
-
-
-// =========================
-// MONEY FORMAT
-// =========================
-
-function money(n) {
-
-  return "৳" +
-    Number(n).toLocaleString("en-BD");
 }
 
 
@@ -88,15 +84,14 @@ function money(n) {
 
 function renderPackages(filter = "all") {
 
+  if (!grid) return;
+
   grid.innerHTML = "";
 
-
-  const filtered =
-    packages.filter(p =>
-      filter === "all" ||
-      p.category === filter
-    );
-
+  const filtered = packages.filter(p =>
+    filter === "all" ||
+    p.category === filter
+  );
 
   if (!filtered.length) {
 
@@ -106,7 +101,6 @@ function renderPackages(filter = "all") {
     return;
   }
 
-
   filtered.forEach(p => {
 
     const card =
@@ -114,7 +108,6 @@ function renderPackages(filter = "all") {
 
     card.className =
       "package-card";
-
 
     card.innerHTML = `
 
@@ -134,7 +127,7 @@ function renderPackages(filter = "all") {
         </h3>
 
         <p>
-          ${p.desc}
+          ${p.desc || ""}
         </p>
 
         <div class="package-meta">
@@ -148,14 +141,16 @@ function renderPackages(filter = "all") {
             <b>
               ${
                 p.price !== null &&
-                p.price !== undefined
+                p.price !== undefined &&
+                p.price !== ""
                   ? money(p.price)
                   : "Contact us"
               }
 
               ${
                 p.price !== null &&
-                p.price !== undefined
+                p.price !== undefined &&
+                p.price !== ""
                   ? "<span> / person</span>"
                   : ""
               }
@@ -176,6 +171,7 @@ function renderPackages(filter = "all") {
           <button
             class="card-book"
             data-book="${p.id}"
+            type="button"
           >
             Book now →
           </button>
@@ -185,10 +181,10 @@ function renderPackages(filter = "all") {
       </div>
     `;
 
-
     grid.appendChild(card);
 
   });
+
 }
 
 
@@ -198,9 +194,10 @@ function renderPackages(filter = "all") {
 
 function loadPackageSelect() {
 
+  if (!select) return;
+
   select.innerHTML =
     '<option value="">Select a tour</option>';
-
 
   packages.forEach(p => {
 
@@ -216,6 +213,7 @@ function loadPackageSelect() {
     select.appendChild(option);
 
   });
+
 }
 
 
@@ -223,9 +221,12 @@ function loadPackageSelect() {
 // FILTERS
 // =========================
 
-document
-  .getElementById("filters")
-  .addEventListener(
+const filters =
+  document.getElementById("filters");
+
+if (filters) {
+
+  filters.addEventListener(
     "click",
     e => {
 
@@ -236,16 +237,13 @@ document
 
       if (!button) return;
 
-
       document
         .querySelectorAll(".filter")
         .forEach(x =>
           x.classList.remove("active")
         );
 
-
       button.classList.add("active");
-
 
       renderPackages(
         button.dataset.filter
@@ -254,61 +252,93 @@ document
     }
   );
 
+}
+
 
 // =========================
 // BOOK BUTTON
 // =========================
 
-grid.addEventListener(
-  "click",
-  e => {
+if (grid) {
 
-    const button =
-      e.target.closest(
-        "[data-book]"
-      );
+  grid.addEventListener(
+    "click",
+    e => {
 
-    if (!button) return;
+      const button =
+        e.target.closest(
+          "[data-book]"
+        );
 
+      if (!button) return;
 
-    select.value =
-      button.dataset.book;
+      if (select) {
 
+        select.value =
+          button.dataset.book;
 
-    document
-      .getElementById("contact")
-      .scrollIntoView({
-        behavior: "smooth"
-      });
+        // Make sure the selected package
+        // is actually available in the dropdown.
+        const selectedPackage =
+          packages.find(
+            p => p.id === button.dataset.book
+          );
 
-  }
-);
+        if (selectedPackage) {
+          select.value = selectedPackage.id;
+        }
+
+      }
+
+      const contact =
+        document.getElementById("contact");
+
+      if (contact) {
+
+        contact.scrollIntoView({
+          behavior: "smooth"
+        });
+
+      }
+
+    }
+  );
+
+}
 
 
 // =========================
 // MOBILE MENU
 // =========================
 
-document
-  .getElementById("menuToggle")
-  .addEventListener(
+const menuToggle =
+  document.getElementById("menuToggle");
+
+const nav =
+  document.getElementById("nav");
+
+if (menuToggle && nav) {
+
+  menuToggle.addEventListener(
     "click",
     () =>
-      document
-        .getElementById("nav")
-        .classList.toggle("open")
+      nav.classList.toggle("open")
   );
 
+}
 
 document
   .querySelectorAll("#nav a")
   .forEach(a =>
     a.addEventListener(
       "click",
-      () =>
-        document
-          .getElementById("nav")
-          .classList.remove("open")
+      () => {
+
+        if (nav) {
+          nav.classList.remove("open");
+        }
+
+      }
     )
   );
 
@@ -317,24 +347,31 @@ document
 // YEAR
 // =========================
 
-document
-  .getElementById("year")
-  .textContent =
+const year =
+  document.getElementById("year");
+
+if (year) {
+
+  year.textContent =
     new Date().getFullYear();
+
+}
 
 
 // =========================
 // BOOKING FORM
 // =========================
 
-document
-  .getElementById("bookingForm")
-  .addEventListener(
+const bookingForm =
+  document.getElementById("bookingForm");
+
+if (bookingForm) {
+
+  bookingForm.addEventListener(
     "submit",
     async e => {
 
       e.preventDefault();
-
 
       const form =
         e.currentTarget;
@@ -343,11 +380,19 @@ document
         new FormData(form);
 
 
+      // IMPORTANT:
+      // Read the selected package directly
+      // from the dropdown instead of depending
+      // on the HTML "name" attribute.
+
+      const selectedPackageId =
+        select ? select.value : "";
+
+
       const p =
         packages.find(
           x =>
-            x.id ===
-            f.get("package")
+            x.id === selectedPackageId
         );
 
 
@@ -384,16 +429,18 @@ document
 
         `Package: ${p.name}`,
 
-        `Name: ${f.get("name")}`,
+        `Name: ${f.get("name") || ""}`,
 
-        `Phone: ${f.get("phone")}`,
+        `Phone: ${f.get("phone") || ""}`,
 
-        `Travel date: ${f.get("date")}`,
+        `Travel date: ${f.get("date") || ""}`,
 
-        `Travellers: ${f.get("people")}`,
+        `Travellers: ${f.get("people") || ""}`,
 
         `Package price: ${
-          p.price
+          p.price !== null &&
+          p.price !== undefined &&
+          p.price !== ""
             ? money(p.price) +
               " per person"
             : "Price to be confirmed"
@@ -414,8 +461,12 @@ document
       ].join("\n");
 
 
-      status.textContent =
-        "Submitting your enquiry…";
+      if (status) {
+
+        status.textContent =
+          "Submitting your enquiry…";
+
+      }
 
 
       try {
@@ -490,6 +541,8 @@ document
           );
 
 
+        // Open WhatsApp
+
         window.open(
           `https://wa.me/${RHS_WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMsg)}`,
           "_blank",
@@ -497,25 +550,51 @@ document
         );
 
 
-        status.textContent =
-          `Enquiry ${savedId} saved. WhatsApp is opening. Your booking is not confirmed until RHS staff confirms it.`;
+        if (status) {
+
+          status.textContent =
+            `Enquiry ${savedId} saved. WhatsApp is opening. Your booking is not confirmed until RHS staff confirms it.`;
+
+        }
 
 
         form.reset();
 
+
+        // Reset package dropdown
+
+        if (select) {
+
+          select.value = "";
+
+        }
+
+
       } catch (err) {
 
-        status.textContent =
-          `Your enquiry could not be saved to the dashboard: ${err.message}. Please contact RHS on WhatsApp directly.`;
+        console.error(
+          "Booking error:",
+          err
+        );
+
+
+        if (status) {
+
+          status.textContent =
+            `Your enquiry could not be saved to the dashboard: ${err.message}. Please contact RHS on WhatsApp directly.`;
+
+        }
 
       }
 
     }
   );
 
+}
+
 
 // =========================
-// START
+// START WEBSITE
 // =========================
 
 loadPackages();
