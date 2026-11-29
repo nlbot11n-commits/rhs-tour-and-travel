@@ -101,7 +101,6 @@ function randomId(
       new Uint8Array(length)
     );
 
-
   return Array.from(bytes)
     .map(
       byte =>
@@ -133,7 +132,6 @@ function safeEqual(
 
   }
 
-
   if (
     a.length !==
     b.length
@@ -143,9 +141,7 @@ function safeEqual(
 
   }
 
-
   let result = 0;
-
 
   for (
     let i = 0;
@@ -158,7 +154,6 @@ function safeEqual(
       b.charCodeAt(i);
 
   }
-
 
   return result === 0;
 
@@ -174,10 +169,15 @@ async function hmac(
   value
 ) {
 
+  const cleanSecret =
+    String(
+      secret || ""
+    ).trim();
+
   const key =
     await crypto.subtle.importKey(
       "raw",
-      encoder.encode(secret),
+      encoder.encode(cleanSecret),
       {
         name: "HMAC",
         hash: "SHA-256"
@@ -186,14 +186,12 @@ async function hmac(
       ["sign"]
     );
 
-
   const signature =
     await crypto.subtle.sign(
       "HMAC",
       key,
       encoder.encode(value)
     );
-
 
   return Array.from(
     new Uint8Array(signature)
@@ -210,7 +208,7 @@ async function hmac(
 
 
 // =====================================================
-// SESSION
+// SESSION TOKEN
 // =====================================================
 
 async function createSession(
@@ -223,10 +221,15 @@ async function createSession(
       Date.now() / 1000
     );
 
+  const normalizedEmail =
+    String(
+      email || ""
+    )
+      .trim()
+      .toLowerCase();
 
   const payload =
-    `${email}.${timestamp}`;
-
+    `${normalizedEmail}.${timestamp}`;
 
   const signature =
     await hmac(
@@ -234,10 +237,156 @@ async function createSession(
       payload
     );
 
-
   return btoa(
     `${payload}.${signature}`
   );
+
+}
+
+
+// =====================================================
+// GET COOKIE
+// =====================================================
+
+function getCookie(
+  request,
+  name
+) {
+
+  const cookieHeader =
+    request.headers.get(
+      "cookie"
+    );
+
+  if (!cookieHeader) {
+    return "";
+  }
+
+  const cookies =
+    cookieHeader.split(";");
+
+  for (const cookie of cookies) {
+
+    const index =
+      cookie.indexOf("=");
+
+    if (index === -1) {
+      continue;
+    }
+
+    const key =
+      cookie
+        .slice(0, index)
+        .trim();
+
+    if (key !== name) {
+      continue;
+    }
+
+    return decodeURIComponent(
+      cookie
+        .slice(index + 1)
+        .trim()
+    );
+
+  }
+
+  return "";
+
+}
+
+
+// =====================================================
+// VERIFY SESSION TOKEN
+// =====================================================
+
+async function verifyToken(
+  token,
+  env
+) {
+
+  try {
+
+    if (!token) {
+      return false;
+    }
+
+    const decoded =
+      atob(token);
+
+    const parts =
+      decoded.split(".");
+
+    if (
+      parts.length !== 3
+    ) {
+
+      return false;
+
+    }
+
+    const email =
+      parts[0];
+
+    const timestamp =
+      Number(parts[1]);
+
+    const signature =
+      parts[2];
+
+    if (
+      !email ||
+      !Number.isFinite(timestamp) ||
+      !signature
+    ) {
+
+      return false;
+
+    }
+
+    const now =
+      Math.floor(
+        Date.now() / 1000
+      );
+
+    // Token cannot be from the future.
+    if (
+      timestamp > now + 60
+    ) {
+
+      return false;
+
+    }
+
+    // Token expired.
+    if (
+      now - timestamp >
+      SESSION_SECONDS
+    ) {
+
+      return false;
+
+    }
+
+    const payload =
+      `${email}.${timestamp}`;
+
+    const expected =
+      await hmac(
+        env.SESSION_SECRET,
+        payload
+      );
+
+    return safeEqual(
+      signature,
+      expected
+    );
+
+  } catch {
+
+    return false;
+
+  }
 
 }
 
@@ -253,110 +402,117 @@ async function verifySession(
 
   try {
 
+    // -------------------------------------------------
+    // FIRST: AUTHORIZATION HEADER
+    // -------------------------------------------------
+
     const auth =
       request.headers.get(
         "authorization"
       );
 
+    if (auth) {
 
-    if (!auth) {
-      return false;
-    }
+      if (
+        auth
+          .toLowerCase()
+          .startsWith("bearer ")
+      ) {
 
+        const token =
+          auth
+            .slice(7)
+            .trim();
 
-    if (
-      !auth
-        .toLowerCase()
-        .startsWith("bearer ")
-    ) {
+        if (
+          await verifyToken(
+            token,
+            env
+          )
+        ) {
 
-      return false;
+          return true;
 
-    }
+        }
 
-
-    const token =
-      auth
-        .slice(7)
-        .trim();
-
-
-    const decoded =
-      atob(token);
-
-
-    const parts =
-      decoded.split(".");
-
-
-    if (
-      parts.length !== 3
-    ) {
-
-      return false;
+      }
 
     }
 
 
-    const email =
-      parts[0];
+    // -------------------------------------------------
+    // SECOND: COOKIE
+    // -------------------------------------------------
 
-    const timestamp =
-      Number(parts[1]);
-
-    const signature =
-      parts[2];
-
-
-    if (
-      !email ||
-      !timestamp ||
-      !signature
-    ) {
-
-      return false;
-
-    }
-
-
-    const now =
-      Math.floor(
-        Date.now() / 1000
+    const cookieToken =
+      getCookie(
+        request,
+        "rhs_admin_session"
       );
 
-
     if (
-      now - timestamp >
-      SESSION_SECONDS
+      cookieToken
     ) {
 
-      return false;
+      if (
+        await verifyToken(
+          cookieToken,
+          env
+        )
+      ) {
+
+        return true;
+
+      }
 
     }
 
 
-    const payload =
-      `${email}.${timestamp}`;
-
-
-    const expected =
-      await hmac(
-        env.SESSION_SECRET,
-        payload
-      );
-
-
-    return safeEqual(
-      signature,
-      expected
-    );
-
+    return false;
 
   } catch {
 
     return false;
 
   }
+
+}
+
+
+// =====================================================
+// SESSION COOKIE
+// =====================================================
+
+function sessionCookie(
+  token
+) {
+
+  return [
+    `rhs_admin_session=${encodeURIComponent(token)}`,
+    "Path=/",
+    `Max-Age=${SESSION_SECONDS}`,
+    "HttpOnly",
+    "Secure",
+    "SameSite=Lax"
+  ].join("; ");
+
+}
+
+
+// =====================================================
+// CLEAR SESSION COOKIE
+// =====================================================
+
+function clearSessionCookie() {
+
+  return [
+    "rhs_admin_session=",
+    "Path=/",
+    "Max-Age=0",
+    "HttpOnly",
+    "Secure",
+    "SameSite=Lax"
+  ].join("; ");
 
 }
 
@@ -376,17 +532,14 @@ async function createReceiptToken(
     ) +
     RECEIPT_SECONDS;
 
-
   const payload =
     `receipt.${bookingId}.${expires}`;
-
 
   const signature =
     await hmac(
       env.SESSION_SECRET,
       payload
     );
-
 
   return btoa(
     `${payload}.${signature}`
@@ -409,10 +562,8 @@ async function verifyReceiptToken(
     const decoded =
       atob(token);
 
-
     const parts =
       decoded.split(".");
-
 
     if (
       parts.length !== 4
@@ -421,7 +572,6 @@ async function verifyReceiptToken(
       return null;
 
     }
-
 
     const prefix =
       parts[0];
@@ -435,7 +585,6 @@ async function verifyReceiptToken(
     const signature =
       parts[3];
 
-
     if (
       prefix !== "receipt" ||
       !bookingId ||
@@ -447,12 +596,10 @@ async function verifyReceiptToken(
 
     }
 
-
     const now =
       Math.floor(
         Date.now() / 1000
       );
-
 
     if (
       now > expires
@@ -462,17 +609,14 @@ async function verifyReceiptToken(
 
     }
 
-
     const payload =
       `receipt.${bookingId}.${expires}`;
-
 
     const expected =
       await hmac(
         env.SESSION_SECRET,
         payload
       );
-
 
     if (
       !safeEqual(
@@ -485,9 +629,7 @@ async function verifyReceiptToken(
 
     }
 
-
     return bookingId;
-
 
   } catch {
 
@@ -513,7 +655,6 @@ async function sendReceiptEmail(
       env.BREVO_API_KEY || ""
     ).trim();
 
-
   if (!brevoApiKey) {
 
     throw new Error(
@@ -521,7 +662,6 @@ async function sendReceiptEmail(
     );
 
   }
-
 
   if (
     /[\r\n]/.test(
@@ -535,12 +675,10 @@ async function sendReceiptEmail(
 
   }
 
-
   const customerEmail =
     String(
       booking.email || ""
     ).trim();
-
 
   if (!customerEmail) {
 
@@ -550,13 +688,11 @@ async function sendReceiptEmail(
 
   }
 
-
   const customerName =
     clean(
       booking.customer_name,
       120
     );
-
 
   const bookingId =
     clean(
@@ -564,20 +700,17 @@ async function sendReceiptEmail(
       100
     );
 
-
   const packageName =
     clean(
       booking.package_name,
       160
     );
 
-
   const travelDate =
     clean(
       booking.travel_date,
       50
     );
-
 
   const people =
     Number(
@@ -606,7 +739,6 @@ RHS TOUR & TRAVELS Receipt
 
 </head>
 
-
 <body
 style="
 margin:0;
@@ -616,7 +748,6 @@ font-family:Arial,Helvetica,sans-serif;
 color:#172b28;
 "
 >
-
 
 <div
 style="
@@ -628,7 +759,6 @@ overflow:hidden;
 box-shadow:0 10px 35px rgba(0,0,0,.08);
 "
 >
-
 
 <div
 style="
@@ -650,7 +780,6 @@ RHS TOUR & TRAVELS
 
 </div>
 
-
 <div
 style="
 margin-top:8px;
@@ -664,7 +793,6 @@ Bangladesh Travel & Tours
 </div>
 
 </div>
-
 
 <div
 style="
@@ -683,7 +811,6 @@ Booking Receipt
 
 </h2>
 
-
 <p>
 
 Dear
@@ -692,7 +819,6 @@ ${customerName || "Customer"}
 </strong>,
 
 </p>
-
 
 <p>
 
@@ -703,7 +829,6 @@ Your booking has been confirmed.
 
 </p>
 
-
 <table
 width="100%"
 cellpadding="10"
@@ -713,7 +838,6 @@ margin-top:20px;
 font-size:14px;
 "
 >
-
 
 <tr>
 
@@ -728,7 +852,6 @@ Booking ID
 
 </td>
 
-
 <td
 style="
 border-bottom:1px solid #eee;
@@ -741,7 +864,6 @@ ${bookingId}
 </td>
 
 </tr>
-
 
 <tr>
 
@@ -756,7 +878,6 @@ Package
 
 </td>
 
-
 <td
 style="
 border-bottom:1px solid #eee;
@@ -769,7 +890,6 @@ ${packageName}
 </td>
 
 </tr>
-
 
 <tr>
 
@@ -784,7 +904,6 @@ Travel Date
 
 </td>
 
-
 <td
 style="
 border-bottom:1px solid #eee;
@@ -797,7 +916,6 @@ ${travelDate}
 </td>
 
 </tr>
-
 
 <tr>
 
@@ -812,7 +930,6 @@ Travellers
 
 </td>
 
-
 <td
 style="
 border-bottom:1px solid #eee;
@@ -826,7 +943,6 @@ ${people}
 
 </tr>
 
-
 <tr>
 
 <td
@@ -838,7 +954,6 @@ font-weight:bold;
 Payment Status
 
 </td>
-
 
 <td
 style="
@@ -854,9 +969,7 @@ PAID
 
 </tr>
 
-
 </table>
-
 
 <div
 style="
@@ -884,7 +997,6 @@ View Full Receipt
 
 </div>
 
-
 <p
 style="
 font-size:13px;
@@ -902,7 +1014,6 @@ please contact RHS TOUR & TRAVELS.
 
 </div>
 
-
 <div
 style="
 background:#f7faf8;
@@ -917,7 +1028,6 @@ color:#74817d;
 RHS TOUR & TRAVELS
 
 </div>
-
 
 </div>
 
@@ -961,7 +1071,6 @@ RHS TOUR & TRAVELS
 
             },
 
-
             to: [
 
               {
@@ -976,7 +1085,6 @@ RHS TOUR & TRAVELS
               }
 
             ],
-
 
             subject:
               `RHS TOUR & TRAVELS - Booking Receipt ${bookingId}`,
@@ -1001,7 +1109,6 @@ RHS TOUR & TRAVELS
     );
 
   }
-
 
   return true;
 
@@ -1043,13 +1150,11 @@ export default {
         const body =
           await request.json();
 
-
         const packageId =
           clean(
             body.package_id,
             100
           );
-
 
         const packageName =
           clean(
@@ -1057,13 +1162,11 @@ export default {
             160
           );
 
-
         const customerName =
           clean(
             body.customer_name,
             120
           );
-
 
         const phone =
           clean(
@@ -1071,13 +1174,11 @@ export default {
             40
           );
 
-
         const email =
           clean(
             body.email,
             160
           );
-
 
         const travelDate =
           clean(
@@ -1085,12 +1186,10 @@ export default {
             30
           );
 
-
         const people =
           Number(
             body.people
           );
-
 
         const message =
           clean(
@@ -1098,10 +1197,6 @@ export default {
             1000
           );
 
-
-        // =============================================
-        // VALIDATION
-        // =============================================
 
         if (
           !packageId ||
@@ -1118,7 +1213,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Please complete all required booking fields."
             },
@@ -1127,10 +1221,6 @@ export default {
 
         }
 
-
-        // =============================================
-        // BOOKING ID
-        // =============================================
 
         const bookingId =
           `RHS-${Date.now()
@@ -1142,10 +1232,6 @@ export default {
           new Date()
             .toISOString();
 
-
-        // =============================================
-        // INSERT BOOKING
-        // =============================================
 
         await env.DB.prepare(
           `
@@ -1163,7 +1249,6 @@ export default {
             status,
             created_at
           )
-
           VALUES
           (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `
@@ -1186,7 +1271,6 @@ export default {
 
         return json({
           ok: true,
-
           booking_id:
             bookingId
         });
@@ -1199,11 +1283,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not create booking."
@@ -1248,7 +1330,6 @@ export default {
 
         return json({
           ok: true,
-
           packages:
             result.results || []
         });
@@ -1261,11 +1342,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               "Could not load packages."
           },
@@ -1305,7 +1384,6 @@ export default {
 
         return json({
           ok: true,
-
           gallery:
             result.results || []
         });
@@ -1318,11 +1396,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               "Could not load gallery."
           },
@@ -1371,7 +1447,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Admin authentication is not configured."
             },
@@ -1381,21 +1456,31 @@ export default {
         }
 
 
+        const configuredEmail =
+          String(
+            env.ADMIN_EMAIL
+          )
+            .trim()
+            .toLowerCase();
+
+
         const validEmail =
           safeEqual(
-            email,
-            String(
-              env.ADMIN_EMAIL
-            ).trim()
+            email.toLowerCase(),
+            configuredEmail
+          );
+
+
+        const configuredPassword =
+          String(
+            env.ADMIN_PASSWORD
           );
 
 
         const validPassword =
           safeEqual(
             password,
-            String(
-              env.ADMIN_PASSWORD
-            )
+            configuredPassword
           );
 
 
@@ -1407,7 +1492,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Invalid email or password."
             },
@@ -1424,11 +1508,17 @@ export default {
           );
 
 
-        return json({
-          ok: true,
-
-          token
-        });
+        return json(
+          {
+            ok: true,
+            token
+          },
+          200,
+          {
+            "Set-Cookie":
+              sessionCookie(token)
+          }
+        );
 
 
       } catch (error) {
@@ -1438,18 +1528,40 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
+              error?.message ||
               "Login failed."
           },
           500
         );
 
       }
+
+    }
+
+
+    // =================================================
+    // ADMIN LOGOUT
+    // =================================================
+
+    if (
+      path === "/api/admin/logout" &&
+      method === "POST"
+    ) {
+
+      return json(
+        {
+          ok: true
+        },
+        200,
+        {
+          "Set-Cookie":
+            clearSessionCookie()
+        }
+      );
 
     }
 
@@ -1478,14 +1590,34 @@ export default {
         return json(
           {
             ok: false,
-
             error:
               "Unauthorized."
           },
-          401
+          401,
+          {
+            "Set-Cookie":
+              clearSessionCookie()
+          }
         );
 
       }
+
+    }
+
+
+    // =================================================
+    // ADMIN ME
+    // =================================================
+
+    if (
+      path === "/api/admin/me" &&
+      method === "GET"
+    ) {
+
+      return json({
+        ok: true,
+        authenticated: true
+      });
 
     }
 
@@ -1530,7 +1662,6 @@ export default {
 
         return json({
           ok: true,
-
           bookings:
             result.results || []
         });
@@ -1543,11 +1674,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not load bookings."
@@ -1587,7 +1716,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Booking ID is required."
             },
@@ -1699,7 +1827,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "No fields to update."
             },
@@ -1737,11 +1864,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not update booking."
@@ -1799,7 +1924,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Please complete all payment fields."
             },
@@ -1817,13 +1941,11 @@ export default {
         await env.DB.prepare(
           `
           UPDATE bookings
-
           SET
             payment_method = ?,
             transaction_id = ?,
             payment_status = 'submitted',
             payment_submitted_at = ?
-
           WHERE booking_id = ?
           `
         )
@@ -1848,11 +1970,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not submit payment."
@@ -1890,7 +2010,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Booking ID is required."
             },
@@ -1917,11 +2036,8 @@ export default {
               payment_status,
               payment_submitted_at,
               created_at
-
             FROM bookings
-
             WHERE booking_id = ?
-
             LIMIT 1
             `
           )
@@ -1936,7 +2052,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Booking not found."
             },
@@ -1956,7 +2071,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Receipt is available only after payment is marked paid and booking is confirmed."
             },
@@ -1979,7 +2093,6 @@ export default {
 
         return json({
           ok: true,
-
           receipt_url:
             receiptUrl
         });
@@ -1992,11 +2105,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not create receipt link."
@@ -2036,7 +2147,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Booking ID is required."
             },
@@ -2063,11 +2173,8 @@ export default {
               payment_status,
               payment_submitted_at,
               created_at
-
             FROM bookings
-
             WHERE booking_id = ?
-
             LIMIT 1
             `
           )
@@ -2082,7 +2189,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Booking not found."
             },
@@ -2097,7 +2203,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Customer email address is missing."
             },
@@ -2117,7 +2222,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Email receipt is available only after payment is marked paid and booking is confirmed."
             },
@@ -2147,7 +2251,6 @@ export default {
 
         return json({
           ok: true,
-
           message:
             "Receipt email sent successfully."
         });
@@ -2160,11 +2263,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not send receipt email."
@@ -2199,7 +2300,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Receipt token is missing."
             },
@@ -2221,7 +2321,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Invalid or expired receipt link."
             },
@@ -2248,11 +2347,8 @@ export default {
               payment_status,
               payment_submitted_at,
               created_at
-
             FROM bookings
-
             WHERE booking_id = ?
-
             LIMIT 1
             `
           )
@@ -2267,7 +2363,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Booking not found."
             },
@@ -2287,7 +2382,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Receipt is not available yet."
             },
@@ -2299,7 +2393,6 @@ export default {
 
         return json({
           ok: true,
-
           booking
         });
 
@@ -2311,11 +2404,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not load receipt."
@@ -2393,7 +2484,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Package name is required."
             },
@@ -2415,7 +2505,6 @@ export default {
             image,
             description
           )
-
           VALUES
           (?, ?, ?, ?, ?, ?, ?)
           `
@@ -2444,11 +2533,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not create package."
@@ -2487,7 +2574,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Package ID is required."
             },
@@ -2519,11 +2605,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not delete package."
@@ -2571,7 +2655,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Image URL is required."
             },
@@ -2589,7 +2672,6 @@ export default {
             title,
             created_at
           )
-
           VALUES
           (?, ?, ?)
           `
@@ -2615,11 +2697,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not add gallery image."
@@ -2658,7 +2738,6 @@ export default {
           return json(
             {
               ok: false,
-
               error:
                 "Gallery ID is required."
             },
@@ -2690,11 +2769,9 @@ export default {
           error
         );
 
-
         return json(
           {
             ok: false,
-
             error:
               error?.message ||
               "Could not delete gallery image."
