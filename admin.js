@@ -16,12 +16,13 @@ function $(id) {
 
 
 // =====================================================
-// API HELPER
+// API
 // =====================================================
 
 async function api(path, options = {}) {
 
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token =
+    localStorage.getItem(TOKEN_KEY);
 
   const headers = {
     "content-type": "application/json",
@@ -29,13 +30,16 @@ async function api(path, options = {}) {
   };
 
   if (token) {
-    headers.Authorization = `Bearer ${token}`;
+    headers.Authorization =
+      `Bearer ${token}`;
   }
 
-  const response = await fetch(`/api${path}`, {
-    ...options,
-    headers
-  });
+  const response =
+    await fetch(`/api${path}`, {
+      ...options,
+      headers
+    });
+
 
   let data = {};
 
@@ -45,14 +49,21 @@ async function api(path, options = {}) {
     data = {};
   }
 
+
   if (response.status === 401) {
 
-    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(
+      TOKEN_KEY
+    );
 
     showLogin();
 
-    throw new Error("Unauthorized. Please sign in again.");
+    throw new Error(
+      data.error ||
+      "Unauthorized."
+    );
   }
+
 
   if (!response.ok) {
 
@@ -63,78 +74,39 @@ async function api(path, options = {}) {
     );
   }
 
+
   return data;
 }
 
 
 // =====================================================
-// SHOW LOGIN
+// LOGIN
 // =====================================================
 
 function showLogin() {
 
   $("loginPanel").hidden = false;
-  $("dashboard").hidden = true;
 
-  $("loginMessage").textContent = "";
+  $("dashboard").hidden = true;
 
 }
 
 
 // =====================================================
-// SHOW DASHBOARD
+// DASHBOARD
 // =====================================================
 
 function showDashboard() {
 
   $("loginPanel").hidden = true;
+
   $("dashboard").hidden = false;
 
 }
 
 
 // =====================================================
-// CHECK SESSION
-// =====================================================
-
-async function checkSession() {
-
-  const token =
-    localStorage.getItem(TOKEN_KEY);
-
-  if (!token) {
-
-    showLogin();
-
-    return;
-  }
-
-  try {
-
-    await api("/admin/bookings");
-
-    showDashboard();
-
-    await loadAll();
-
-  } catch (error) {
-
-    console.error(
-      "Session check failed:",
-      error
-    );
-
-    localStorage.removeItem(TOKEN_KEY);
-
-    showLogin();
-
-  }
-
-}
-
-
-// =====================================================
-// LOGIN
+// LOGIN FORM
 // =====================================================
 
 $("loginForm").addEventListener(
@@ -143,32 +115,36 @@ $("loginForm").addEventListener(
 
     event.preventDefault();
 
-    // IMPORTANT:
-    // Save the form element before await.
-    // This prevents the "reading reset of null" error.
 
     const loginForm =
       event.currentTarget;
 
-    const form =
-      new FormData(loginForm);
 
     const email =
       String(
-        form.get("email") || ""
+        loginForm.elements.email.value
       ).trim();
+
 
     const password =
       String(
-        form.get("password") || ""
+        loginForm.elements.password.value
       );
 
 
-    $("loginMessage").textContent =
+    const message =
+      $("loginMessage");
+
+
+    message.textContent =
       "Signing in…";
 
 
     try {
+
+      // -----------------------------------------------
+      // LOGIN
+      // -----------------------------------------------
 
       const data =
         await api(
@@ -184,16 +160,25 @@ $("loginForm").addEventListener(
         );
 
 
-      if (!data.token) {
+      // -----------------------------------------------
+      // CHECK TOKEN
+      // -----------------------------------------------
+
+      if (
+        !data ||
+        !data.token
+      ) {
 
         throw new Error(
-          "Login succeeded but no session token was returned."
+          "The server did not return a login token."
         );
 
       }
 
 
-      // Save authentication token
+      // -----------------------------------------------
+      // SAVE TOKEN
+      // -----------------------------------------------
 
       localStorage.setItem(
         TOKEN_KEY,
@@ -201,17 +186,34 @@ $("loginForm").addEventListener(
       );
 
 
-      // Reset the saved form reference
+      // -----------------------------------------------
+      // VERIFY TOKEN
+      // -----------------------------------------------
+
+      message.textContent =
+        "Verifying login…";
+
+
+      await api(
+        "/admin/bookings"
+      );
+
+
+      // -----------------------------------------------
+      // ONLY NOW SHOW DASHBOARD
+      // -----------------------------------------------
 
       loginForm.reset();
 
-
-      $("loginMessage").textContent =
+      message.textContent =
         "";
-
 
       showDashboard();
 
+
+      // -----------------------------------------------
+      // LOAD DATA
+      // -----------------------------------------------
 
       await loadAll();
 
@@ -219,13 +221,22 @@ $("loginForm").addEventListener(
     } catch (error) {
 
       console.error(
-        "Login error:",
+        "ADMIN LOGIN ERROR:",
         error
       );
 
-      $("loginMessage").textContent =
+
+      localStorage.removeItem(
+        TOKEN_KEY
+      );
+
+
+      showLogin();
+
+
+      message.textContent =
         error.message ||
-        "Unable to sign in.";
+        "Login failed.";
 
     }
 
@@ -266,6 +277,65 @@ $("refresh").addEventListener(
 
 
 // =====================================================
+// SESSION CHECK
+// =====================================================
+
+async function checkSession() {
+
+  const token =
+    localStorage.getItem(
+      TOKEN_KEY
+    );
+
+
+  if (!token) {
+
+    showLogin();
+
+    return;
+
+  }
+
+
+  try {
+
+    // The current backend does not
+    // have /api/admin/me.
+    //
+    // We verify the token using
+    // the real protected endpoint.
+
+    await api(
+      "/admin/bookings"
+    );
+
+
+    showDashboard();
+
+    await loadAll();
+
+
+  } catch (error) {
+
+    console.error(
+      "SESSION ERROR:",
+      error
+    );
+
+
+    localStorage.removeItem(
+      TOKEN_KEY
+    );
+
+
+    showLogin();
+
+  }
+
+}
+
+
+// =====================================================
 // LOAD ALL
 // =====================================================
 
@@ -273,6 +343,7 @@ async function loadAll() {
 
   $("loadMessage").textContent =
     "Loading…";
+
 
   try {
 
@@ -282,12 +353,18 @@ async function loadAll() {
       loadGallery()
     ]);
 
+
     $("loadMessage").textContent =
       "";
 
+
   } catch (error) {
 
-    console.error(error);
+    console.error(
+      "DASHBOARD LOAD ERROR:",
+      error
+    );
+
 
     $("loadMessage").textContent =
       error.message ||
@@ -299,13 +376,16 @@ async function loadAll() {
 
 
 // =====================================================
-// LOAD BOOKINGS
+// BOOKINGS
 // =====================================================
 
 async function loadBookings() {
 
   const data =
-    await api("/admin/bookings");
+    await api(
+      "/admin/bookings"
+    );
+
 
   const bookings =
     Array.isArray(data.bookings)
@@ -313,11 +393,14 @@ async function loadBookings() {
       : [];
 
 
-  updateStats(bookings);
+  updateStats(
+    bookings
+  );
 
 
   const tbody =
     $("bookingRows");
+
 
   tbody.innerHTML =
     "";
@@ -341,6 +424,7 @@ async function loadBookings() {
     tbody.appendChild(tr);
 
     return;
+
   }
 
 
@@ -351,10 +435,6 @@ async function loadBookings() {
         document.createElement("tr");
 
 
-      // =================================================
-      // REFERENCE
-      // =================================================
-
       tr.appendChild(
         cell(
           booking.booking_id
@@ -362,70 +442,28 @@ async function loadBookings() {
       );
 
 
-      // =================================================
-      // CUSTOMER
-      // =================================================
-
-      const customerTd =
+      const customer =
         document.createElement("td");
 
 
-      const customerName =
-        document.createElement("strong");
-
-      customerName.textContent =
-        booking.customer_name ||
-        "—";
-
-      customerTd.appendChild(
-        customerName
-      );
-
-
-      const contact =
-        document.createElement("div");
-
-      contact.className =
-        "small";
-
-      contact.textContent =
-        `${booking.phone || ""}${
+      customer.textContent =
+        `${booking.customer_name || "—"}\n${
+          booking.phone || ""
+        }${
           booking.email
             ? " • " + booking.email
             : ""
         }`;
 
-      customerTd.appendChild(
-        contact
-      );
 
-
-      if (booking.message) {
-
-        const message =
-          document.createElement("div");
-
-        message.className =
-          "small";
-
-        message.textContent =
-          booking.message;
-
-        customerTd.appendChild(
-          message
-        );
-
-      }
+      customer.style.whiteSpace =
+        "pre-line";
 
 
       tr.appendChild(
-        customerTd
+        customer
       );
 
-
-      // =================================================
-      // PACKAGE
-      // =================================================
 
       tr.appendChild(
         cell(
@@ -433,10 +471,6 @@ async function loadBookings() {
         )
       );
 
-
-      // =================================================
-      // TRAVEL DATE
-      // =================================================
 
       tr.appendChild(
         cell(
@@ -447,20 +481,12 @@ async function loadBookings() {
       );
 
 
-      // =================================================
-      // PEOPLE
-      // =================================================
-
       tr.appendChild(
         cell(
           booking.people
         )
       );
 
-
-      // =================================================
-      // PAYMENT METHOD
-      // =================================================
 
       tr.appendChild(
         cell(
@@ -470,10 +496,6 @@ async function loadBookings() {
       );
 
 
-      // =================================================
-      // TRANSACTION ID
-      // =================================================
-
       tr.appendChild(
         cell(
           booking.transaction_id ||
@@ -482,37 +504,28 @@ async function loadBookings() {
       );
 
 
-      // =================================================
-      // PAYMENT STATUS
-      // =================================================
-
-      const paymentTd =
+      const payment =
         document.createElement("td");
 
-      paymentTd.appendChild(
+
+      payment.appendChild(
         createPaymentControls(
           booking
         )
       );
 
+
       tr.appendChild(
-        paymentTd
+        payment
       );
 
-
-      // =================================================
-      // BOOKING STATUS
-      // =================================================
 
       const statusTd =
         document.createElement("td");
 
 
-      const select =
+      const status =
         document.createElement("select");
-
-      select.className =
-        "status-select";
 
 
       [
@@ -520,7 +533,7 @@ async function loadBookings() {
         "confirmed",
         "cancelled"
       ].forEach(
-        function (status) {
+        function (value) {
 
           const option =
             document.createElement(
@@ -528,21 +541,19 @@ async function loadBookings() {
             );
 
           option.value =
-            status;
+            value;
 
           option.textContent =
-            capitalize(status);
+            capitalize(value);
 
           if (
-            booking.status === status
+            booking.status === value
           ) {
-
             option.selected =
               true;
-
           }
 
-          select.appendChild(
+          status.appendChild(
             option
           );
 
@@ -550,14 +561,11 @@ async function loadBookings() {
       );
 
 
-      select.addEventListener(
+      status.addEventListener(
         "change",
         async function () {
 
-          const newStatus =
-            select.value;
-
-          select.disabled =
+          status.disabled =
             true;
 
 
@@ -574,7 +582,7 @@ async function loadBookings() {
                     booking.booking_id,
 
                   status:
-                    newStatus
+                    status.value
 
                 })
               }
@@ -582,7 +590,7 @@ async function loadBookings() {
 
 
             booking.status =
-              newStatus;
+              status.value;
 
 
             updateStats(
@@ -590,26 +598,18 @@ async function loadBookings() {
             );
 
 
-            $("loadMessage")
-              .textContent =
-              "Booking status updated.";
-
-
           } catch (error) {
 
             alert(
-              error.message ||
-              "Unable to update booking."
+              error.message
             );
 
-
-            select.value =
-              booking.status ||
-              "pending";
+            status.value =
+              booking.status;
 
           } finally {
 
-            select.disabled =
+            status.disabled =
               false;
 
           }
@@ -619,63 +619,48 @@ async function loadBookings() {
 
 
       statusTd.appendChild(
-        select
+        status
       );
+
 
       tr.appendChild(
         statusTd
       );
 
 
-      // =================================================
-      // RECEIVED / ACTIONS
-      // =================================================
-
-      const actionTd =
+      const actions =
         document.createElement("td");
 
 
-      const received =
-        document.createElement("div");
-
-      received.className =
-        "small";
-
-      received.textContent =
-        formatDateTime(
-          booking.created_at
-        );
-
-      actionTd.appendChild(
-        received
+      actions.appendChild(
+        cell(
+          formatDateTime(
+            booking.created_at
+          )
+        )
       );
 
 
-      const actions =
+      const buttons =
         document.createElement("div");
 
-      actions.className =
+
+      buttons.className =
         "admin-actions";
 
 
-      // =================================================
-      // RECEIPT
-      // =================================================
-
-      const receiptButton =
+      const receipt =
         document.createElement("button");
 
-      receiptButton.type =
+
+      receipt.type =
         "button";
 
-      receiptButton.className =
-        "secondary";
-
-      receiptButton.textContent =
+      receipt.textContent =
         "Receipt";
 
 
-      receiptButton.addEventListener(
+      receipt.addEventListener(
         "click",
         function () {
 
@@ -687,67 +672,61 @@ async function loadBookings() {
       );
 
 
-      actions.appendChild(
-        receiptButton
+      buttons.appendChild(
+        receipt
       );
 
 
-      // =================================================
-      // EMAIL
-      // =================================================
-
-      const emailButton =
+      const email =
         document.createElement("button");
 
-      emailButton.type =
+
+      email.type =
         "button";
 
-      emailButton.className =
-        "secondary";
-
-      emailButton.textContent =
+      email.textContent =
         "Email";
 
-      emailButton.disabled =
+      email.className =
+        "secondary";
+
+      email.disabled =
         !booking.email;
 
 
-      emailButton.addEventListener(
+      email.addEventListener(
         "click",
         function () {
 
           sendReceiptEmail(
             booking,
-            emailButton
+            email
           );
 
         }
       );
 
 
-      actions.appendChild(
-        emailButton
+      buttons.appendChild(
+        email
       );
 
 
-      // =================================================
-      // WHATSAPP
-      // =================================================
-
-      const whatsappButton =
+      const whatsapp =
         document.createElement("button");
 
-      whatsappButton.type =
+
+      whatsapp.type =
         "button";
 
-      whatsappButton.className =
-        "secondary";
-
-      whatsappButton.textContent =
+      whatsapp.textContent =
         "WhatsApp";
 
+      whatsapp.className =
+        "secondary";
 
-      whatsappButton.addEventListener(
+
+      whatsapp.addEventListener(
         "click",
         function () {
 
@@ -759,18 +738,18 @@ async function loadBookings() {
       );
 
 
-      actions.appendChild(
-        whatsappButton
+      buttons.appendChild(
+        whatsapp
       );
 
 
-      actionTd.appendChild(
-        actions
+      actions.appendChild(
+        buttons
       );
 
 
       tr.appendChild(
-        actionTd
+        actions
       );
 
 
@@ -780,27 +759,6 @@ async function loadBookings() {
 
     }
   );
-
-}
-
-
-// =====================================================
-// TABLE CELL
-// =====================================================
-
-function cell(value) {
-
-  const td =
-    document.createElement("td");
-
-  td.textContent =
-    value === null ||
-    value === undefined ||
-    value === ""
-      ? "—"
-      : String(value);
-
-  return td;
 
 }
 
@@ -816,12 +774,10 @@ function createPaymentControls(
   const wrapper =
     document.createElement("div");
 
-  wrapper.className =
-    "payment-controls";
-
 
   const status =
     document.createElement("strong");
+
 
   status.textContent =
     capitalize(
@@ -838,16 +794,14 @@ function createPaymentControls(
   const buttons =
     document.createElement("div");
 
+
   buttons.className =
     "admin-actions";
 
 
-  // =================================================
-  // MARK PAID
-  // =================================================
-
   const paid =
     document.createElement("button");
+
 
   paid.type =
     "button";
@@ -858,9 +812,9 @@ function createPaymentControls(
 
   paid.addEventListener(
     "click",
-    async function () {
+    function () {
 
-      await updatePayment(
+      updatePayment(
         booking,
         "paid",
         status,
@@ -876,12 +830,9 @@ function createPaymentControls(
   );
 
 
-  // =================================================
-  // REJECT
-  // =================================================
-
   const rejected =
     document.createElement("button");
+
 
   rejected.type =
     "button";
@@ -895,9 +846,9 @@ function createPaymentControls(
 
   rejected.addEventListener(
     "click",
-    async function () {
+    function () {
 
-      await updatePayment(
+      updatePayment(
         booking,
         "rejected",
         status,
@@ -937,11 +888,9 @@ async function updatePayment(
   buttons
     .querySelectorAll("button")
     .forEach(
-      function (button) {
-
+      button => {
         button.disabled =
           true;
-
       }
     );
 
@@ -976,16 +925,11 @@ async function updatePayment(
       );
 
 
-    $("loadMessage")
-      .textContent =
-      `Payment marked ${newStatus}.`;
-
-
   } catch (error) {
 
     alert(
       error.message ||
-      "Unable to update payment."
+      "Payment update failed."
     );
 
   } finally {
@@ -993,11 +937,9 @@ async function updatePayment(
     buttons
       .querySelectorAll("button")
       .forEach(
-        function (button) {
-
+        button => {
           button.disabled =
             false;
-
         }
       );
 
@@ -1027,7 +969,7 @@ async function openReceipt(
     if (!data.receipt_url) {
 
       throw new Error(
-        "Receipt link was not returned."
+        "Receipt link not available."
       );
 
     }
@@ -1035,16 +977,14 @@ async function openReceipt(
 
     window.open(
       data.receipt_url,
-      "_blank",
-      "noopener,noreferrer"
+      "_blank"
     );
 
 
   } catch (error) {
 
     alert(
-      error.message ||
-      "Unable to create receipt."
+      error.message
     );
 
   }
@@ -1060,16 +1000,6 @@ async function sendReceiptEmail(
   booking,
   button
 ) {
-
-  if (!booking.email) {
-
-    alert(
-      "This customer did not provide an email address."
-    );
-
-    return;
-  }
-
 
   button.disabled =
     true;
@@ -1103,8 +1033,7 @@ async function sendReceiptEmail(
   } catch (error) {
 
     alert(
-      error.message ||
-      "Unable to send receipt email."
+      error.message
     );
 
 
@@ -1175,16 +1104,11 @@ ${booking.payment_status || "unpaid"}
 Thank you for choosing RHS TOUR & TRAVELS.`;
 
 
-  const url =
+  window.open(
     `https://wa.me/${phone}?text=${encodeURIComponent(
       message
-    )}`;
-
-
-  window.open(
-    url,
-    "_blank",
-    "noopener,noreferrer"
+    )}`,
+    "_blank"
   );
 
 }
@@ -1226,13 +1150,15 @@ function updateStats(
 
 
 // =====================================================
-// LOAD PACKAGES
+// PACKAGES
 // =====================================================
 
 async function loadPackages() {
 
   const data =
-    await api("/packages");
+    await api(
+      "/packages"
+    );
 
 
   const packages =
@@ -1253,21 +1179,12 @@ async function loadPackages() {
 
   if (!packages.length) {
 
-    const tr =
-      document.createElement("tr");
-
-    const td =
-      document.createElement("td");
-
-    td.colSpan =
-      4;
-
-    td.textContent =
-      "No packages yet.";
-
-    tr.appendChild(td);
-
-    tbody.appendChild(tr);
+    tbody.innerHTML =
+      `<tr>
+        <td colspan="4">
+          No packages yet.
+        </td>
+      </tr>`;
 
     return;
 
@@ -1281,62 +1198,22 @@ async function loadPackages() {
         document.createElement("tr");
 
 
-      // Package name
-
-      const name =
-        document.createElement("td");
-
-
-      const strong =
-        document.createElement("strong");
-
-      strong.textContent =
-        p.name ||
-        p.id;
-
-
-      name.appendChild(
-        strong
-      );
-
-
-      const id =
-        document.createElement("div");
-
-      id.className =
-        "small";
-
-      id.textContent =
-        p.id || "";
-
-
-      name.appendChild(
-        id
+      tr.appendChild(
+        cell(
+          p.name ||
+          p.id
+        )
       );
 
 
       tr.appendChild(
-        name
+        cell(
+          formatPrice(
+            p.price
+          )
+        )
       );
 
-
-      // Price
-
-      const price =
-        document.createElement("td");
-
-      price.textContent =
-        formatPrice(
-          p.price
-        );
-
-
-      tr.appendChild(
-        price
-      );
-
-
-      // Category
 
       tr.appendChild(
         cell(
@@ -1348,30 +1225,29 @@ async function loadPackages() {
       );
 
 
-      // Actions
-
-      const actions =
+      const action =
         document.createElement("td");
 
 
-      const deleteButton =
+      const button =
         document.createElement("button");
 
-      deleteButton.type =
+
+      button.type =
         "button";
 
-      deleteButton.className =
+      button.className =
         "secondary";
 
-      deleteButton.textContent =
+      button.textContent =
         "Delete";
 
 
-      deleteButton.addEventListener(
+      button.addEventListener(
         "click",
-        async function () {
+        function () {
 
-          await deletePackage(
+          deletePackage(
             p
           );
 
@@ -1379,13 +1255,13 @@ async function loadPackages() {
       );
 
 
-      actions.appendChild(
-        deleteButton
+      action.appendChild(
+        button
       );
 
 
       tr.appendChild(
-        actions
+        action
       );
 
 
@@ -1410,57 +1286,8 @@ $("packageForm").addEventListener(
     event.preventDefault();
 
 
-    const message =
-      $("packageMessage");
-
-
-    message.textContent =
+    $("packageMessage").textContent =
       "Saving package…";
-
-
-    const packageId =
-      $("packageId")
-        .value
-        .trim();
-
-
-    const name =
-      $("packageName")
-        .value
-        .trim();
-
-
-    const category =
-      $("packageCategory")
-        .value;
-
-
-    const price =
-      $("packagePrice")
-        .value;
-
-
-    const oldPrice =
-      $("packageOldPrice")
-        .value;
-
-
-    const tag =
-      $("packageTag")
-        .value
-        .trim();
-
-
-    const image =
-      $("packageImage")
-        .value
-        .trim();
-
-
-    const description =
-      $("packageDescription")
-        .value
-        .trim();
 
 
     try {
@@ -1473,39 +1300,43 @@ $("packageForm").addEventListener(
           body: JSON.stringify({
 
             id:
-              packageId,
+              $("packageId").value.trim(),
 
             name:
-              name,
+              $("packageName").value.trim(),
 
             category:
-              category,
+              $("packageCategory").value,
 
             price:
-              price === ""
+              $("packagePrice").value === ""
                 ? null
-                : Number(price),
+                : Number(
+                    $("packagePrice").value
+                  ),
 
             oldPrice:
-              oldPrice === ""
+              $("packageOldPrice").value === ""
                 ? null
-                : Number(oldPrice),
+                : Number(
+                    $("packageOldPrice").value
+                  ),
 
             tag:
-              tag,
+              $("packageTag").value.trim(),
 
             image:
-              image,
+              $("packageImage").value.trim(),
 
             description:
-              description
+              $("packageDescription").value.trim()
 
           })
         }
       );
 
 
-      message.textContent =
+      $("packageMessage").textContent =
         "Package added successfully.";
 
 
@@ -1517,9 +1348,8 @@ $("packageForm").addEventListener(
 
     } catch (error) {
 
-      message.textContent =
-        error.message ||
-        "Unable to save package.";
+      $("packageMessage").textContent =
+        error.message;
 
     }
 
@@ -1561,15 +1391,12 @@ function clearPackageForm() {
 // =====================================================
 
 async function deletePackage(
-  packageItem
+  p
 ) {
 
   if (
     !confirm(
-      `Delete "${
-        packageItem.name ||
-        packageItem.id
-      }"?`
+      `Delete "${p.name || p.id}"?`
     )
   ) {
 
@@ -1582,7 +1409,7 @@ async function deletePackage(
 
     await api(
       `/admin/packages?id=${encodeURIComponent(
-        packageItem.id
+        p.id
       )}`,
       {
         method: "DELETE"
@@ -1596,8 +1423,7 @@ async function deletePackage(
   } catch (error) {
 
     alert(
-      error.message ||
-      "Unable to delete package."
+      error.message
     );
 
   }
@@ -1606,7 +1432,7 @@ async function deletePackage(
 
 
 // =====================================================
-// LOAD GALLERY
+// GALLERY
 // =====================================================
 
 async function loadGallery() {
@@ -1647,9 +1473,7 @@ async function loadGallery() {
     function (item) {
 
       const card =
-        document.createElement(
-          "div"
-        );
+        document.createElement("div");
 
 
       card.className =
@@ -1657,29 +1481,20 @@ async function loadGallery() {
 
 
       const image =
-        document.createElement(
-          "img"
-        );
+        document.createElement("img");
 
 
       image.src =
         item.image_url ||
         "";
 
-
       image.alt =
         item.title ||
         "Gallery image";
 
 
-      image.loading =
-        "lazy";
-
-
       const title =
-        document.createElement(
-          "p"
-        );
+        document.createElement("p");
 
 
       title.textContent =
@@ -1687,29 +1502,25 @@ async function loadGallery() {
         "Untitled";
 
 
-      const deleteButton =
-        document.createElement(
-          "button"
-        );
+      const button =
+        document.createElement("button");
 
 
-      deleteButton.type =
+      button.type =
         "button";
 
-
-      deleteButton.className =
+      button.className =
         "secondary";
 
-
-      deleteButton.textContent =
+      button.textContent =
         "Delete";
 
 
-      deleteButton.addEventListener(
+      button.addEventListener(
         "click",
-        async function () {
+        function () {
 
-          await deleteGallery(
+          deleteGallery(
             item
           );
 
@@ -1721,14 +1532,12 @@ async function loadGallery() {
         image
       );
 
-
       card.appendChild(
         title
       );
 
-
       card.appendChild(
-        deleteButton
+        button
       );
 
 
@@ -1753,24 +1562,8 @@ $("galleryForm").addEventListener(
     event.preventDefault();
 
 
-    const message =
-      $("galleryMessage");
-
-
-    message.textContent =
+    $("galleryMessage").textContent =
       "Saving photo…";
-
-
-    const imageUrl =
-      $("galleryImage")
-        .value
-        .trim();
-
-
-    const title =
-      $("galleryCaption")
-        .value
-        .trim();
 
 
     try {
@@ -1783,17 +1576,21 @@ $("galleryForm").addEventListener(
           body: JSON.stringify({
 
             image_url:
-              imageUrl,
+              $("galleryImage")
+                .value
+                .trim(),
 
             title:
-              title
+              $("galleryCaption")
+                .value
+                .trim()
 
           })
         }
       );
 
 
-      message.textContent =
+      $("galleryMessage").textContent =
         "Photo added successfully.";
 
 
@@ -1805,9 +1602,8 @@ $("galleryForm").addEventListener(
 
     } catch (error) {
 
-      message.textContent =
-        error.message ||
-        "Unable to save photo.";
+      $("galleryMessage").textContent =
+        error.message;
 
     }
 
@@ -1881,8 +1677,7 @@ async function deleteGallery(
   } catch (error) {
 
     alert(
-      error.message ||
-      "Unable to delete photo."
+      error.message
     );
 
   }
@@ -1893,6 +1688,25 @@ async function deleteGallery(
 // =====================================================
 // HELPERS
 // =====================================================
+
+function cell(value) {
+
+  const td =
+    document.createElement("td");
+
+
+  td.textContent =
+    value === null ||
+    value === undefined ||
+    value === ""
+      ? "—"
+      : String(value);
+
+
+  return td;
+
+}
+
 
 function capitalize(value) {
 
@@ -1992,7 +1806,9 @@ function formatPrice(value) {
   }
 
 
-  return `৳${number.toLocaleString("en-BD")}`;
+  return `৳${number.toLocaleString(
+    "en-BD"
+  )}`;
 
 }
 
@@ -2000,5 +1816,7 @@ function formatPrice(value) {
 // =====================================================
 // START
 // =====================================================
+
+showLogin();
 
 checkSession();
