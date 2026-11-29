@@ -14,8 +14,11 @@ let packages = [];
 // ELEMENTS
 // =========================
 
-const grid = document.getElementById("packageGrid");
-const select = document.getElementById("packageSelect");
+const grid =
+  document.getElementById("packageGrid");
+
+const select =
+  document.getElementById("packageSelect");
 
 
 // =========================
@@ -23,43 +26,63 @@ const select = document.getElementById("packageSelect");
 // =========================
 
 function money(n) {
-  return "৳" + Number(n).toLocaleString("en-BD");
+  return "৳" +
+    Number(n).toLocaleString("en-BD");
 }
 
 
 // =========================
-// LOAD PACKAGES FROM DATABASE
+// LOAD PACKAGES
 // =========================
 
 async function loadPackages() {
 
   try {
 
-    const response = await fetch("/api/packages");
+    const response =
+      await fetch("/api/packages");
 
-    const data = await response.json();
+    const data =
+      await response.json();
 
     if (!response.ok) {
+
       throw new Error(
-        data.error || "Could not load packages."
+        data.error ||
+        "Could not load packages."
       );
+
     }
 
-    packages = (data.packages || []).map(p => ({
-      id: p.id,
-      name: p.name,
-      category: p.category,
-      price: p.price,
-      oldPrice: p.old_price,
-      tag: p.tag,
-      image: p.image,
-      desc: p.description,
-      priceLabel: p.price_label || "From"
-    }));
+    packages =
+      (data.packages || []).map(p => ({
+
+        id: p.id,
+
+        name: p.name,
+
+        category: p.category,
+
+        price: p.price,
+
+        oldPrice: p.old_price,
+
+        tag: p.tag,
+
+        image: p.image,
+
+        desc: p.description,
+
+        priceLabel:
+          p.price_label || "From"
+
+      }));
+
 
     renderPackages();
 
     loadPackageSelect();
+
 
   } catch (error) {
 
@@ -68,9 +91,12 @@ async function loadPackages() {
       error
     );
 
+
     if (grid) {
+
       grid.innerHTML =
         "<p>Tour packages could not be loaded. Please try again later.</p>";
+
     }
 
   }
@@ -88,10 +114,13 @@ function renderPackages(filter = "all") {
 
   grid.innerHTML = "";
 
-  const filtered = packages.filter(p =>
-    filter === "all" ||
-    p.category === filter
-  );
+
+  const filtered =
+    packages.filter(p =>
+      filter === "all" ||
+      p.category === filter
+    );
+
 
   if (!filtered.length) {
 
@@ -99,15 +128,19 @@ function renderPackages(filter = "all") {
       "<p>No tour packages available.</p>";
 
     return;
+
   }
+
 
   filtered.forEach(p => {
 
     const card =
       document.createElement("article");
 
+
     card.className =
       "package-card";
+
 
     card.innerHTML = `
 
@@ -115,10 +148,13 @@ function renderPackages(filter = "all") {
         class="package-image"
         style="background-image:url('${p.image}')"
       >
+
         <span class="tag">
           ${p.tag || ""}
         </span>
+
       </div>
+
 
       <div class="package-body">
 
@@ -126,9 +162,11 @@ function renderPackages(filter = "all") {
           ${p.name}
         </h3>
 
+
         <p>
           ${p.desc || ""}
         </p>
+
 
         <div class="package-meta">
 
@@ -138,7 +176,9 @@ function renderPackages(filter = "all") {
               ${p.priceLabel || "From"}
             </small>
 
+
             <b>
+
               ${
                 p.price !== null &&
                 p.price !== undefined &&
@@ -146,6 +186,7 @@ function renderPackages(filter = "all") {
                   ? money(p.price)
                   : "Contact us"
               }
+
 
               ${
                 p.price !== null &&
@@ -156,6 +197,7 @@ function renderPackages(filter = "all") {
               }
 
             </b>
+
 
             ${
               p.oldPrice
@@ -168,6 +210,7 @@ function renderPackages(filter = "all") {
 
           </div>
 
+
           <button
             class="card-book"
             data-book="${p.id}"
@@ -179,7 +222,9 @@ function renderPackages(filter = "all") {
         </div>
 
       </div>
+
     `;
+
 
     grid.appendChild(card);
 
@@ -196,19 +241,24 @@ function loadPackageSelect() {
 
   if (!select) return;
 
+
   select.innerHTML =
-    '<option value="">Select a tour</option>';
+    '<option value="">Select a tour package</option>';
+
 
   packages.forEach(p => {
 
     const option =
       document.createElement("option");
 
+
     option.value =
       p.id;
 
+
     option.textContent =
       p.name;
+
 
     select.appendChild(option);
 
@@ -224,6 +274,7 @@ function loadPackageSelect() {
 const filters =
   document.getElementById("filters");
 
+
 if (filters) {
 
   filters.addEventListener(
@@ -235,7 +286,9 @@ if (filters) {
           "[data-filter]"
         );
 
+
       if (!button) return;
+
 
       document
         .querySelectorAll(".filter")
@@ -243,7 +296,9 @@ if (filters) {
           x.classList.remove("active")
         );
 
+
       button.classList.add("active");
+
 
       renderPackages(
         button.dataset.filter
@@ -256,7 +311,7 @@ if (filters) {
 
 
 // =========================
-// BOOK BUTTON
+// PACKAGE BOOK BUTTON
 // =========================
 
 if (grid) {
@@ -270,28 +325,21 @@ if (grid) {
           "[data-book]"
         );
 
+
       if (!button) return;
+
 
       if (select) {
 
         select.value =
           button.dataset.book;
 
-        // Make sure the selected package
-        // is actually available in the dropdown.
-        const selectedPackage =
-          packages.find(
-            p => p.id === button.dataset.book
-          );
-
-        if (selectedPackage) {
-          select.value = selectedPackage.id;
-        }
-
       }
+
 
       const contact =
         document.getElementById("contact");
+
 
       if (contact) {
 
@@ -314,8 +362,10 @@ if (grid) {
 const menuToggle =
   document.getElementById("menuToggle");
 
+
 const nav =
   document.getElementById("nav");
+
 
 if (menuToggle && nav) {
 
@@ -327,20 +377,25 @@ if (menuToggle && nav) {
 
 }
 
+
 document
   .querySelectorAll("#nav a")
-  .forEach(a =>
+  .forEach(a => {
+
     a.addEventListener(
       "click",
       () => {
 
         if (nav) {
+
           nav.classList.remove("open");
+
         }
 
       }
-    )
-  );
+    );
+
+  });
 
 
 // =========================
@@ -349,6 +404,7 @@ document
 
 const year =
   document.getElementById("year");
+
 
 if (year) {
 
@@ -365,6 +421,7 @@ if (year) {
 const bookingForm =
   document.getElementById("bookingForm");
 
+
 if (bookingForm) {
 
   bookingForm.addEventListener(
@@ -373,26 +430,28 @@ if (bookingForm) {
 
       e.preventDefault();
 
+
       const form =
         e.currentTarget;
+
 
       const f =
         new FormData(form);
 
 
-      // IMPORTANT:
-      // Read the selected package directly
-      // from the dropdown instead of depending
-      // on the HTML "name" attribute.
+      // Get selected package
 
       const selectedPackageId =
-        select ? select.value : "";
+        select
+          ? select.value
+          : "";
 
 
       const p =
         packages.find(
           x =>
-            x.id === selectedPackageId
+            x.id ===
+            selectedPackageId
         );
 
 
@@ -403,7 +462,16 @@ if (bookingForm) {
         );
 
         return;
+
       }
+
+
+      // Find which button was clicked
+
+      const bookingMethod =
+        e.submitter
+          ? e.submitter.value
+          : "whatsapp";
 
 
       const status =
@@ -412,12 +480,39 @@ if (bookingForm) {
         );
 
 
-      const bookingId =
+      // Temporary reference
+      // Server will generate the real booking ID
+
+      const temporaryId =
         "RHS-" +
         Date.now()
           .toString(36)
           .toUpperCase();
 
+
+      // Calculate amount
+
+      const people =
+        Number(
+          f.get("people") || 1
+        );
+
+
+      const packagePrice =
+        Number(p.price || 0);
+
+
+      const totalAmount =
+        packagePrice * people;
+
+
+      const advanceAmount =
+        Math.ceil(
+          totalAmount * 0.5
+        );
+
+
+      // WhatsApp message
 
       const msg = [
 
@@ -425,7 +520,7 @@ if (bookingForm) {
 
         "I would like to request a tour booking.",
 
-        `Booking reference: ${bookingId}`,
+        `Booking reference: ${temporaryId}`,
 
         `Package: ${p.name}`,
 
@@ -435,7 +530,7 @@ if (bookingForm) {
 
         `Travel date: ${f.get("date") || ""}`,
 
-        `Travellers: ${f.get("people") || ""}`,
+        `Travellers: ${people}`,
 
         `Package price: ${
           p.price !== null &&
@@ -444,6 +539,18 @@ if (bookingForm) {
             ? money(p.price) +
               " per person"
             : "Price to be confirmed"
+        }`,
+
+        `Estimated total: ${
+          totalAmount > 0
+            ? money(totalAmount)
+            : "To be confirmed"
+        }`,
+
+        `Estimated 50% advance: ${
+          advanceAmount > 0
+            ? money(advanceAmount)
+            : "To be confirmed"
         }`,
 
         `Email: ${
@@ -464,12 +571,31 @@ if (bookingForm) {
       if (status) {
 
         status.textContent =
-          "Submitting your enquiry…";
+          "Submitting your booking…";
 
       }
 
 
+      // Disable buttons while submitting
+
+      const buttons =
+        bookingForm.querySelectorAll(
+          "button[type='submit']"
+        );
+
+
+      buttons.forEach(button => {
+
+        button.disabled = true;
+
+      });
+
+
       try {
+
+        // =========================
+        // SAVE BOOKING
+        // =========================
 
         const response =
           await fetch(
@@ -501,9 +627,7 @@ if (bookingForm) {
                     f.get("date"),
 
                   people:
-                    Number(
-                      f.get("people")
-                    ),
+                    people,
 
                   email:
                     f.get("email"),
@@ -512,6 +636,7 @@ if (bookingForm) {
                     f.get("message")
 
                 })
+
             }
           );
 
@@ -524,7 +649,7 @@ if (bookingForm) {
 
           throw new Error(
             data.error ||
-            "Could not save the enquiry."
+            "Could not save the booking."
           );
 
         }
@@ -534,38 +659,137 @@ if (bookingForm) {
           data.bookingId;
 
 
-        const whatsappMsg =
-          msg.replace(
-            `Booking reference: ${bookingId}`,
-            `Booking reference: ${savedId}`
+        // =========================
+        // WHATSAPP BOOKING
+        // =========================
+
+        if (
+          bookingMethod ===
+          "whatsapp"
+        ) {
+
+          const whatsappMsg =
+            msg.replace(
+              `Booking reference: ${temporaryId}`,
+              `Booking reference: ${savedId}`
+            );
+
+
+          window.open(
+            `https://wa.me/${RHS_WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMsg)}`,
+            "_blank",
+            "noopener"
           );
 
 
-        // Open WhatsApp
+          if (status) {
 
-        window.open(
-          `https://wa.me/${RHS_WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMsg)}`,
-          "_blank",
-          "noopener"
-        );
+            status.textContent =
+              `Booking ${savedId} saved. WhatsApp is opening. Your booking is not confirmed until RHS staff confirms it.`;
+
+          }
 
 
-        if (status) {
+          form.reset();
 
-          status.textContent =
-            `Enquiry ${savedId} saved. WhatsApp is opening. Your booking is not confirmed until RHS staff confirms it.`;
+
+          if (select) {
+
+            select.value = "";
+
+          }
+
+
+          return;
 
         }
 
 
-        form.reset();
+        // =========================
+        // ONLINE PAYMENT
+        // =========================
+
+        if (
+          bookingMethod ===
+          "payment"
+        ) {
+
+          if (
+            !p.price ||
+            Number(p.price) <= 0
+          ) {
+
+            if (status) {
+
+              status.textContent =
+                `Booking ${savedId} saved, but this package does not have a fixed online payment amount yet. Please contact RHS on WhatsApp.`;
+
+            }
 
 
-        // Reset package dropdown
+            const paymentMessage = [
 
-        if (select) {
+              "Assalamu Alaikum, RHS TOUR AND TRAVELS.",
 
-          select.value = "";
+              `Booking reference: ${savedId}`,
+
+              `Package: ${p.name}`,
+
+              `Name: ${f.get("name")}`,
+
+              `Phone: ${f.get("phone")}`,
+
+              `Travel date: ${f.get("date")}`,
+
+              `Travellers: ${people}`,
+
+              "I want to make an advance payment."
+
+            ].join("\n");
+
+
+            window.open(
+              `https://wa.me/${RHS_WHATSAPP_NUMBER}?text=${encodeURIComponent(paymentMessage)}`,
+              "_blank",
+              "noopener"
+            );
+
+
+            form.reset();
+
+
+            if (select) {
+
+              select.value = "";
+
+            }
+
+
+            return;
+
+          }
+
+
+          // Temporary payment page
+          // Real gateway will be connected next
+
+          const paymentUrl =
+            `/payment.html?booking=${encodeURIComponent(savedId)}&package=${encodeURIComponent(p.id)}&amount=${encodeURIComponent(advanceAmount)}&name=${encodeURIComponent(f.get("name") || "")}&phone=${encodeURIComponent(f.get("phone") || "")}`;
+
+
+          if (status) {
+
+            status.textContent =
+              `Booking ${savedId} saved. Opening secure payment page…`;
+
+          }
+
+
+          window.location.href =
+            paymentUrl;
+
+
+          return;
 
         }
 
@@ -581,9 +805,17 @@ if (bookingForm) {
         if (status) {
 
           status.textContent =
-            `Your enquiry could not be saved to the dashboard: ${err.message}. Please contact RHS on WhatsApp directly.`;
+            `Your booking could not be saved: ${err.message}. Please try again.`;
 
         }
+
+      } finally {
+
+        buttons.forEach(button => {
+
+          button.disabled = false;
+
+        });
 
       }
 
@@ -594,7 +826,7 @@ if (bookingForm) {
 
 
 // =========================
-// START WEBSITE
+// START
 // =========================
 
 loadPackages();
