@@ -376,6 +376,403 @@ function clean(
 
 
 // =====================================================
+// SEND RECEIPT EMAIL WITH BREVO
+// =====================================================
+
+async function sendReceiptEmail(
+  env,
+  booking,
+  receiptUrl
+) {
+  if (!env.BREVO_API_KEY) {
+    throw new Error(
+      "BREVO_API_KEY is not configured."
+    );
+  }
+
+  if (!booking.email) {
+    throw new Error(
+      "Customer did not provide an email address."
+    );
+  }
+
+  const customerName =
+    clean(
+      booking.customer_name,
+      120
+    );
+
+  const bookingId =
+    clean(
+      booking.booking_id,
+      60
+    );
+
+  const packageName =
+    clean(
+      booking.package_name,
+      120
+    );
+
+  const travelDate =
+    clean(
+      booking.travel_date,
+      30
+    );
+
+  const paymentMethod =
+    clean(
+      booking.payment_method,
+      30
+    );
+
+  const transactionId =
+    clean(
+      booking.transaction_id,
+      100
+    );
+
+
+  const html = `
+<!doctype html>
+
+<html>
+
+<head>
+<meta charset="utf-8">
+
+<meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+>
+
+<title>
+RHS TOUR & TRAVELS - Booking Receipt
+</title>
+
+</head>
+
+
+<body
+  style="
+    margin:0;
+    padding:0;
+    background:#f5f7f5;
+    font-family:Arial,Helvetica,sans-serif;
+    color:#172b28;
+  "
+>
+
+<div
+  style="
+    max-width:620px;
+    margin:30px auto;
+    background:#ffffff;
+    border-radius:18px;
+    overflow:hidden;
+    border:1px solid #e3e9e5;
+  "
+>
+
+
+  <!-- HEADER -->
+
+  <div
+    style="
+      background:#0b3b35;
+      color:#ffffff;
+      padding:30px;
+      text-align:center;
+    "
+  >
+
+    <div
+      style="
+        font-size:34px;
+        font-weight:800;
+        letter-spacing:2px;
+      "
+    >
+      RHS
+    </div>
+
+    <div
+      style="
+        font-size:14px;
+        letter-spacing:3px;
+        margin-top:4px;
+      "
+    >
+      TOUR & TRAVELS
+    </div>
+
+    <div
+      style="
+        font-size:12px;
+        margin-top:10px;
+        opacity:.85;
+      "
+    >
+      Explore • Travel • Discover
+    </div>
+
+  </div>
+
+
+  <!-- CONTENT -->
+
+  <div
+    style="
+      padding:30px;
+    "
+  >
+
+    <h2
+      style="
+        margin-top:0;
+        color:#0b3b35;
+      "
+    >
+      Booking Receipt
+    </h2>
+
+
+    <p>
+      Dear
+      <strong>${customerName}</strong>,
+    </p>
+
+
+    <p>
+      Alhamdulillah! Your booking with
+      <strong>RHS TOUR & TRAVELS</strong>
+      has been confirmed and your payment
+      has been received.
+    </p>
+
+
+    <!-- BOOKING DETAILS -->
+
+    <div
+      style="
+        background:#f5f8f5;
+        border-radius:12px;
+        padding:20px;
+        margin:24px 0;
+      "
+    >
+
+      <p style="margin:8px 0;">
+        <strong>
+          Booking Reference:
+        </strong>
+        ${bookingId}
+      </p>
+
+
+      <p style="margin:8px 0;">
+        <strong>
+          Tour Package:
+        </strong>
+        ${packageName}
+      </p>
+
+
+      <p style="margin:8px 0;">
+        <strong>
+          Travel Date:
+        </strong>
+        ${travelDate}
+      </p>
+
+
+      <p style="margin:8px 0;">
+        <strong>
+          Travellers:
+        </strong>
+        ${booking.people}
+      </p>
+
+
+      <p style="margin:8px 0;">
+        <strong>
+          Payment Method:
+        </strong>
+        ${paymentMethod}
+      </p>
+
+
+      <p style="margin:8px 0;">
+        <strong>
+          Transaction ID:
+        </strong>
+        ${transactionId}
+      </p>
+
+
+      <p
+        style="
+          margin:16px 0 0;
+          color:#16734a;
+          font-weight:700;
+        "
+      >
+        ✓ PAYMENT PAID
+      </p>
+
+    </div>
+
+
+    <!-- RECEIPT BUTTON -->
+
+    <div
+      style="
+        text-align:center;
+        margin:30px 0;
+      "
+    >
+
+      <a
+        href="${receiptUrl}"
+        style="
+          display:inline-block;
+          background:#0b3b35;
+          color:#ffffff;
+          text-decoration:none;
+          padding:15px 28px;
+          border-radius:10px;
+          font-weight:700;
+        "
+      >
+        View Full Receipt
+      </a>
+
+    </div>
+
+
+    <p
+      style="
+        font-size:13px;
+        color:#66736e;
+        line-height:1.6;
+      "
+    >
+      You can use the receipt button above
+      to view, print or save your official
+      booking receipt.
+    </p>
+
+
+    <p
+      style="
+        margin-top:28px;
+      "
+    >
+      Thank you for choosing
+      <strong>
+        RHS TOUR & TRAVELS
+      </strong>.
+    </p>
+
+  </div>
+
+
+  <!-- FOOTER -->
+
+  <div
+    style="
+      background:#f5f7f5;
+      padding:18px;
+      text-align:center;
+      font-size:12px;
+      color:#71807a;
+    "
+  >
+
+    RHS TOUR & TRAVELS
+    <br>
+
+    Your Journey, Our Care
+
+  </div>
+
+
+</div>
+
+</body>
+</html>
+`;
+
+
+  const response =
+    await fetch(
+      "https://api.brevo.com/v3/smtp/email",
+      {
+        method: "POST",
+
+        headers: {
+          "accept":
+            "application/json",
+
+          "api-key":
+            env.BREVO_API_KEY,
+
+          "content-type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify({
+
+            sender: {
+              name:
+                "RHS TOUR & TRAVELS",
+
+              email:
+                "rhsgaming87@gmail.com"
+            },
+
+            to: [
+              {
+                email:
+                  booking.email,
+
+                name:
+                  customerName
+              }
+            ],
+
+            subject:
+              `RHS TOUR & TRAVELS — Booking Receipt ${bookingId}`,
+
+            htmlContent:
+              html
+
+          })
+      }
+    );
+
+
+  if (!response.ok) {
+
+    const errorText =
+      await response.text();
+
+    console.error(
+      "BREVO ERROR:",
+      errorText
+    );
+
+    throw new Error(
+      "Could not send the receipt email."
+    );
+  }
+
+  return true;
+}
+
+
+// =====================================================
 // API HANDLER
 // =====================================================
 
@@ -511,8 +908,10 @@ async function handleApi(
 
     return json({
       ok: true,
+
       bookingId:
         bookingId
+
     }, 201);
   }
 
@@ -642,8 +1041,10 @@ async function handleApi(
 
     return json({
       ok: true,
+
       message:
         "Payment confirmation submitted successfully."
+
     });
   }
 
@@ -694,8 +1095,6 @@ async function handleApi(
     }
 
 
-    // Receipt is only available after
-    // both payment and booking confirmation.
     if (
       booking.payment_status !==
       "paid" ||
@@ -710,9 +1109,11 @@ async function handleApi(
 
 
     return json({
+
       ok: true,
 
       receipt: {
+
         receiptNumber:
           booking.booking_id,
 
@@ -760,7 +1161,9 @@ async function handleApi(
 
         bookingStatus:
           booking.status
+
       }
+
     });
   }
 
@@ -972,6 +1375,136 @@ async function handleApi(
 
 
     // =================================================
+    // SEND RECEIPT BY EMAIL
+    // =================================================
+
+    if (
+      path.startsWith(
+        "/api/admin/bookings/"
+      ) &&
+      path.endsWith(
+        "/email-receipt"
+      ) &&
+      method === "POST"
+    ) {
+      const base =
+        "/api/admin/bookings/";
+
+      const bookingId =
+        decodeURIComponent(
+          path.slice(
+            base.length,
+            -"/email-receipt".length
+          )
+        );
+
+
+      const booking =
+        await env.DB.prepare(
+          "SELECT booking_id,package_name,customer_name,phone,travel_date,people,email,status,payment_method,transaction_id,payment_status FROM bookings WHERE booking_id=?"
+        )
+        .bind(
+          bookingId
+        )
+        .first();
+
+
+      if (!booking) {
+        return json({
+          error:
+            "Booking not found."
+        }, 404);
+      }
+
+
+      if (!booking.email) {
+        return json({
+          error:
+            "This customer did not provide an email address."
+        }, 400);
+      }
+
+
+      if (
+        booking.payment_status !==
+        "paid"
+      ) {
+        return json({
+          error:
+            "Payment must be marked as paid first."
+        }, 400);
+      }
+
+
+      if (
+        booking.status !==
+        "confirmed"
+      ) {
+        return json({
+          error:
+            "Booking must be confirmed first."
+        }, 400);
+      }
+
+
+      const token =
+        await makeReceiptToken(
+          env,
+          booking.booking_id
+        );
+
+
+      const receiptUrl =
+        new URL(
+          "/receipt.html",
+          request.url
+        );
+
+
+      receiptUrl.searchParams.set(
+        "token",
+        token
+      );
+
+
+      try {
+
+        await sendReceiptEmail(
+          env,
+          booking,
+          receiptUrl.toString()
+        );
+
+
+        return json({
+
+          ok: true,
+
+          message:
+            "Receipt email sent successfully."
+
+        });
+
+      } catch (error) {
+
+        console.error(
+          "RECEIPT EMAIL ERROR:",
+          error
+        );
+
+
+        return json({
+
+          error:
+            error.message ||
+            "Could not send receipt email."
+
+        }, 500);
+      }
+    }
+
+
+    // =================================================
     // GET RECEIPT LINK
     // =================================================
 
@@ -1049,6 +1582,7 @@ async function handleApi(
           request.url
         );
 
+
       receiptUrl.searchParams.set(
         "token",
         token
@@ -1056,6 +1590,7 @@ async function handleApi(
 
 
       return json({
+
         ok: true,
 
         receiptUrl:
@@ -1063,6 +1598,7 @@ async function handleApi(
 
         token:
           token
+
       });
     }
 
@@ -1157,6 +1693,9 @@ async function handleApi(
       ) &&
       !path.endsWith(
         "/receipt"
+      ) &&
+      !path.endsWith(
+        "/email-receipt"
       ) &&
       method === "PATCH"
     ) {
@@ -1329,6 +1868,7 @@ async function handleApi(
 
 
       try {
+
         await env.DB.prepare(
           "INSERT INTO packages (id,name,category,price,old_price,tag,image,description,price_label,active,created_at) VALUES (?,?,?,?,?,?,?,?,?,1,?)"
         )
@@ -1347,6 +1887,7 @@ async function handleApi(
         .run();
 
       } catch (error) {
+
         return json({
           error:
             "Could not add package. The package ID may already exist."
@@ -1603,8 +2144,10 @@ async function handleApi(
 
       return json({
         ok: true,
+
         id:
           result.meta.last_row_id
+
       }, 201);
     }
 
@@ -1720,7 +2263,9 @@ async function handleApi(
         await env.DB.prepare(
           "DELETE FROM gallery WHERE id=?"
         )
-        .bind(id)
+        .bind(
+          id
+        )
         .run();
 
 
@@ -1764,10 +2309,12 @@ async function handleApi(
 // =====================================================
 
 export default {
+
   async fetch(
     request,
     env
   ) {
+
     const url =
       new URL(request.url);
 
@@ -1777,7 +2324,9 @@ export default {
         "/api/"
       )
     ) {
+
       try {
+
         const response =
           await handleApi(
             request,
@@ -1796,6 +2345,7 @@ export default {
         }, 404);
 
       } catch (error) {
+
         console.error(
           "API ERROR:",
           error
