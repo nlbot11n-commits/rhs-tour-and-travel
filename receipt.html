@@ -40,11 +40,6 @@
         sans-serif;
     }
 
-
-    /* =========================
-       PAGE
-    ========================= */
-
     .receipt{
       width:100%;
       max-width:850px;
@@ -55,11 +50,6 @@
       box-shadow:
         0 20px 60px rgba(10,45,80,.15);
     }
-
-
-    /* =========================
-       HEADER
-    ========================= */
 
     .header{
       position:relative;
@@ -99,11 +89,6 @@
       opacity:.75;
     }
 
-
-    /* =========================
-       LOGO
-    ========================= */
-
     .logo{
       position:relative;
       z-index:2;
@@ -128,7 +113,7 @@
       align-items:center;
       justify-content:center;
       color:#073b70;
-      font-size:34px;
+      font-size:30px;
       font-weight:900;
       box-shadow:
         0 8px 25px rgba(0,0,0,.18);
@@ -159,11 +144,6 @@
       font-weight:700;
       letter-spacing:1px;
     }
-
-
-    /* =========================
-       CONFIRMATION
-    ========================= */
 
     .confirmation{
       position:relative;
@@ -198,19 +178,9 @@
       opacity:.9;
     }
 
-
-    /* =========================
-       BODY
-    ========================= */
-
     .content{
       padding:30px;
     }
-
-
-    /* =========================
-       SECTION TITLE
-    ========================= */
 
     .section-title{
       display:flex;
@@ -235,11 +205,6 @@
       margin:0;
       font-size:19px;
     }
-
-
-    /* =========================
-       DETAILS
-    ========================= */
 
     .details{
       display:grid;
@@ -273,11 +238,6 @@
       word-break:break-word;
     }
 
-
-    /* =========================
-       PAYMENT BOX
-    ========================= */
-
     .payment-box{
       padding:22px;
       border:2px solid #bde8cb;
@@ -293,11 +253,6 @@
       gap:15px;
     }
 
-
-    /* =========================
-       PAID BADGE
-    ========================= */
-
     .paid{
       margin-top:18px;
       padding:16px;
@@ -309,11 +264,6 @@
       font-weight:900;
       letter-spacing:1px;
     }
-
-
-    /* =========================
-       REFERENCE
-    ========================= */
 
     .reference{
       padding:18px;
@@ -341,11 +291,6 @@
       word-break:break-word;
     }
 
-
-    /* =========================
-       THANK YOU
-    ========================= */
-
     .thank-you{
       margin-top:30px;
       padding:25px 20px;
@@ -372,11 +317,6 @@
       line-height:1.7;
     }
 
-
-    /* =========================
-       FOOTER
-    ========================= */
-
     .footer{
       padding:22px;
       text-align:center;
@@ -395,11 +335,6 @@
       font-size:12px;
       opacity:.8;
     }
-
-
-    /* =========================
-       ACTIONS
-    ========================= */
 
     .actions{
       display:flex;
@@ -444,11 +379,6 @@
       color:#a51d2d;
     }
 
-
-    /* =========================
-       MOBILE
-    ========================= */
-
     @media(max-width:650px){
 
       body{
@@ -470,7 +400,7 @@
       .logo-mark{
         width:60px;
         height:60px;
-        font-size:26px;
+        font-size:23px;
       }
 
       .logo-text strong{
@@ -513,11 +443,6 @@
 
     }
 
-
-    /* =========================
-       PRINT
-    ========================= */
-
     @media print{
 
       body{
@@ -554,7 +479,6 @@
 
 <body>
 
-
 <div id="app">
 
   <div class="loading">
@@ -566,631 +490,743 @@
 
 <script>
 
-  // ===================================================
-  // HELPERS
-  // ===================================================
 
-  function escapeHtml(value){
+// ===================================================
+// HELPERS
+// ===================================================
 
-    return String(value ?? "")
-      .replace(/&/g,"&amp;")
-      .replace(/</g,"&lt;")
-      .replace(/>/g,"&gt;")
-      .replace(/"/g,"&quot;")
-      .replace(/'/g,"&#039;");
+function escapeHtml(value){
+
+  return String(value ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#039;");
+
+}
+
+
+function paymentMethodLabel(method){
+
+  switch(
+    String(method || "").toLowerCase()
+  ){
+
+    case "bkash":
+      return "bKash";
+
+    case "nagad":
+      return "Nagad";
+
+    case "qr":
+      return "Bangla QR";
+
+    default:
+      return method || "Payment";
 
   }
 
+}
 
-  function paymentMethodLabel(method){
 
-    switch(method){
+function formatDate(date){
 
-      case "bkash":
-        return "bKash";
+  if(!date){
+    return "—";
+  }
 
-      case "nagad":
-        return "Nagad";
+  const parts =
+    String(date).split("-");
 
-      case "qr":
-        return "Bangla QR";
+  if(parts.length !== 3){
+    return escapeHtml(date);
+  }
 
-      default:
-        return "Payment";
+  return (
+    parts[2] +
+    "/" +
+    parts[1] +
+    "/" +
+    parts[0]
+  );
 
-    }
+}
+
+
+function formatDateTime(value){
+
+  if(!value){
+    return "—";
+  }
+
+  try{
+
+    return new Date(value)
+      .toLocaleString(
+        "en-BD",
+        {
+          dateStyle:"medium",
+          timeStyle:"short"
+        }
+      );
+
+  }catch{
+
+    return value;
 
   }
 
+}
 
-  function formatDate(date){
 
-    if(!date){
-      return "—";
+// ===================================================
+// LOAD RECEIPT
+// ===================================================
+
+async function loadReceipt(){
+
+  const params =
+    new URLSearchParams(
+      window.location.search
+    );
+
+  const token =
+    params.get("token");
+
+
+  if(!token){
+
+    showError(
+      "Receipt link is missing."
+    );
+
+    return;
+  }
+
+
+  try{
+
+    const response =
+      await fetch(
+        "/api/receipt?token=" +
+        encodeURIComponent(token)
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if(!response.ok){
+
+      throw new Error(
+        data.error ||
+        "Could not load receipt."
+      );
+
     }
 
-    const parts =
-      String(date).split("-");
 
-    if(parts.length !== 3){
-      return escapeHtml(date);
+    /*
+      IMPORTANT:
+
+      Your index.js returns:
+
+      {
+        ok: true,
+        booking: {...}
+      }
+
+      So we use data.booking.
+    */
+
+    if(!data.booking){
+
+      throw new Error(
+        "Receipt data could not be loaded."
+      );
+
     }
 
-    return (
-      parts[2] +
-      "/" +
-      parts[1] +
-      "/" +
-      parts[0]
+
+    renderReceipt(
+      data.booking
+    );
+
+
+  }catch(error){
+
+    console.error(
+      "RECEIPT ERROR:",
+      error
+    );
+
+    showError(
+      error.message ||
+      "Could not load receipt."
     );
 
   }
 
-
-  function formatDateTime(value){
-
-    if(!value){
-      return "—";
-    }
-
-    try{
-
-      return new Date(value)
-        .toLocaleString(
-          "en-BD",
-          {
-            dateStyle:"medium",
-            timeStyle:"short"
-          }
-        );
-
-    }catch{
-
-      return value;
-
-    }
-
-  }
+}
 
 
-  // ===================================================
-  // LOAD RECEIPT
-  // ===================================================
+// ===================================================
+// RENDER RECEIPT
+// ===================================================
 
-  async function loadReceipt(){
+function renderReceipt(r){
 
-    const params =
-      new URLSearchParams(
-        window.location.search
-      );
+  const bookingId =
+    r.booking_id || "—";
 
-    const token =
-      params.get("token");
+  const customerName =
+    r.customer_name || "—";
 
+  const phone =
+    r.phone || "—";
 
-    if(!token){
+  const email =
+    r.email || "";
 
-      showError(
-        "Receipt link is missing."
-      );
+  const packageName =
+    r.package_name || "—";
 
-      return;
-    }
+  const travelDate =
+    r.travel_date || "";
 
+  const people =
+    Number(r.people) || 1;
 
-    try{
+  const bookingCreatedAt =
+    r.created_at || "";
 
-      const response =
-        await fetch(
-          "/api/receipt?token=" +
-          encodeURIComponent(token)
-        );
+  const paymentMethod =
+    r.payment_method || "";
 
+  const transactionId =
+    r.transaction_id || "—";
 
-      const data =
-        await response.json();
+  const paymentSubmittedAt =
+    r.payment_submitted_at || "";
 
-
-      if(!response.ok){
-
-        throw new Error(
-          data.error ||
-          "Could not load receipt."
-        );
-
-      }
+  const paymentStatus =
+    r.payment_status || "unpaid";
 
 
-      renderReceipt(
-        data.receipt
-      );
+  document.title =
+    "RHS Tour & Travels — " +
+    bookingId;
 
 
-    }catch(error){
+  document.getElementById(
+    "app"
+  ).innerHTML = `
 
-      showError(
-        error.message
-      );
-
-    }
-
-  }
+    <div class="receipt">
 
 
-  // ===================================================
-  // RENDER
-  // ===================================================
+      <!-- HEADER -->
 
-  function renderReceipt(r){
-
-    document.title =
-      "RHS Tour & Travels — " +
-      r.receiptNumber;
+      <header class="header">
 
 
-    document.getElementById(
-      "app"
-    ).innerHTML = `
+        <div class="logo">
 
-      <div class="receipt">
 
-        <!-- HEADER -->
+          <div class="logo-mark">
+            RHS
+          </div>
 
-        <header class="header">
 
-          <div class="logo">
+          <div class="logo-text">
 
-            <div class="logo-mark">
+            <strong>
               RHS
-            </div>
+            </strong>
 
-            <div class="logo-text">
-
-              <strong>
-                RHS
-              </strong>
-
-              <span>
-                TOUR & TRAVELS
-              </span>
-
-            </div>
+            <span>
+              TOUR & TRAVELS
+            </span>
 
           </div>
 
-          <div class="tagline">
-            Explore • Travel • Discover
+
+        </div>
+
+
+        <div class="tagline">
+          Explore • Travel • Discover
+        </div>
+
+
+        <div class="confirmation">
+
+
+          <div class="check">
+            ✓
           </div>
 
 
-          <div class="confirmation">
+          <h1>
+            Payment Confirmed!
+          </h1>
 
-            <div class="check">
-              ✓
-            </div>
 
-            <h1>
-              Payment Confirmed!
-            </h1>
+          <p>
+            Your booking is confirmed
+            and payment has been received.
+          </p>
 
-            <p>
-              Your booking is confirmed
-              and payment has been received.
-            </p>
+
+        </div>
+
+
+      </header>
+
+
+      <!-- CONTENT -->
+
+      <main class="content">
+
+
+        <!-- BOOKING DETAILS -->
+
+        <section>
+
+
+          <div class="section-title">
+
+            <span>
+              📋
+            </span>
+
+            <h2>
+              Booking Details
+            </h2>
 
           </div>
 
-        </header>
+
+          <div class="details">
 
 
-        <!-- CONTENT -->
+            <div class="detail">
 
-        <main class="content">
-
-
-          <!-- BOOKING -->
-
-          <section>
-
-            <div class="section-title">
-
-              <span>
-                📋
+              <span class="label">
+                Customer Name
               </span>
 
-              <h2>
-                Booking Details
-              </h2>
+              <div class="value">
+                ${escapeHtml(
+                  customerName
+                )}
+              </div>
 
             </div>
 
 
-            <div class="details">
+            <div class="detail">
 
-
-              <div class="detail">
-
-                <span class="label">
-                  Customer Name
-                </span>
-
-                <div class="value">
-                  ${escapeHtml(
-                    r.customerName
-                  )}
-                </div>
-
-              </div>
-
-
-              <div class="detail">
-
-                <span class="label">
-                  Travel Date
-                </span>
-
-                <div class="value">
-                  ${formatDate(
-                    r.travelDate
-                  )}
-                </div>
-
-              </div>
-
-
-              <div class="detail">
-
-                <span class="label">
-                  Phone
-                </span>
-
-                <div class="value">
-                  ${escapeHtml(
-                    r.phone
-                  )}
-                </div>
-
-              </div>
-
-
-              <div class="detail">
-
-                <span class="label">
-                  Number of People
-                </span>
-
-                <div class="value">
-                  ${escapeHtml(
-                    r.people
-                  )} Person
-                </div>
-
-              </div>
-
-
-              <div class="detail">
-
-                <span class="label">
-                  Tour Package
-                </span>
-
-                <div class="value">
-                  ${escapeHtml(
-                    r.packageName
-                  )}
-                </div>
-
-              </div>
-
-
-              <div class="detail">
-
-                <span class="label">
-                  Booking Date
-                </span>
-
-                <div class="value">
-                  ${formatDateTime(
-                    r.bookingCreatedAt
-                  )}
-                </div>
-
-              </div>
-
-
-              ${
-                r.email
-                ? `
-
-                  <div class="detail">
-
-                    <span class="label">
-                      Email
-                    </span>
-
-                    <div class="value">
-                      ${escapeHtml(
-                        r.email
-                      )}
-                    </div>
-
-                  </div>
-
-                `
-                : ""
-              }
-
-
-            </div>
-
-          </section>
-
-
-          <!-- PAYMENT -->
-
-          <section>
-
-            <div class="section-title">
-
-              <span>
-                💳
+              <span class="label">
+                Travel Date
               </span>
 
-              <h2>
-                Payment Information
-              </h2>
+              <div class="value">
+                ${formatDate(
+                  travelDate
+                )}
+              </div>
 
             </div>
 
 
-            <div class="payment-box">
+            <div class="detail">
 
-              <div class="payment-grid">
+              <span class="label">
+                Phone
+              </span>
 
+              <div class="value">
+                ${escapeHtml(
+                  phone
+                )}
+              </div>
+
+            </div>
+
+
+            <div class="detail">
+
+              <span class="label">
+                Number of People
+              </span>
+
+              <div class="value">
+                ${escapeHtml(
+                  people
+                )} Person
+              </div>
+
+            </div>
+
+
+            <div class="detail">
+
+              <span class="label">
+                Tour Package
+              </span>
+
+              <div class="value">
+                ${escapeHtml(
+                  packageName
+                )}
+              </div>
+
+            </div>
+
+
+            <div class="detail">
+
+              <span class="label">
+                Booking Date
+              </span>
+
+              <div class="value">
+                ${formatDateTime(
+                  bookingCreatedAt
+                )}
+              </div>
+
+            </div>
+
+
+            ${
+              email
+              ? `
 
                 <div class="detail">
 
                   <span class="label">
-                    Payment Method
-                  </span>
-
-                  <div class="value">
-                    ${paymentMethodLabel(
-                      r.paymentMethod
-                    )}
-                  </div>
-
-                </div>
-
-
-                <div class="detail">
-
-                  <span class="label">
-                    Transaction ID
+                    Email
                   </span>
 
                   <div class="value">
                     ${escapeHtml(
-                      r.transactionId
+                      email
                     )}
                   </div>
 
                 </div>
 
+              `
+              : ""
+            }
 
-                <div class="detail">
 
-                  <span class="label">
-                    Payment Submitted
-                  </span>
+          </div>
 
-                  <div class="value">
-                    ${formatDateTime(
-                      r.paymentSubmittedAt
-                    )}
-                  </div>
 
+        </section>
+
+
+        <!-- PAYMENT -->
+
+        <section>
+
+
+          <div class="section-title">
+
+            <span>
+              💳
+            </span>
+
+            <h2>
+              Payment Information
+            </h2>
+
+          </div>
+
+
+          <div class="payment-box">
+
+
+            <div class="payment-grid">
+
+
+              <div class="detail">
+
+                <span class="label">
+                  Payment Method
+                </span>
+
+                <div class="value">
+                  ${escapeHtml(
+                    paymentMethodLabel(
+                      paymentMethod
+                    )
+                  )}
                 </div>
-
-
-                <div class="detail">
-
-                  <span class="label">
-                    Payment Status
-                  </span>
-
-                  <div class="value">
-                    Confirmed / Paid
-                  </div>
-
-                </div>
-
 
               </div>
 
 
-              <div class="paid">
-                ✓ PAYMENT PAID
+              <div class="detail">
+
+                <span class="label">
+                  Transaction ID
+                </span>
+
+                <div class="value">
+                  ${escapeHtml(
+                    transactionId
+                  )}
+                </div>
+
               </div>
+
+
+              <div class="detail">
+
+                <span class="label">
+                  Payment Submitted
+                </span>
+
+                <div class="value">
+                  ${formatDateTime(
+                    paymentSubmittedAt
+                  )}
+                </div>
+
+              </div>
+
+
+              <div class="detail">
+
+                <span class="label">
+                  Payment Status
+                </span>
+
+                <div class="value">
+                  ${
+                    paymentStatus === "paid"
+                    ? "Confirmed / Paid"
+                    : escapeHtml(
+                        paymentStatus
+                      )
+                  }
+                </div>
+
+              </div>
+
 
             </div>
 
-          </section>
 
+            <div class="paid">
+              ✓ PAYMENT PAID
+            </div>
 
-          <!-- REFERENCE -->
-
-          <div class="reference">
-
-            <small>
-              Booking Reference
-            </small>
-
-            <strong>
-              ${escapeHtml(
-                r.bookingId
-              )}
-            </strong>
 
           </div>
 
 
-          <!-- THANK YOU -->
-
-          <div class="thank-you">
-
-            <h2>
-              Thank you for choosing
-              RHS TOUR & TRAVELS!
-            </h2>
-
-            <p>
-              We appreciate your trust in us.
-              We look forward to serving you
-              on your journey.
-            </p>
-
-          </div>
+        </section>
 
 
-          <!-- ACTIONS -->
+        <!-- BOOKING REFERENCE -->
 
-          <div class="actions">
-
-            <button
-              class="print"
-              onclick="window.print()"
-            >
-              🖨️ Print / Save PDF
-            </button>
+        <div class="reference">
 
 
-            <button
-              class="whatsapp"
-              id="whatsappButton"
-            >
-              📱 Send on WhatsApp
-            </button>
+          <small>
+            Booking Reference
+          </small>
 
-          </div>
-
-
-        </main>
-
-
-        <!-- FOOTER -->
-
-        <footer class="footer">
 
           <strong>
-            RHS TOUR & TRAVELS
+            ${escapeHtml(
+              bookingId
+            )}
           </strong>
 
-          <span>
-            Explore • Travel • Discover
-          </span>
 
-        </footer>
+        </div>
 
 
-      </div>
-    `;
+        <!-- THANK YOU -->
+
+        <div class="thank-you">
 
 
-    // =================================================
-    // WHATSAPP
-    // =================================================
-
-    document
-      .getElementById(
-        "whatsappButton"
-      )
-      .addEventListener(
-        "click",
-        () => {
-
-          const receiptUrl =
-            window.location.href;
-
-          const message =
-            "Hello " +
-            r.customerName +
-            ",%0A%0A" +
-
-            "Your booking with RHS TOUR & TRAVELS has been confirmed.%0A%0A" +
-
-            "Booking Reference: " +
-            r.bookingId +
-            "%0A" +
-
-            "Package: " +
-            r.packageName +
-            "%0A" +
-
-            "Travel Date: " +
-            formatDate(r.travelDate) +
-            "%0A" +
-
-            "Payment: PAID" +
-            "%0A%0A" +
-
-            "Your receipt:%0A" +
-            receiptUrl;
+          <h2>
+            Thank you for choosing
+            RHS TOUR & TRAVELS!
+          </h2>
 
 
-          window.open(
-            "https://wa.me/?text=" +
-            message,
-            "_blank"
-          );
-
-        }
-      );
-
-  }
+          <p>
+            We appreciate your trust in us.
+            We look forward to serving you
+            on your journey.
+          </p>
 
 
-  // ===================================================
-  // ERROR
-  // ===================================================
-
-  function showError(message){
-
-    document.getElementById(
-      "app"
-    ).innerHTML = `
-
-      <div class="error">
-
-        <h2>
-          Receipt unavailable
-        </h2>
-
-        <p>
-          ${escapeHtml(message)}
-        </p>
-
-        <p>
-          Please contact RHS TOUR & TRAVELS
-          if you believe this is a mistake.
-        </p>
-
-      </div>
-
-    `;
-
-  }
+        </div>
 
 
-  // ===================================================
-  // START
-  // ===================================================
+        <!-- ACTIONS -->
 
-  loadReceipt();
+        <div class="actions">
+
+
+          <button
+            class="print"
+            onclick="window.print()"
+          >
+            🖨️ Print / Save PDF
+          </button>
+
+
+          <button
+            class="whatsapp"
+            id="whatsappButton"
+          >
+            📱 Send on WhatsApp
+          </button>
+
+
+        </div>
+
+
+      </main>
+
+
+      <!-- FOOTER -->
+
+      <footer class="footer">
+
+
+        <strong>
+          RHS TOUR & TRAVELS
+        </strong>
+
+
+        <span>
+          Explore • Travel • Discover
+        </span>
+
+
+      </footer>
+
+
+    </div>
+
+  `;
+
+
+  // =================================================
+  // WHATSAPP
+  // =================================================
+
+  document
+    .getElementById(
+      "whatsappButton"
+    )
+    .addEventListener(
+      "click",
+      () => {
+
+
+        const receiptUrl =
+          window.location.href;
+
+
+        const message =
+          "Hello " +
+          customerName +
+          ",%0A%0A" +
+
+          "Your booking with RHS TOUR & TRAVELS has been confirmed.%0A%0A" +
+
+          "Booking Reference: " +
+          bookingId +
+          "%0A" +
+
+          "Package: " +
+          packageName +
+          "%0A" +
+
+          "Travel Date: " +
+          formatDate(
+            travelDate
+          ) +
+          "%0A" +
+
+          "Payment: PAID" +
+          "%0A%0A" +
+
+          "Your receipt:%0A" +
+          receiptUrl;
+
+
+        window.open(
+          "https://wa.me/?text=" +
+          message,
+          "_blank"
+        );
+
+
+      }
+    );
+
+}
+
+
+// ===================================================
+// ERROR
+// ===================================================
+
+function showError(message){
+
+  document.getElementById(
+    "app"
+  ).innerHTML = `
+
+    <div class="error">
+
+      <h2>
+        Receipt unavailable
+      </h2>
+
+      <p>
+        ${escapeHtml(
+          message
+        )}
+      </p>
+
+      <p>
+        Please contact RHS TOUR & TRAVELS
+        if you believe this is a mistake.
+      </p>
+
+    </div>
+
+  `;
+
+}
+
+
+// ===================================================
+// START
+// ===================================================
+
+loadReceipt();
 
 </script>
 
 
 </body>
 
-  </html>
+</html>
