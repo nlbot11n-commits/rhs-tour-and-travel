@@ -65,7 +65,6 @@ function b64(bytes) {
 // =====================================================
 
 async function sign(value, secret) {
-
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(secret),
@@ -92,7 +91,6 @@ async function sign(value, secret) {
 // =====================================================
 
 async function makeToken(env) {
-
   const payload = b64(
     encoder.encode(
       JSON.stringify({
@@ -118,7 +116,6 @@ async function makeToken(env) {
 // =====================================================
 
 async function validSession(request, env) {
-
   if (!env.SESSION_SECRET) {
     return false;
   }
@@ -167,7 +164,6 @@ async function validSession(request, env) {
   }
 
   try {
-
     const decoded = atob(
       payload
         .replace(/-/g, "+")
@@ -190,9 +186,7 @@ async function validSession(request, env) {
     return true;
 
   } catch (error) {
-
     return false;
-
   }
 }
 
@@ -205,7 +199,6 @@ function sessionCookie(
   value,
   maxAge = SESSION_SECONDS
 ) {
-
   return (
     "rhs_admin=" +
     encodeURIComponent(value) +
@@ -221,13 +214,11 @@ function sessionCookie(
 // =====================================================
 
 async function body(request) {
-
   try {
     return await request.json();
   } catch (error) {
     return null;
   }
-
 }
 
 
@@ -236,7 +227,6 @@ async function body(request) {
 // =====================================================
 
 function clean(value, max = 300) {
-
   if (typeof value !== "string") {
     return "";
   }
@@ -255,7 +245,6 @@ async function handleApi(
   request,
   env
 ) {
-
   const url = new URL(
     request.url
   );
@@ -273,7 +262,6 @@ async function handleApi(
     path === "/api/bookings" &&
     method === "POST"
   ) {
-
     const data = await body(
       request
     );
@@ -309,7 +297,6 @@ async function handleApi(
       Number(data.people);
 
 
-    // Basic date check
     const dateParts =
       date.split("-");
 
@@ -330,12 +317,10 @@ async function handleApi(
       people < 1 ||
       people > 50
     ) {
-
       return json({
         error:
           "Please check the booking details."
       }, 400);
-
     }
 
 
@@ -368,7 +353,6 @@ async function handleApi(
       ok: true,
       bookingId: bookingId
     }, 201);
-
   }
 
 
@@ -380,37 +364,28 @@ async function handleApi(
     path === "/api/payment/submit" &&
     method === "POST"
   ) {
-
     const data =
       await body(request);
 
 
     if (!data) {
-
       return json({
         error:
           "Invalid request."
       }, 400);
-
     }
 
 
     const bookingId =
       clean(data.bookingId, 50);
 
-
     const paymentMethod =
       clean(data.paymentMethod, 30)
         .toLowerCase();
 
-
     const transactionId =
       clean(data.transactionId, 100);
 
-
-    /*
-      Allowed payment methods
-    */
 
     const allowedMethods = [
       "bkash",
@@ -426,35 +401,23 @@ async function handleApi(
       ) ||
       !transactionId
     ) {
-
       return json({
         error:
           "Please provide your booking ID, payment method and transaction ID."
       }, 400);
-
     }
 
-
-    /*
-      Basic transaction ID length check
-    */
 
     if (
       transactionId.length < 4 ||
       transactionId.length > 100
     ) {
-
       return json({
         error:
           "Please enter a valid transaction ID."
       }, 400);
-
     }
 
-
-    /*
-      Check that booking exists
-    */
 
     const booking =
       await env.DB.prepare(
@@ -467,34 +430,22 @@ async function handleApi(
 
 
     if (!booking) {
-
       return json({
         error:
           "Booking not found."
       }, 404);
-
     }
 
-
-    /*
-      Prevent changing an already paid booking
-    */
 
     if (
       booking.payment_status === "paid"
     ) {
-
       return json({
         error:
           "This booking has already been marked as paid."
       }, 400);
-
     }
 
-
-    /*
-      Save payment confirmation
-    */
 
     const result =
       await env.DB.prepare(
@@ -510,12 +461,10 @@ async function handleApi(
 
 
     if (!result.meta.changes) {
-
       return json({
         error:
           "Could not save payment confirmation."
       }, 500);
-
     }
 
 
@@ -524,7 +473,6 @@ async function handleApi(
       message:
         "Payment confirmation submitted successfully."
     });
-
   }
 
 
@@ -536,7 +484,6 @@ async function handleApi(
     path === "/api/admin/login" &&
     method === "POST"
   ) {
-
     const data =
       await body(request);
 
@@ -546,12 +493,10 @@ async function handleApi(
       !env.ADMIN_PASSWORD ||
       !env.SESSION_SECRET
     ) {
-
       return json({
         error:
           "Admin secrets are not configured yet."
       }, 503);
-
     }
 
 
@@ -571,12 +516,10 @@ async function handleApi(
       password !==
         env.ADMIN_PASSWORD
     ) {
-
       return json({
         error:
           "Email or password is incorrect."
       }, 401);
-
     }
 
 
@@ -594,7 +537,6 @@ async function handleApi(
           sessionCookie(token)
       }
     );
-
   }
 
 
@@ -606,25 +548,21 @@ async function handleApi(
     path === "/api/admin/me" &&
     method === "GET"
   ) {
-
     if (
       await validSession(
         request,
         env
       )
     ) {
-
       return json({
         ok: true
       });
-
     }
 
 
     return json({
       error: "Please sign in."
     }, 401);
-
   }
 
 
@@ -636,7 +574,6 @@ async function handleApi(
     path === "/api/admin/logout" &&
     method === "POST"
   ) {
-
     return json(
       {
         ok: true
@@ -647,7 +584,6 @@ async function handleApi(
           sessionCookie("", 0)
       }
     );
-
   }
 
 
@@ -659,7 +595,6 @@ async function handleApi(
     path === "/api/packages" &&
     method === "GET"
   ) {
-
     const result =
       await env.DB.prepare(
         "SELECT id,name,category,price,old_price,tag,image,description,price_label FROM packages WHERE active=1 ORDER BY created_at DESC"
@@ -670,7 +605,6 @@ async function handleApi(
       packages:
         result.results || []
     });
-
   }
 
 
@@ -682,7 +616,6 @@ async function handleApi(
     path === "/api/gallery" &&
     method === "GET"
   ) {
-
     const result =
       await env.DB.prepare(
         "SELECT id,image,caption,created_at FROM gallery ORDER BY created_at DESC"
@@ -693,7 +626,6 @@ async function handleApi(
       gallery:
         result.results || []
     });
-
   }
 
 
@@ -706,12 +638,6 @@ async function handleApi(
       "/api/admin/"
     )
   ) {
-
-
-    // -----------------------------------------------
-    // REQUIRE LOGIN
-    // -----------------------------------------------
-
     const loggedIn =
       await validSession(
         request,
@@ -720,12 +646,10 @@ async function handleApi(
 
 
     if (!loggedIn) {
-
       return json({
         error:
           "Please sign in again."
       }, 401);
-
     }
 
 
@@ -737,7 +661,6 @@ async function handleApi(
       path === "/api/admin/bookings" &&
       method === "GET"
     ) {
-
       const result =
         await env.DB.prepare(
           "SELECT booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,payment_method,transaction_id,payment_status,payment_submitted_at,created_at FROM bookings ORDER BY created_at DESC LIMIT 500"
@@ -748,76 +671,6 @@ async function handleApi(
         bookings:
           result.results || []
       });
-
-    }
-
-
-    // =================================================
-    // UPDATE BOOKING STATUS
-    // =================================================
-
-    if (
-      path.startsWith(
-        "/api/admin/bookings/"
-      ) &&
-      method === "PATCH"
-    ) {
-
-      const bookingId =
-        decodeURIComponent(
-          path.slice(
-            "/api/admin/bookings/".length
-          )
-        );
-
-
-      const data =
-        await body(request);
-
-
-      const status =
-        data?.status;
-
-
-      if (
-        status !== "pending" &&
-        status !== "confirmed" &&
-        status !== "cancelled"
-      ) {
-
-        return json({
-          error:
-            "Invalid status."
-        }, 400);
-
-      }
-
-
-      const result =
-        await env.DB.prepare(
-          "UPDATE bookings SET status=? WHERE booking_id=?"
-        )
-        .bind(
-          status,
-          bookingId
-        )
-        .run();
-
-
-      if (!result.meta.changes) {
-
-        return json({
-          error:
-            "Booking not found."
-        }, 404);
-
-      }
-
-
-      return json({
-        ok: true
-      });
-
     }
 
 
@@ -834,7 +687,6 @@ async function handleApi(
       ) &&
       method === "PATCH"
     ) {
-
       const base =
         "/api/admin/bookings/";
 
@@ -861,12 +713,10 @@ async function handleApi(
         paymentStatus !== "paid" &&
         paymentStatus !== "rejected"
       ) {
-
         return json({
           error:
             "Invalid payment status."
         }, 400);
-
       }
 
 
@@ -882,19 +732,82 @@ async function handleApi(
 
 
       if (!result.meta.changes) {
-
         return json({
           error:
             "Booking not found."
         }, 404);
-
       }
 
 
       return json({
         ok: true
       });
+    }
 
+
+    // =================================================
+    // UPDATE BOOKING STATUS
+    // =================================================
+
+    if (
+      path.startsWith(
+        "/api/admin/bookings/"
+      ) &&
+      !path.endsWith(
+        "/payment"
+      ) &&
+      method === "PATCH"
+    ) {
+      const bookingId =
+        decodeURIComponent(
+          path.slice(
+            "/api/admin/bookings/".length
+          )
+        );
+
+
+      const data =
+        await body(request);
+
+
+      const status =
+        data?.status;
+
+
+      if (
+        status !== "pending" &&
+        status !== "confirmed" &&
+        status !== "cancelled"
+      ) {
+        return json({
+          error:
+            "Invalid status."
+        }, 400);
+      }
+
+
+      const result =
+        await env.DB.prepare(
+          "UPDATE bookings SET status=? WHERE booking_id=?"
+        )
+        .bind(
+          status,
+          bookingId
+        )
+        .run();
+
+
+      if (!result.meta.changes) {
+        return json({
+          error:
+            "Booking not found."
+        }, 404);
+      }
+
+
+      return json({
+        ok: true
+      });
     }
 
 
@@ -906,7 +819,6 @@ async function handleApi(
       path === "/api/admin/packages" &&
       method === "POST"
     ) {
-
       const data =
         await body(request);
 
@@ -955,12 +867,10 @@ async function handleApi(
         !image ||
         !description
       ) {
-
         return json({
           error:
             "Please check the package details."
         }, 400);
-
       }
 
 
@@ -971,12 +881,10 @@ async function handleApi(
           price < 0
         )
       ) {
-
         return json({
           error:
             "Invalid package price."
         }, 400);
-
       }
 
 
@@ -987,17 +895,14 @@ async function handleApi(
           oldPrice < 0
         )
       ) {
-
         return json({
           error:
             "Invalid old price."
         }, 400);
-
       }
 
 
       try {
-
         await env.DB.prepare(
           "INSERT INTO packages (id,name,category,price,old_price,tag,image,description,price_label,active,created_at) VALUES (?,?,?,?,?,?,?,?,?,1,?)"
         )
@@ -1016,19 +921,16 @@ async function handleApi(
         .run();
 
       } catch (error) {
-
         return json({
           error:
             "Could not add package. The package ID may already exist."
         }, 409);
-
       }
 
 
       return json({
         ok: true
       }, 201);
-
     }
 
 
@@ -1042,7 +944,6 @@ async function handleApi(
       ) &&
       method === "PATCH"
     ) {
-
       const id =
         decodeURIComponent(
           path.slice(
@@ -1095,12 +996,10 @@ async function handleApi(
         !image ||
         !description
       ) {
-
         return json({
           error:
             "Please check the package details."
         }, 400);
-
       }
 
 
@@ -1111,12 +1010,10 @@ async function handleApi(
           price < 0
         )
       ) {
-
         return json({
           error:
             "Invalid package price."
         }, 400);
-
       }
 
 
@@ -1127,12 +1024,10 @@ async function handleApi(
           oldPrice < 0
         )
       ) {
-
         return json({
           error:
             "Invalid old price."
         }, 400);
-
       }
 
 
@@ -1155,19 +1050,16 @@ async function handleApi(
 
 
       if (!result.meta.changes) {
-
         return json({
           error:
             "Package not found."
         }, 404);
-
       }
 
 
       return json({
         ok: true
       });
-
     }
 
 
@@ -1181,7 +1073,6 @@ async function handleApi(
       ) &&
       method === "DELETE"
     ) {
-
       const id =
         decodeURIComponent(
           path.slice(
@@ -1199,19 +1090,16 @@ async function handleApi(
 
 
       if (!result.meta.changes) {
-
         return json({
           error:
             "Package not found."
         }, 404);
-
       }
 
 
       return json({
         ok: true
       });
-
     }
 
 
@@ -1223,7 +1111,6 @@ async function handleApi(
       path === "/api/admin/gallery" &&
       method === "POST"
     ) {
-
       const data =
         await body(request);
 
@@ -1236,12 +1123,10 @@ async function handleApi(
 
 
       if (!image || !caption) {
-
         return json({
           error:
             "Image URL and caption are required."
         }, 400);
-
       }
 
 
@@ -1262,7 +1147,6 @@ async function handleApi(
         id:
           result.meta.last_row_id
       }, 201);
-
     }
 
 
@@ -1276,7 +1160,6 @@ async function handleApi(
       ) &&
       method === "PATCH"
     ) {
-
       const id =
         Number(
           path.slice(
@@ -1302,12 +1185,10 @@ async function handleApi(
         !image ||
         !caption
       ) {
-
         return json({
           error:
             "Please check the gallery details."
         }, 400);
-
       }
 
 
@@ -1324,19 +1205,16 @@ async function handleApi(
 
 
       if (!result.meta.changes) {
-
         return json({
           error:
             "Photo not found."
         }, 404);
-
       }
 
 
       return json({
         ok: true
       });
-
     }
 
 
@@ -1350,7 +1228,6 @@ async function handleApi(
       ) &&
       method === "DELETE"
     ) {
-
       const id =
         Number(
           path.slice(
@@ -1363,12 +1240,10 @@ async function handleApi(
         !Number.isInteger(id) ||
         id < 1
       ) {
-
         return json({
           error:
             "Invalid photo ID."
         }, 400);
-
       }
 
 
@@ -1381,19 +1256,16 @@ async function handleApi(
 
 
       if (!result.meta.changes) {
-
         return json({
           error:
             "Photo not found."
         }, 404);
-
       }
 
 
       return json({
         ok: true
       });
-
     }
 
 
@@ -1405,7 +1277,6 @@ async function handleApi(
       error:
         "Not found."
     }, 404);
-
   }
 
 
@@ -1422,9 +1293,7 @@ async function handleApi(
 // =====================================================
 
 export default {
-
   async fetch(request, env) {
-
     const url =
       new URL(request.url);
 
@@ -1434,9 +1303,7 @@ export default {
         "/api/"
       )
     ) {
-
       try {
-
         const response =
           await handleApi(
             request,
@@ -1454,9 +1321,7 @@ export default {
             "Not found."
         }, 404);
 
-
       } catch (error) {
-
         console.error(
           "API ERROR:",
           error
@@ -1467,16 +1332,12 @@ export default {
           error:
             "Server error. Please try again."
         }, 500);
-
       }
-
     }
 
 
     return env.ASSETS.fetch(
       request
     );
-
   }
-
 };
