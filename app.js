@@ -24,7 +24,7 @@ const bookingForm =
 
 
 // =====================================================
-// PACKAGE DATA
+// DATA
 // =====================================================
 
 let packages = [];
@@ -34,121 +34,106 @@ let packages = [];
 // LANGUAGE
 // =====================================================
 
-let currentLanguage =
-  localStorage.getItem("rhsLanguage") || "en";
-
-
-// =====================================================
-// LANGUAGE TEXT
-// =====================================================
-
 const translations = {
 
   en: {
-
-    navHome: "Home",
-    navPackages: "Packages",
-    navAbout: "About",
-    navContact: "Contact",
-
-    bookNow: "Book Now",
-    choosePackage: "Choose Package",
-
-    customerName: "Your Name",
-    phone: "Phone Number",
-    email: "Email Address",
-    travelDate: "Travel Date",
-    travellers: "Travellers",
-    message: "Message",
-
-    submitBooking: "Continue Booking",
-
     bookingSuccess:
       "Your booking has been created successfully.",
 
     bookingError:
-      "Your booking could not be saved.",
+      "Could not create booking.",
 
-    requiredError:
+    required:
       "Please complete all required booking fields.",
 
-    whatsapp:
-      "Continue with WhatsApp",
+    selectPackage:
+      "Please select a package.",
 
-    payment:
-      "Continue to Payment",
+    invalidPeople:
+      "Please enter a valid number of travellers.",
 
-    total:
-      "Estimated Total",
-
-    advance:
-      "Advance Payment",
-
-    perPerson:
-      "per person"
-
+    loading:
+      "Loading..."
   },
 
   bn: {
-
-    navHome: "হোম",
-    navPackages: "প্যাকেজ",
-    navAbout: "আমাদের সম্পর্কে",
-    navContact: "যোগাযোগ",
-
-    bookNow: "বুক করুন",
-    choosePackage: "প্যাকেজ নির্বাচন করুন",
-
-    customerName: "আপনার নাম",
-    phone: "ফোন নম্বর",
-    email: "ইমেইল ঠিকানা",
-    travelDate: "ভ্রমণের তারিখ",
-    travellers: "ভ্রমণকারী",
-    message: "বার্তা",
-
-    submitBooking:
-      "বুকিং চালিয়ে যান",
-
     bookingSuccess:
       "আপনার বুকিং সফলভাবে তৈরি হয়েছে।",
 
     bookingError:
-      "আপনার বুকিং সংরক্ষণ করা যায়নি।",
+      "বুকিং তৈরি করা যায়নি।",
 
-    requiredError:
-      "দয়া করে সব প্রয়োজনীয় তথ্য পূরণ করুন।",
+    required:
+      "অনুগ্রহ করে সব প্রয়োজনীয় তথ্য পূরণ করুন।",
 
-    whatsapp:
-      "WhatsApp দিয়ে চালিয়ে যান",
+    selectPackage:
+      "অনুগ্রহ করে একটি প্যাকেজ নির্বাচন করুন।",
 
-    payment:
-      "পেমেন্টে যান",
+    invalidPeople:
+      "অনুগ্রহ করে ভ্রমণকারীর সঠিক সংখ্যা দিন।",
 
-    total:
-      "আনুমানিক মোট",
-
-    advance:
-      "অগ্রিম পেমেন্ট",
-
-    perPerson:
-      "জনপ্রতি"
-
+    loading:
+      "লোড হচ্ছে..."
   }
 
 };
 
 
-// =====================================================
-// TRANSLATION HELPER
-// =====================================================
-
-function t(key) {
+function getLanguage() {
 
   return (
-    translations[currentLanguage]?.[key] ||
-    translations.en[key] ||
-    key
+    localStorage.getItem(
+      "rhsLanguage"
+    ) || "en"
   );
+
+}
+
+
+function setLanguage(language) {
+
+  if (
+    language !== "en" &&
+    language !== "bn"
+  ) {
+    language = "en";
+  }
+
+  localStorage.setItem(
+    "rhsLanguage",
+    language
+  );
+
+  updateLanguage();
+
+}
+
+
+function updateLanguage() {
+
+  const language =
+    getLanguage();
+
+  document.documentElement.lang =
+    language === "bn"
+      ? "bn"
+      : "en";
+
+  document
+    .querySelectorAll("[data-en]")
+    .forEach(element => {
+
+      const value =
+        element.getAttribute(
+          `data-${language}`
+        );
+
+      if (value !== null) {
+        element.textContent =
+          value;
+      }
+
+    });
 
 }
 
@@ -160,952 +145,71 @@ function t(key) {
 function createLanguageSwitcher() {
 
   const existing =
-    document.getElementById("rhsLanguageSwitcher");
+    document.getElementById(
+      "rhsLanguageSwitcher"
+    );
 
-  if (existing) return;
+  if (existing) {
+    return;
+  }
 
-  const switcher =
+  const button =
     document.createElement("button");
 
-  switcher.id =
+  button.id =
     "rhsLanguageSwitcher";
 
-  switcher.type =
+  button.type =
     "button";
 
-  switcher.textContent =
-    currentLanguage === "en"
-      ? "বাংলা"
-      : "English";
+  button.textContent =
+    getLanguage() === "bn"
+      ? "English"
+      : "বাংলা";
 
-  switcher.style.position =
-    "fixed";
+  button.style.cssText = `
+    position:fixed;
+    right:18px;
+    bottom:18px;
+    z-index:9999;
+    border:0;
+    border-radius:999px;
+    padding:10px 16px;
+    background:#0b3b35;
+    color:#fff;
+    font-weight:700;
+    cursor:pointer;
+    box-shadow:0 8px 25px rgba(0,0,0,.18);
+  `;
 
-  switcher.style.right =
-    "18px";
-
-  switcher.style.bottom =
-    "18px";
-
-  switcher.style.zIndex =
-    "9999";
-
-  switcher.style.padding =
-    "10px 15px";
-
-  switcher.style.border =
-    "none";
-
-  switcher.style.borderRadius =
-    "999px";
-
-  switcher.style.cursor =
-    "pointer";
-
-  switcher.style.fontWeight =
-    "700";
-
-  switcher.style.background =
-    "#0b3b35";
-
-  switcher.style.color =
-    "#fff";
-
-  switcher.addEventListener(
+  button.addEventListener(
     "click",
     () => {
 
-      currentLanguage =
-        currentLanguage === "en"
+      const next =
+        getLanguage() === "en"
           ? "bn"
           : "en";
 
-      localStorage.setItem(
-        "rhsLanguage",
-        currentLanguage
-      );
+      setLanguage(next);
 
-      switcher.textContent =
-        currentLanguage === "en"
-          ? "বাংলা"
-          : "English";
-
-      updateLanguage();
+      button.textContent =
+        next === "bn"
+          ? "English"
+          : "বাংলা";
 
     }
   );
 
   document.body.appendChild(
-    switcher
+    button
   );
 
 }
 
 
 // =====================================================
-// UPDATE LANGUAGE
-// =====================================================
-
-function updateLanguage() {
-
-  document
-    .querySelectorAll("[data-en]")
-    .forEach(el => {
-
-      const en =
-        el.getAttribute("data-en");
-
-      const bn =
-        el.getAttribute("data-bn");
-
-      if (currentLanguage === "bn") {
-
-        if (bn) {
-          el.textContent = bn;
-        }
-
-      } else {
-
-        if (en) {
-          el.textContent = en;
-        }
-
-      }
-
-    });
-
-
-  if (typeof renderPackages === "function") {
-
-    renderPackages();
-
-  }
-
-}
-
-
-// =====================================================
-// LOAD PACKAGES
-// =====================================================
-
-async function loadPackages() {
-
-  try {
-
-    const response =
-      await fetch("/api/packages", {
-        cache: "no-store"
-      });
-
-    const data =
-      await response.json();
-
-    if (!data.ok) {
-
-      throw new Error(
-        data.error ||
-        "Could not load packages."
-      );
-
-    }
-
-    packages =
-      Array.isArray(data.packages)
-        ? data.packages.map(p => ({
-
-            id:
-              p.id,
-
-            name:
-              p.name || "",
-
-            category:
-              p.category || "",
-
-            price:
-              Number(p.price) || 0,
-
-            oldPrice:
-              Number(
-                p.old_price ||
-                p.oldPrice
-              ) || 0,
-
-            tag:
-              p.tag || "",
-
-            image:
-              p.image || "",
-
-            desc:
-              p.description ||
-              p.desc ||
-              "",
-
-            priceLabel:
-              p.price_label ||
-              p.priceLabel ||
-              ""
-
-          }))
-        : [];
-
-    renderPackages();
-
-    populatePackageSelect();
-
-  } catch (error) {
-
-    console.error(
-      "PACKAGE LOAD ERROR:",
-      error
-    );
-
-    if (grid) {
-
-      grid.innerHTML = `
-        <div style="
-          padding:30px;
-          text-align:center;
-        ">
-          <h3>Packages unavailable</h3>
-          <p>
-            Please refresh the page and try again.
-          </p>
-        </div>
-      `;
-
-    }
-
-  }
-
-}
-
-
-// =====================================================
-// RENDER PACKAGES
-// =====================================================
-
-function renderPackages() {
-
-  if (!grid) return;
-
-  if (!packages.length) {
-
-    grid.innerHTML = `
-      <div style="
-        padding:30px;
-        text-align:center;
-      ">
-        No packages available.
-      </div>
-    `;
-
-    return;
-
-  }
-
-
-  grid.innerHTML =
-    packages
-      .map(p => {
-
-        const price =
-          Number(p.price) || 0;
-
-        const oldPrice =
-          Number(p.oldPrice) || 0;
-
-        const image =
-          p.image ||
-          "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80";
-
-
-        return `
-
-          <article class="package-card">
-
-            <div class="package-image">
-
-              <img
-                src="${escapeHtml(image)}"
-                alt="${escapeHtml(p.name)}"
-                loading="lazy"
-              >
-
-              ${
-                p.tag
-                  ? `
-                    <span class="package-tag">
-                      ${escapeHtml(p.tag)}
-                    </span>
-                  `
-                  : ""
-              }
-
-            </div>
-
-
-            <div class="package-content">
-
-              ${
-                p.category
-                  ? `
-                    <div class="package-category">
-                      ${escapeHtml(p.category)}
-                    </div>
-                  `
-                  : ""
-              }
-
-
-              <h3>
-                ${escapeHtml(p.name)}
-              </h3>
-
-
-              ${
-                p.desc
-                  ? `
-                    <p>
-                      ${escapeHtml(p.desc)}
-                    </p>
-                  `
-                  : ""
-              }
-
-
-              <div class="package-price">
-
-                ${
-                  oldPrice > price
-                    ? `
-                      <span class="old-price">
-                        ৳${formatMoney(oldPrice)}
-                      </span>
-                    `
-                    : ""
-                }
-
-                ${
-                  price > 0
-                    ? `
-                      <strong>
-                        ৳${formatMoney(price)}
-                      </strong>
-                    `
-                    : `
-                      <strong>
-                        Contact Us
-                      </strong>
-                    `
-                }
-
-              </div>
-
-
-              <button
-                type="button"
-                class="package-book-btn"
-                onclick="selectPackage('${escapeAttribute(p.id)}')"
-              >
-                ${t("bookNow")}
-              </button>
-
-            </div>
-
-          </article>
-
-        `;
-
-      })
-      .join("");
-
-}
-
-
-// =====================================================
-// POPULATE PACKAGE SELECT
-// =====================================================
-
-function populatePackageSelect() {
-
-  if (!select) return;
-
-  const currentValue =
-    select.value;
-
-
-  select.innerHTML = `
-
-    <option value="">
-      ${t("choosePackage")}
-    </option>
-
-    ${
-      packages
-        .map(p => `
-          <option value="${escapeAttribute(p.id)}">
-            ${escapeHtml(p.name)}
-          </option>
-        `)
-        .join("")
-    }
-
-  `;
-
-
-  if (
-    currentValue &&
-    packages.some(
-      p => String(p.id) === String(currentValue)
-    )
-  ) {
-
-    select.value =
-      currentValue;
-
-  }
-
-}
-
-
-// =====================================================
-// SELECT PACKAGE
-// =====================================================
-
-function selectPackage(packageId) {
-
-  if (!select) return;
-
-  select.value =
-    String(packageId);
-
-  const contact =
-    document.getElementById("contact");
-
-  if (contact) {
-
-    contact.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-
-  }
-
-}
-
-
-// =====================================================
-// FORMATTING
-// =====================================================
-
-function formatMoney(value) {
-
-  return Number(value || 0)
-    .toLocaleString("en-BD");
-
-}
-
-
-// =====================================================
-// ESCAPE HTML
-// =====================================================
-
-function escapeHtml(value) {
-
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-
-}
-
-
-function escapeAttribute(value) {
-
-  return String(value ?? "")
-    .replace(/\\/g, "\\\\")
-    .replace(/'/g, "\\'")
-    .replace(/"/g, "&quot;");
-
-}
-
-
-// =====================================================
-// GET SELECTED PACKAGE
-// =====================================================
-
-function getSelectedPackage() {
-
-  if (!select) return null;
-
-  const packageId =
-    select.value;
-
-  return packages.find(
-    p =>
-      String(p.id) ===
-      String(packageId)
-  ) || null;
-
-}
-
-
-// =====================================================
-// PEOPLE COUNT
-// =====================================================
-
-function getPeopleCount(formData) {
-
-  const value =
-    Number(
-      formData.get("people")
-    );
-
-  if (
-    Number.isFinite(value) &&
-    value >= 1
-  ) {
-
-    return Math.floor(value);
-
-  }
-
-  return 1;
-
-}
-
-
-// =====================================================
-// TOTAL PRICE
-// =====================================================
-
-function calculateBookingAmounts(
-  selectedPackage,
-  people
-) {
-
-  const price =
-    Number(
-      selectedPackage?.price
-    ) || 0;
-
-  const total =
-    price * people;
-
-  const advance =
-    total > 0
-      ? Math.round(total * 0.5)
-      : 0;
-
-  return {
-    price,
-    total,
-    advance
-  };
-
-}
-
-
-// =====================================================
-// BOOKING FORM
-// =====================================================
-
-if (bookingForm) {
-
-  bookingForm.addEventListener(
-    "submit",
-    async function (event) {
-
-      event.preventDefault();
-
-
-      const form =
-        event.currentTarget;
-
-
-      const submitButton =
-        form.querySelector(
-          'button[type="submit"]'
-        );
-
-
-      const originalButtonText =
-        submitButton
-          ? submitButton.textContent
-          : "";
-
-
-      if (submitButton) {
-
-        submitButton.disabled =
-          true;
-
-        submitButton.textContent =
-          currentLanguage === "bn"
-            ? "প্রসেস হচ্ছে..."
-            : "Processing...";
-
-      }
-
-
-      try {
-
-        // =============================================
-        // CREATE FORMDATA
-        // =============================================
-
-        const f =
-          new FormData(form);
-
-
-        // =============================================
-        // READ FORM VALUES
-        // =============================================
-
-        const customerName =
-          String(
-            f.get("name") || ""
-          ).trim();
-
-
-        const phone =
-          String(
-            f.get("phone") || ""
-          ).trim();
-
-
-        const email =
-          String(
-            f.get("email") || ""
-          ).trim();
-
-
-        const travelDate =
-          String(
-            f.get("date") || ""
-          ).trim();
-
-
-        // IMPORTANT FIX:
-        // Pass FormData "f", NOT HTML form
-        const people =
-          getPeopleCount(f);
-
-
-        const message =
-          String(
-            f.get("message") || ""
-          ).trim();
-
-
-        const selectedPackage =
-          getSelectedPackage();
-
-
-        // =============================================
-        // VALIDATION
-        // =============================================
-
-        if (
-          !customerName ||
-          !phone ||
-          !travelDate ||
-          !selectedPackage ||
-          people < 1
-        ) {
-
-          throw new Error(
-            t("requiredError")
-          );
-
-        }
-
-
-        // =============================================
-        // CALCULATE PRICE
-        // =============================================
-
-        const amounts =
-          calculateBookingAmounts(
-            selectedPackage,
-            people
-          );
-
-
-        const packageName =
-          selectedPackage.name;
-
-
-        // =============================================
-        // SAVE BOOKING
-        // =============================================
-
-        const response =
-          await fetch(
-            "/api/bookings",
-            {
-              method: "POST",
-
-              headers: {
-                "Content-Type":
-                  "application/json"
-              },
-
-              body:
-                JSON.stringify({
-
-                  customer_name:
-                    customerName,
-
-                  phone:
-                    phone,
-
-                  email:
-                    email,
-
-                  package_name:
-                    packageName,
-
-                  travel_date:
-                    travelDate,
-
-                  people:
-                    people
-
-                })
-
-            }
-          );
-
-
-        const data =
-          await response.json();
-
-
-        // =============================================
-        // CHECK SERVER RESPONSE
-        // =============================================
-
-        if (
-          !response.ok ||
-          !data.ok
-        ) {
-
-          throw new Error(
-            data.error ||
-            t("bookingError")
-          );
-
-        }
-
-
-        // =============================================
-        // BACKEND RETURNS booking_id
-        // =============================================
-
-        const savedId =
-          data.booking_id;
-
-
-        if (!savedId) {
-
-          throw new Error(
-            "Booking was created, but the booking ID was not returned."
-          );
-
-        }
-
-
-        // =============================================
-        // WHATSAPP MESSAGE
-        // =============================================
-
-        let whatsappMessage =
-
-`*RHS TOUR & TRAVELS - NEW BOOKING*
-
-*Booking ID:* ${savedId}
-
-*Package:* ${packageName}
-
-*Name:* ${customerName}
-
-*Phone:* ${phone}
-
-*Travel Date:* ${travelDate}
-
-*Travellers:* ${people}`;
-
-
-        if (
-          amounts.price > 0
-        ) {
-
-          whatsappMessage +=
-
-`
-
-*Price per person:* ৳${formatMoney(amounts.price)}
-
-*Estimated Total:* ৳${formatMoney(amounts.total)}
-
-*Advance (50%):* ৳${formatMoney(amounts.advance)}`;
-
-        }
-
-
-        if (email) {
-
-          whatsappMessage +=
-
-`
-
-*Email:* ${email}`;
-
-        }
-
-
-        if (message) {
-
-          whatsappMessage +=
-
-`
-
-*Message:* ${message}`;
-
-        }
-
-
-        whatsappMessage +=
-
-`
-
-Thank you for choosing RHS TOUR & TRAVELS.`;
-
-
-
-        // =============================================
-        // PAYMENT OPTION
-        // =============================================
-
-        if (
-          amounts.price > 0
-        ) {
-
-          const paymentUrl =
-
-            `/payment.html` +
-            `?booking=${encodeURIComponent(savedId)}` +
-            `&package=${encodeURIComponent(selectedPackage.id)}` +
-            `&amount=${encodeURIComponent(amounts.advance)}` +
-            `&name=${encodeURIComponent(customerName)}` +
-            `&phone=${encodeURIComponent(phone)}`;
-
-
-          const goToPayment =
-            confirm(
-
-              currentLanguage === "bn"
-
-                ? `আপনার বুকিং সফলভাবে তৈরি হয়েছে।\n\nBooking ID: ${savedId}\n\nঅগ্রিম পেমেন্ট: ৳${formatMoney(amounts.advance)}\n\nOK চাপলে পেমেন্ট পেজে যাবেন।\nCancel চাপলে WhatsApp-এ বুকিং পাঠানো হবে।`
-
-                : `Your booking has been created successfully.\n\nBooking ID: ${savedId}\n\nAdvance payment: ৳${formatMoney(amounts.advance)}\n\nPress OK to continue to payment.\nPress Cancel to send the booking through WhatsApp.`
-
-            );
-
-
-          if (goToPayment) {
-
-            window.location.href =
-              paymentUrl;
-
-            return;
-
-          }
-
-        }
-
-
-        // =============================================
-        // WHATSAPP
-        // =============================================
-
-        const whatsappUrl =
-
-          `https://wa.me/${RHS_WHATSAPP_NUMBER}` +
-          `?text=${encodeURIComponent(
-            whatsappMessage
-          )}`;
-
-
-        window.open(
-          whatsappUrl,
-          "_blank"
-        );
-
-
-        // =============================================
-        // SUCCESS
-        // =============================================
-
-        alert(
-
-          currentLanguage === "bn"
-
-            ? `বুকিং সফল হয়েছে!\n\nBooking ID: ${savedId}`
-
-            : `Booking successful!\n\nBooking ID: ${savedId}`
-
-        );
-
-
-        // =============================================
-        // RESET
-        // =============================================
-
-        form.reset();
-
-
-      } catch (error) {
-
-        console.error(
-          "BOOKING ERROR:",
-          error
-        );
-
-
-        alert(
-          error?.message ||
-          t("bookingError")
-        );
-
-
-      } finally {
-
-        if (submitButton) {
-
-          submitButton.disabled =
-            false;
-
-          submitButton.textContent =
-            originalButtonText;
-
-        }
-
-      }
-
-    }
-  );
-
-}
-
-
-// =====================================================
-// FACEBOOK LINK
+// FACEBOOK LINKS
 // =====================================================
 
 function setupFacebookLinks() {
@@ -1131,17 +235,19 @@ function setupFacebookLinks() {
 
 
 // =====================================================
-// DATE MINIMUM
+// DATE FIELD
 // =====================================================
 
 function setupDateField() {
 
   const dateInput =
-    document.querySelector(
-      'input[name="date"]'
+    bookingForm?.querySelector(
+      '[name="date"]'
     );
 
-  if (!dateInput) return;
+  if (!dateInput) {
+    return;
+  }
 
   const today =
     new Date();
@@ -1159,9 +265,828 @@ function setupDateField() {
       today.getDate()
     ).padStart(2, "0");
 
-
   dateInput.min =
     `${year}-${month}-${day}`;
+
+}
+
+
+// =====================================================
+// NUMBER OF PEOPLE
+// =====================================================
+
+function getPeopleCount(
+  formData
+) {
+
+  const value =
+    Number(
+      formData.get("people")
+    );
+
+  if (
+    Number.isFinite(value) &&
+    value >= 1
+  ) {
+
+    return Math.floor(value);
+
+  }
+
+  return 1;
+
+}
+
+
+// =====================================================
+// PRICE
+// =====================================================
+
+function getPackagePrice(
+  packageItem
+) {
+
+  if (!packageItem) {
+    return 0;
+  }
+
+  const value =
+    Number(
+      packageItem.price
+    );
+
+  if (
+    Number.isFinite(value) &&
+    value > 0
+  ) {
+
+    return value;
+
+  }
+
+  return 0;
+
+}
+
+
+function formatMoney(
+  amount
+) {
+
+  return new Intl.NumberFormat(
+    "en-BD",
+    {
+      style: "currency",
+      currency: "BDT",
+      maximumFractionDigits: 0
+    }
+  ).format(
+    Number(amount) || 0
+  );
+
+}
+
+
+// =====================================================
+// PACKAGE LOAD
+// =====================================================
+
+async function loadPackages() {
+
+  try {
+
+    if (grid) {
+
+      grid.innerHTML =
+        `<div>${translations[getLanguage()].loading}</div>`;
+
+    }
+
+
+    const response =
+      await fetch(
+        "/api/packages",
+        {
+          cache: "no-store"
+        }
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (
+      !response.ok ||
+      !data.ok
+    ) {
+
+      throw new Error(
+        data.error ||
+        "Could not load packages."
+      );
+
+    }
+
+
+    packages =
+      Array.isArray(
+        data.packages
+      )
+        ? data.packages
+        : [];
+
+
+    renderPackages();
+
+    populatePackageSelect();
+
+
+  } catch (error) {
+
+    console.error(
+      "PACKAGE LOAD ERROR:",
+      error
+    );
+
+
+    if (grid) {
+
+      grid.innerHTML = `
+        <div>
+          Could not load packages.
+        </div>
+      `;
+
+    }
+
+  }
+
+}
+
+
+// =====================================================
+// RENDER PACKAGES
+// =====================================================
+
+function renderPackages() {
+
+  if (!grid) {
+    return;
+  }
+
+
+  if (!packages.length) {
+
+    grid.innerHTML = `
+      <div>
+        No tour packages available.
+      </div>
+    `;
+
+    return;
+
+  }
+
+
+  grid.innerHTML =
+    packages
+      .map(
+        packageItem => {
+
+          const id =
+            packageItem.id;
+
+          const name =
+            packageItem.name ||
+            "Tour Package";
+
+          const category =
+            packageItem.category ||
+            "";
+
+          const price =
+            getPackagePrice(
+              packageItem
+            );
+
+          const oldPrice =
+            Number(
+              packageItem.old_price ??
+              packageItem.oldPrice ??
+              0
+            );
+
+          const tag =
+            packageItem.tag ||
+            "";
+
+          const image =
+            packageItem.image ||
+            "";
+
+          const description =
+            packageItem.description ||
+            packageItem.desc ||
+            "";
+
+
+          return `
+            <article class="package-card">
+
+              ${
+                image
+                  ? `
+                    <div class="package-image">
+                      <img
+                        src="${escapeHtml(image)}"
+                        alt="${escapeHtml(name)}"
+                        loading="lazy"
+                      >
+                    </div>
+                  `
+                  : ""
+              }
+
+              <div class="package-content">
+
+                ${
+                  tag
+                    ? `
+                      <div class="package-tag">
+                        ${escapeHtml(tag)}
+                      </div>
+                    `
+                    : ""
+                }
+
+                <div class="package-category">
+                  ${escapeHtml(category)}
+                </div>
+
+                <h3>
+                  ${escapeHtml(name)}
+                </h3>
+
+                <p>
+                  ${escapeHtml(description)}
+                </p>
+
+                <div class="package-price">
+
+                  ${
+                    oldPrice > price
+                      ? `
+                        <del>
+                          ${formatMoney(oldPrice)}
+                        </del>
+                      `
+                      : ""
+                  }
+
+                  ${
+                    price > 0
+                      ? `
+                        <strong>
+                          ${formatMoney(price)}
+                        </strong>
+                      `
+                      : `
+                        <strong>
+                          Contact us
+                        </strong>
+                      `
+                  }
+
+                </div>
+
+                <button
+                  type="button"
+                  class="package-book-btn"
+                  data-package-id="${escapeHtml(id)}"
+                >
+                  Book Now
+                </button>
+
+              </div>
+
+            </article>
+          `;
+
+        }
+      )
+      .join("");
+
+
+  grid
+    .querySelectorAll(
+      "[data-package-id]"
+    )
+    .forEach(button => {
+
+      button.addEventListener(
+        "click",
+        () => {
+
+          const id =
+            String(
+              button.dataset.packageId
+            );
+
+          if (select) {
+
+            select.value =
+              id;
+
+            select.dispatchEvent(
+              new Event(
+                "change",
+                {
+                  bubbles: true
+                }
+              )
+            );
+
+          }
+
+
+          const contact =
+            document.getElementById(
+              "contact"
+            );
+
+          if (contact) {
+
+            contact.scrollIntoView({
+              behavior: "smooth"
+            });
+
+          }
+
+        }
+      );
+
+    });
+
+}
+
+
+// =====================================================
+// PACKAGE SELECT
+// =====================================================
+
+function populatePackageSelect() {
+
+  if (!select) {
+    return;
+  }
+
+
+  select.innerHTML = `
+    <option value="">
+      Select a package
+    </option>
+  `;
+
+
+  packages.forEach(
+    packageItem => {
+
+      const option =
+        document.createElement(
+          "option"
+        );
+
+      option.value =
+        String(
+          packageItem.id
+        );
+
+      option.textContent =
+        packageItem.name ||
+        "Tour Package";
+
+      select.appendChild(
+        option
+      );
+
+    }
+  );
+
+}
+
+
+// =====================================================
+// ESCAPE HTML
+// =====================================================
+
+function escapeHtml(
+  value
+) {
+
+  return String(
+    value ?? ""
+  )
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+    .replace(
+      /</g,
+      "&lt;"
+    )
+    .replace(
+      />/g,
+      "&gt;"
+    )
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+    .replace(
+      /'/g,
+      "&#039;"
+    );
+
+}
+
+
+// =====================================================
+// BOOKING SUBMIT
+// =====================================================
+
+if (bookingForm) {
+
+  bookingForm.addEventListener(
+    "submit",
+    async event => {
+
+      event.preventDefault();
+
+
+      const form =
+        event.currentTarget;
+
+      const f =
+        new FormData(form);
+
+
+      // =============================================
+      // SELECTED PACKAGE
+      // =============================================
+
+      const packageId =
+        String(
+          f.get("package") ||
+          f.get("package_id") ||
+          select?.value ||
+          ""
+        ).trim();
+
+
+      const selectedPackage =
+        packages.find(
+          item =>
+            String(
+              item.id
+            ) === packageId
+        );
+
+
+      if (!selectedPackage) {
+
+        alert(
+          translations[
+            getLanguage()
+          ].selectPackage
+        );
+
+        return;
+
+      }
+
+
+      // =============================================
+      // FORM DATA
+      // =============================================
+
+      const customerName =
+        String(
+          f.get("name") || ""
+        ).trim();
+
+      const phone =
+        String(
+          f.get("phone") || ""
+        ).trim();
+
+      const travelDate =
+        String(
+          f.get("date") || ""
+        ).trim();
+
+      const email =
+        String(
+          f.get("email") || ""
+        ).trim();
+
+      const message =
+        String(
+          f.get("message") || ""
+        ).trim();
+
+
+      const people =
+        getPeopleCount(f);
+
+
+      if (
+        !customerName ||
+        !phone ||
+        !travelDate
+      ) {
+
+        alert(
+          translations[
+            getLanguage()
+          ].required
+        );
+
+        return;
+
+      }
+
+
+      if (
+        !Number.isFinite(
+          people
+        ) ||
+        people < 1
+      ) {
+
+        alert(
+          translations[
+            getLanguage()
+          ].invalidPeople
+        );
+
+        return;
+
+      }
+
+
+      // =============================================
+      // PRICE
+      // =============================================
+
+      const price =
+        getPackagePrice(
+          selectedPackage
+        );
+
+
+      const total =
+        price * people;
+
+      const advance =
+        total > 0
+          ? Math.round(
+              total * 0.5
+            )
+          : 0;
+
+
+      // =============================================
+      // DISABLE BUTTON
+      // =============================================
+
+      const submitButton =
+        form.querySelector(
+          'button[type="submit"], input[type="submit"]'
+        );
+
+      const oldText =
+        submitButton
+          ? submitButton.textContent
+          : "";
+
+
+      if (submitButton) {
+
+        submitButton.disabled =
+          true;
+
+        submitButton.textContent =
+          "Saving booking...";
+
+      }
+
+
+      try {
+
+        // =========================================
+        // CREATE BOOKING
+        // =========================================
+
+        const response =
+          await fetch(
+            "/api/bookings",
+            {
+              method: "POST",
+
+              headers: {
+                "content-type":
+                  "application/json"
+              },
+
+              body:
+                JSON.stringify({
+
+                  package_id:
+                    String(
+                      selectedPackage.id
+                    ),
+
+                  package_name:
+                    selectedPackage.name ||
+                    "",
+
+                  customer_name:
+                    customerName,
+
+                  phone:
+                    phone,
+
+                  email:
+                    email,
+
+                  travel_date:
+                    travelDate,
+
+                  people:
+                    people,
+
+                  message:
+                    message
+
+                })
+            }
+          );
+
+
+        const data =
+          await response.json();
+
+
+        if (
+          !response.ok ||
+          !data.ok
+        ) {
+
+          throw new Error(
+            data.error ||
+            translations[
+              getLanguage()
+            ].bookingError
+          );
+
+        }
+
+
+        const savedId =
+          data.booking_id;
+
+
+        if (!savedId) {
+
+          throw new Error(
+            "Booking ID was not returned by the server."
+          );
+
+        }
+
+
+        // =========================================
+        // WHATSAPP MESSAGE
+        // =========================================
+
+        const whatsappMessage =
+          [
+            "RHS TOUR & TRAVELS",
+            "",
+            "Booking Request",
+            "",
+            `Booking ID: ${savedId}`,
+            `Package: ${selectedPackage.name || ""}`,
+            `Name: ${customerName}`,
+            `Phone: ${phone}`,
+            `Travel Date: ${travelDate}`,
+            `Travellers: ${people}`,
+            email
+              ? `Email: ${email}`
+              : "",
+            message
+              ? `Message: ${message}`
+              : "",
+            price > 0
+              ? `Total: ${formatMoney(total)}`
+              : "",
+            price > 0
+              ? `50% Advance: ${formatMoney(advance)}`
+              : "",
+            "",
+            "Please confirm my booking."
+          ]
+            .filter(Boolean)
+            .join("\n");
+
+
+        // =========================================
+        // PAYMENT PAGE
+        // =========================================
+
+        if (
+          price > 0
+        ) {
+
+          const paymentUrl =
+            "/payment.html" +
+            `?booking=${encodeURIComponent(savedId)}` +
+            `&package=${encodeURIComponent(selectedPackage.id)}` +
+            `&amount=${encodeURIComponent(advance)}` +
+            `&name=${encodeURIComponent(customerName)}` +
+            `&phone=${encodeURIComponent(phone)}`;
+
+
+          window.location.href =
+            paymentUrl;
+
+          return;
+
+        }
+
+
+        // =========================================
+        // NO PRICE
+        // =========================================
+
+        const whatsappUrl =
+          `https://wa.me/${RHS_WHATSAPP_NUMBER}` +
+          `?text=${encodeURIComponent(
+            whatsappMessage
+          )}`;
+
+
+        window.open(
+          whatsappUrl,
+          "_blank",
+          "noopener,noreferrer"
+        );
+
+
+        alert(
+          translations[
+            getLanguage()
+          ].bookingSuccess
+        );
+
+
+        form.reset();
+
+
+      } catch (error) {
+
+        console.error(
+          "BOOKING ERROR:",
+          error
+        );
+
+
+        alert(
+          error?.message ||
+          translations[
+            getLanguage()
+          ].bookingError
+        );
+
+
+      } finally {
+
+        if (submitButton) {
+
+          submitButton.disabled =
+            false;
+
+          submitButton.textContent =
+            oldText ||
+            "Book Now";
+
+        }
+
+      }
+
+    }
+  );
 
 }
 
