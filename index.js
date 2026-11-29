@@ -2,7 +2,6 @@ const encoder = new TextEncoder();
 
 const SESSION_SECONDS = 8 * 60 * 60;
 
-// Receipt links remain valid for 1 year
 const RECEIPT_SECONDS =
   365 * 24 * 60 * 60;
 
@@ -49,18 +48,12 @@ async function hmac(
   const key =
     await crypto.subtle.importKey(
       "raw",
-
-      encoder.encode(
-        cleanSecret
-      ),
-
+      encoder.encode(cleanSecret),
       {
         name: "HMAC",
         hash: "SHA-256"
       },
-
       false,
-
       ["sign"]
     );
 
@@ -87,7 +80,7 @@ async function hmac(
 
 
 // =====================================================
-// SAFE STRING COMPARISON
+// SAFE EQUAL
 // =====================================================
 
 function safeEqual(
@@ -132,7 +125,7 @@ function safeEqual(
 
 
 // =====================================================
-// CREATE SESSION TOKEN
+// CREATE ADMIN SESSION
 // =====================================================
 
 async function createSession(
@@ -167,20 +160,19 @@ async function createSession(
 
 
 // =====================================================
-// VERIFY SESSION TOKEN
+// VERIFY ADMIN TOKEN
 // =====================================================
 //
 // IMPORTANT:
 // Email addresses can contain dots.
+//
 // Example:
 // rhsgaming87@gmail.com
 //
-// Therefore we MUST NOT assume that
-// decoded.split(".") contains exactly 3 parts.
-//
-// The LAST part is the signature.
-// The SECOND-LAST part is the timestamp.
-// Everything before that is the email.
+// Therefore we take:
+// LAST part       = signature
+// SECOND LAST     = timestamp
+// EVERYTHING else = email
 // =====================================================
 
 async function verifyToken(
@@ -245,7 +237,6 @@ async function verifyToken(
         Date.now() / 1000
       );
 
-    // Token from the future
     if (
       timestamp >
       now + 60
@@ -255,7 +246,6 @@ async function verifyToken(
 
     }
 
-    // Token expired
     if (
       now - timestamp >
       SESSION_SECONDS
@@ -289,7 +279,7 @@ async function verifyToken(
 
 
 // =====================================================
-// GET TOKEN FROM REQUEST
+// GET BEARER TOKEN
 // =====================================================
 
 function getBearerToken(
@@ -310,8 +300,9 @@ function getBearerToken(
   }
 
   if (
-    !authorization
-      .startsWith("Bearer ")
+    !authorization.startsWith(
+      "Bearer "
+    )
   ) {
 
     return null;
@@ -383,7 +374,9 @@ function getCookie(
       key === name
     ) {
 
-      return value;
+      return decodeURIComponent(
+        value
+      );
 
     }
 
@@ -403,7 +396,6 @@ async function verifySession(
   env
 ) {
 
-  // First check Authorization header
   const bearerToken =
     getBearerToken(
       request
@@ -413,14 +405,11 @@ async function verifySession(
     bearerToken
   ) {
 
-    const valid =
+    if (
       await verifyToken(
         bearerToken,
         env
-      );
-
-    if (
-      valid
+      )
     ) {
 
       return true;
@@ -430,7 +419,6 @@ async function verifySession(
   }
 
 
-  // Then check HttpOnly cookie
   const cookieToken =
     getCookie(
       request,
@@ -441,14 +429,11 @@ async function verifySession(
     cookieToken
   ) {
 
-    const valid =
+    if (
       await verifyToken(
         cookieToken,
         env
-      );
-
-    if (
-      valid
+      )
     ) {
 
       return true;
@@ -463,7 +448,7 @@ async function verifySession(
 
 
 // =====================================================
-// ADMIN AUTH RESPONSE
+// UNAUTHORIZED
 // =====================================================
 
 function unauthorized() {
@@ -480,7 +465,187 @@ function unauthorized() {
 
 
 // =====================================================
-// MAIN WORKER
+// RECEIPT TOKEN
+// =====================================================
+
+async function createReceiptToken(
+  env,
+  bookingId
+) {
+
+  const timestamp =
+    Math.floor(
+      Date.now() / 1000
+    );
+
+  const payload =
+    `${bookingId}.${timestamp}`;
+
+  const signature =
+    await hmac(
+      env.SESSION_SECRET,
+      payload
+    );
+
+  return btoa(
+    `${payload}.${signature}`
+  );
+
+}
+
+
+// =====================================================
+// VERIFY RECEIPT TOKEN
+// =====================================================
+
+async function verifyReceiptToken(
+  env,
+  token
+) {
+
+  try {
+
+    if (!token) {
+
+      return null;
+
+    }
+
+    const decoded =
+      atob(token);
+
+    const parts =
+      decoded.split(".");
+
+    if (
+      parts.length < 3
+    ) {
+
+      return null;
+
+    }
+
+    const signature =
+      parts[
+        parts.length - 1
+      ];
+
+    const timestamp =
+      Number(
+        parts[
+          parts.length - 2
+        ]
+      );
+
+    const bookingId =
+      parts
+        .slice(
+          0,
+          parts.length - 2
+        )
+        .join(".");
+
+    if (
+      !bookingId ||
+      !Number.isFinite(timestamp) ||
+      !signature
+    ) {
+
+      return null;
+
+    }
+
+    const now =
+      Math.floor(
+        Date.now() / 1000
+      );
+
+    if (
+      timestamp >
+      now + 60
+    ) {
+
+      return null;
+
+    }
+
+    if (
+      now - timestamp >
+      RECEIPT_SECONDS
+    ) {
+
+      return null;
+
+    }
+
+    const payload =
+      `${bookingId}.${timestamp}`;
+
+    const expected =
+      await hmac(
+        env.SESSION_SECRET,
+        payload
+      );
+
+    if (
+      !safeEqual(
+        signature,
+        expected
+      )
+    ) {
+
+      return null;
+
+    }
+
+    return bookingId;
+
+  } catch {
+
+    return null;
+
+  }
+
+}
+
+
+// =====================================================
+// HTML ESCAPE
+// =====================================================
+
+function escapeHtml(
+  value
+) {
+
+  return String(
+    value ?? ""
+  )
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+    .replace(
+      /</g,
+      "&lt;"
+    )
+    .replace(
+      />/g,
+      "&gt;"
+    )
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+    .replace(
+      /'/g,
+      "&#039;"
+    );
+
+}
+
+
+// =====================================================
+// WORKER
 // =====================================================
 
 export default {
@@ -686,7 +851,7 @@ export default {
 
 
     // =================================================
-    // PROTECT ALL ADMIN ROUTES
+    // PROTECT ADMIN ROUTES
     // =================================================
 
     if (
@@ -726,19 +891,6 @@ export default {
 
         const body =
           await request.json();
-
-        const bookingId =
-          "RHS-" +
-          Date.now() +
-          "-" +
-          Math.random()
-            .toString(36)
-            .slice(2, 7)
-            .toUpperCase();
-
-        const createdAt =
-          new Date()
-            .toISOString();
 
         const packageId =
           String(
@@ -800,6 +952,20 @@ export default {
           );
 
         }
+
+
+        const bookingId =
+          "RHS-" +
+          Date.now() +
+          "-" +
+          Math.random()
+            .toString(36)
+            .slice(2, 7)
+            .toUpperCase();
+
+        const createdAt =
+          new Date()
+            .toISOString();
 
 
         await env.DB
@@ -886,9 +1052,21 @@ export default {
           await env.DB
             .prepare(
               `
-              SELECT *
+              SELECT
+                id,
+                name,
+                category,
+                price,
+                old_price,
+                tag,
+                image,
+                description,
+                price_label,
+                active,
+                created_at
               FROM packages
-              ORDER BY id DESC
+              WHERE active = 1
+              ORDER BY created_at DESC
               `
             )
             .all();
@@ -1323,7 +1501,7 @@ export default {
 
 
     // =================================================
-    // ADMIN RECEIPT DATA
+    // ADMIN RECEIPT
     // =================================================
 
     if (
@@ -1356,7 +1534,7 @@ export default {
         }
 
 
-        const result =
+        const booking =
           await env.DB
             .prepare(
               `
@@ -1373,7 +1551,7 @@ export default {
 
 
         if (
-          !result
+          !booking
         ) {
 
           return json(
@@ -1388,10 +1566,42 @@ export default {
         }
 
 
+        if (
+          booking.status !==
+            "confirmed" ||
+          booking.payment_status !==
+            "paid"
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Receipt is only available after confirmation and payment."
+            },
+            403
+          );
+
+        }
+
+
+        const receiptToken =
+          await createReceiptToken(
+            env,
+            booking.booking_id
+          );
+
+
+        const receiptUrl =
+          `${url.origin}/receipt.html?token=${encodeURIComponent(receiptToken)}`;
+
+
         return json(
           {
             success: true,
-            booking: result
+            booking,
+            receipt_url:
+              receiptUrl
           }
         );
 
@@ -1404,7 +1614,7 @@ export default {
             success: false,
             error:
               error?.message ||
-              "Could not load receipt."
+              "Could not create receipt."
           },
           500
         );
@@ -1536,7 +1746,7 @@ export default {
         const receiptToken =
           await createReceiptToken(
             env,
-            bookingId
+            booking.booking_id
           );
 
 
@@ -1631,9 +1841,7 @@ export default {
                   RHS TOUR AND TRAVELS
                 </h1>
 
-                <p style="
-                  margin:8px 0 0;
-                ">
+                <p>
                   Official Payment Receipt
                 </p>
 
@@ -1668,7 +1876,6 @@ export default {
                 <table style="
                   width:100%;
                   border-collapse:collapse;
-                  margin:20px 0;
                 ">
 
                   <tr>
@@ -1742,7 +1949,7 @@ export default {
                       border-bottom:1px solid #ddd;
                     ">
                       ${escapeHtml(
-                        booking.payment_method || ""
+                        booking.payment_method
                       )}
                     </td>
                   </tr>
@@ -1761,7 +1968,7 @@ export default {
                       border-bottom:1px solid #ddd;
                     ">
                       ${escapeHtml(
-                        booking.transaction_id || ""
+                        booking.transaction_id
                       )}
                     </td>
                   </tr>
@@ -1796,14 +2003,11 @@ export default {
                   color:#666;
                   font-size:13px;
                 ">
-                  This receipt link is valid for
-                  one year.
+                  This receipt link is valid for one year.
                 </p>
 
 
-                <p style="
-                  margin-top:30px;
-                ">
+                <p>
                   Thank you for choosing
                   <strong>
                     RHS TOUR AND TRAVELS
@@ -1843,7 +2047,8 @@ export default {
 
 
         const result =
-          await response.json()
+          await response
+            .json()
             .catch(
               () => ({})
             );
@@ -1912,22 +2117,6 @@ export default {
           url.searchParams.get(
             "token"
           );
-
-
-        if (
-          !token
-        ) {
-
-          return json(
-            {
-              success: false,
-              error:
-                "Receipt token is required."
-            },
-            400
-          );
-
-        }
 
 
         const bookingId =
@@ -2031,7 +2220,7 @@ export default {
 
 
     // =================================================
-    // CREATE PACKAGE
+    // ADMIN CREATE / UPDATE PACKAGE
     // =================================================
 
     if (
@@ -2061,14 +2250,22 @@ export default {
           ).trim();
 
         const price =
-          String(
-            body.price || ""
-          ).trim();
+          body.price === "" ||
+          body.price === null ||
+          body.price === undefined
+            ? null
+            : Number(
+                body.price
+              );
 
         const oldPrice =
-          String(
-            body.old_price || ""
-          ).trim();
+          body.old_price === "" ||
+          body.old_price === null ||
+          body.old_price === undefined
+            ? null
+            : Number(
+                body.old_price
+              );
 
         const tag =
           String(
@@ -2077,7 +2274,8 @@ export default {
 
         const priceLabel =
           String(
-            body.price_label || ""
+            body.price_label ||
+            "From"
           ).trim();
 
         const image =
@@ -2090,11 +2288,19 @@ export default {
             body.description || ""
           ).trim();
 
+        const active =
+          body.active === undefined
+            ? 1
+            : Number(
+                body.active
+              );
+
 
         if (
           !id ||
           !name ||
-          !price ||
+          !category ||
+          !image ||
           !description
         ) {
 
@@ -2102,7 +2308,7 @@ export default {
             {
               success: false,
               error:
-                "Please complete the required package fields."
+                "Please complete all required package fields."
             },
             400
           );
@@ -2110,10 +2316,27 @@ export default {
         }
 
 
+        // =================================================
+        // IMPORTANT:
+        // DO NOT use INSERT OR REPLACE here.
+        //
+        // REPLACE deletes the old row and inserts
+        // a new row, which can cause problems with
+        // required fields.
+        //
+        // This UPSERT preserves created_at when
+        // editing an existing package.
+        // =================================================
+
+        const createdAt =
+          new Date()
+            .toISOString();
+
+
         await env.DB
           .prepare(
             `
-            INSERT OR REPLACE INTO packages
+            INSERT INTO packages
             (
               id,
               name,
@@ -2121,12 +2344,26 @@ export default {
               price,
               old_price,
               tag,
-              price_label,
               image,
-              description
+              description,
+              price_label,
+              active,
+              created_at
             )
             VALUES
-            (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+
+            ON CONFLICT(id)
+            DO UPDATE SET
+              name = excluded.name,
+              category = excluded.category,
+              price = excluded.price,
+              old_price = excluded.old_price,
+              tag = excluded.tag,
+              image = excluded.image,
+              description = excluded.description,
+              price_label = excluded.price_label,
+              active = excluded.active
             `
           )
           .bind(
@@ -2136,9 +2373,11 @@ export default {
             price,
             oldPrice,
             tag,
-            priceLabel,
             image,
-            description
+            description,
+            priceLabel,
+            active,
+            createdAt
           )
           .run();
 
@@ -2244,7 +2483,7 @@ export default {
 
 
     // =================================================
-    // CREATE GALLERY ITEM
+    // ADMIN GALLERY
     // =================================================
 
     if (
@@ -2330,7 +2569,7 @@ export default {
 
 
     // =================================================
-    // DELETE GALLERY ITEM
+    // DELETE GALLERY
     // =================================================
 
     if (
@@ -2429,186 +2668,3 @@ export default {
   }
 
 };
-
-
-// =====================================================
-// RECEIPT TOKEN
-// =====================================================
-
-async function createReceiptToken(
-  env,
-  bookingId
-) {
-
-  const timestamp =
-    Math.floor(
-      Date.now() / 1000
-    );
-
-  const payload =
-    `${bookingId}.${timestamp}`;
-
-  const signature =
-    await hmac(
-      env.SESSION_SECRET,
-      payload
-    );
-
-  return btoa(
-    `${payload}.${signature}`
-  );
-
-}
-
-
-// =====================================================
-// VERIFY RECEIPT TOKEN
-// =====================================================
-
-async function verifyReceiptToken(
-  env,
-  token
-) {
-
-  try {
-
-    const decoded =
-      atob(token);
-
-    const parts =
-      decoded.split(".");
-
-    if (
-      parts.length < 3
-    ) {
-
-      return null;
-
-    }
-
-
-    const signature =
-      parts[
-        parts.length - 1
-      ];
-
-    const timestamp =
-      Number(
-        parts[
-          parts.length - 2
-        ]
-      );
-
-    const bookingId =
-      parts
-        .slice(
-          0,
-          parts.length - 2
-        )
-        .join(".");
-
-
-    if (
-      !bookingId ||
-      !Number.isFinite(timestamp) ||
-      !signature
-    ) {
-
-      return null;
-
-    }
-
-
-    const now =
-      Math.floor(
-        Date.now() / 1000
-      );
-
-
-    if (
-      timestamp >
-      now + 60
-    ) {
-
-      return null;
-
-    }
-
-
-    if (
-      now - timestamp >
-      RECEIPT_SECONDS
-    ) {
-
-      return null;
-
-    }
-
-
-    const payload =
-      `${bookingId}.${timestamp}`;
-
-
-    const expected =
-      await hmac(
-        env.SESSION_SECRET,
-        payload
-      );
-
-
-    if (
-      !safeEqual(
-        signature,
-        expected
-      )
-    ) {
-
-      return null;
-
-    }
-
-
-    return bookingId;
-
-  } catch {
-
-    return null;
-
-  }
-
-}
-
-
-// =====================================================
-// HTML ESCAPE
-// =====================================================
-
-function escapeHtml(
-  value
-) {
-
-  return String(
-    value ?? ""
-  )
-    .replace(
-      /&/g,
-      "&amp;"
-    )
-    .replace(
-      /</g,
-      "&lt;"
-    )
-    .replace(
-      />/g,
-      "&gt;"
-    )
-    .replace(
-      /"/g,
-      "&quot;"
-    )
-    .replace(
-      /'/g,
-      "&#039;"
-    );
-
-      }
