@@ -3,9 +3,9 @@ const encoder = new TextEncoder();
 const SESSION_SECONDS = 8 * 60 * 60;
 
 
-// =========================
+// =====================================================
 // JSON RESPONSE
-// =========================
+// =====================================================
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -19,47 +19,53 @@ function json(data, status = 200, headers = {}) {
 }
 
 
-// =========================
+// =====================================================
 // COOKIE
-// =========================
+// =====================================================
 
 function cookie(request, name) {
   const raw = request.headers.get("Cookie") || "";
 
-  const part = raw
-    .split(";")
-    .map(x => x.trim())
-    .find(x => x.startsWith(name + "="));
+  const parts = raw.split(";");
 
-  return part
-    ? decodeURIComponent(part.slice(name.length + 1))
-    : "";
+  for (const part of parts) {
+    const item = part.trim();
+
+    if (item.startsWith(name + "=")) {
+      return decodeURIComponent(
+        item.slice(name.length + 1)
+      );
+    }
+  }
+
+  return "";
 }
 
 
-// =========================
-// BASE64URL
-// =========================
+// =====================================================
+// BASE64
+// =====================================================
 
 function b64(bytes) {
-  let s = "";
+  let result = "";
 
-  for (const b of new Uint8Array(bytes)) {
-    s += String.fromCharCode(b);
+  for (const byte of new Uint8Array(bytes)) {
+    result += String.fromCharCode(byte);
   }
 
-  return btoa(s)
+  return btoa(result)
     .replace(/=/g, "")
     .replace(/\+/g, "-")
     .replace(/\//g, "_");
 }
 
 
-// =========================
+// =====================================================
 // SIGN
-// =========================
+// =====================================================
 
 async function sign(value, secret) {
+
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(secret),
@@ -71,26 +77,29 @@ async function sign(value, secret) {
     ["sign"]
   );
 
-  return b64(
-    await crypto.subtle.sign(
-      "HMAC",
-      key,
-      encoder.encode(value)
-    )
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(value)
   );
+
+  return b64(signature);
 }
 
 
-// =========================
-// CREATE ADMIN TOKEN
-// =========================
+// =====================================================
+// CREATE TOKEN
+// =====================================================
 
 async function makeToken(env) {
+
   const payload = b64(
     encoder.encode(
       JSON.stringify({
         email: env.ADMIN_EMAIL,
-        exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
+        exp:
+          Math.floor(Date.now() / 1000) +
+          SESSION_SECONDS
       })
     )
   );
@@ -104,16 +113,20 @@ async function makeToken(env) {
 }
 
 
-// =========================
-// VALIDATE ADMIN SESSION
-// =========================
+// =====================================================
+// CHECK SESSION
+// =====================================================
 
 async function validSession(request, env) {
+
   if (!env.SESSION_SECRET) {
     return false;
   }
 
-  const token = cookie(request, "rhs_admin");
+  const token = cookie(
+    request,
+    "rhs_admin"
+  );
 
   const parts = token.split(".");
 
@@ -122,9 +135,9 @@ async function validSession(request, env) {
   }
 
   const payload = parts[0];
-  const sig = parts[1];
+  const signature = parts[1];
 
-  if (!payload || !sig) {
+  if (!payload || !signature) {
     return false;
   }
 
@@ -133,72 +146,104 @@ async function validSession(request, env) {
     env.SESSION_SECRET
   );
 
-  if (sig.length !== expected.length) {
+  if (signature.length !== expected.length) {
     return false;
   }
 
-  let diff = 0;
+  let difference = 0;
 
-  for (let i = 0; i < sig.length; i++) {
-    diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i);
+  for (
+    let i = 0;
+    i < signature.length;
+    i++
+  ) {
+    difference |=
+      signature.charCodeAt(i) ^
+      expected.charCodeAt(i);
   }
 
-  if (diff) {
+  if (difference !== 0) {
     return false;
   }
 
   try {
-    const base64 = payload
-      .replace(/-/g, "+")
-      .replace(/_/g, "/");
 
-    const p = JSON.parse(atob(base64));
-
-    return (
-      p.email === env.ADMIN_EMAIL &&
-      p.exp > Math.floor(Date.now() / 1000)
+    const decoded = atob(
+      payload
+        .replace(/-/g, "+")
+        .replace(/_/g, "/")
     );
 
-  } catch {
+    const data = JSON.parse(decoded);
+
+    if (data.email !== env.ADMIN_EMAIL) {
+      return false;
+    }
+
+    if (
+      data.exp <=
+      Math.floor(Date.now() / 1000)
+    ) {
+      return false;
+    }
+
+    return true;
+
+  } catch (error) {
+
     return false;
+
   }
 }
 
 
-// =========================
+// =====================================================
 // SESSION COOKIE
-// =========================
+// =====================================================
 
-function sessionCookie(value, maxAge = SESSION_SECONDS) {
+function sessionCookie(
+  value,
+  maxAge = SESSION_SECONDS
+) {
+
   return (
-    `rhs_admin=${encodeURIComponent(value)}; ` +
-    `HttpOnly; Secure; SameSite=Strict; ` +
-    `Path=/; Max-Age=${maxAge}`
+    "rhs_admin=" +
+    encodeURIComponent(value) +
+    "; HttpOnly; Secure; SameSite=Strict; " +
+    "Path=/; Max-Age=" +
+    maxAge
   );
 }
 
 
-// =========================
-// READ REQUEST BODY
-// =========================
+// =====================================================
+// READ BODY
+// =====================================================
 
 async function body(request) {
+
   try {
     return await request.json();
-  } catch {
+  } catch (error) {
     return null;
   }
+
 }
 
 
-// =========================
+// =====================================================
 // CLEAN INPUT
-// =========================
+// =====================================================
 
 function clean(value, max = 300) {
-  return typeof value === "string"
-    ? value.trim().slice(0, max)
-    : "";
+
+  if (typeof value !== "string") {
+    return "";
+  }
+
+  return value
+    .trim()
+    .slice(0, max);
 }
 
 
@@ -206,9 +251,14 @@ function clean(value, max = 300) {
 // API HANDLER
 // =====================================================
 
-async function handleApi(request, env) {
+async function handleApi(
+  request,
+  env
+) {
 
-  const url = new URL(request.url);
+  const url = new URL(
+    request.url
+  );
 
   const path = url.pathname;
 
@@ -216,7 +266,7 @@ async function handleApi(request, env) {
 
 
   // ===================================================
-  // PUBLIC: CREATE BOOKING
+  // CREATE BOOKING
   // ===================================================
 
   if (
@@ -224,44 +274,77 @@ async function handleApi(request, env) {
     method === "POST"
   ) {
 
-    const b = await body(request);
+    const data = await body(
+      request
+    );
 
-    if (!b) {
+    if (!data) {
       return json({
         error: "Invalid request."
       }, 400);
     }
 
-    const packageId = clean(b.packageId, 60);
-    const packageName = clean(b.packageName, 120);
-    const name = clean(b.name, 120);
-    const phone = clean(b.phone, 30);
-    const date = clean(b.date, 10);
-    const email = clean(b.email, 160);
-    const message = clean(b.message, 1000);
-    const people = Number(b.people);
+    const packageId =
+      clean(data.packageId, 60);
+
+    const packageName =
+      clean(data.packageName, 120);
+
+    const name =
+      clean(data.name, 120);
+
+    const phone =
+      clean(data.phone, 30);
+
+    const date =
+      clean(data.date, 10);
+
+    const email =
+      clean(data.email, 160);
+
+    const message =
+      clean(data.message, 1000);
+
+    const people =
+      Number(data.people);
+
+
+    // Basic date check
+    const dateParts =
+      date.split("-");
+
+    const validDate =
+      dateParts.length === 3 &&
+      dateParts[0].length === 4 &&
+      dateParts[1].length === 2 &&
+      dateParts[2].length === 2;
+
 
     if (
       !packageId ||
       !packageName ||
       !name ||
       !phone ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !validDate ||
       !Number.isInteger(people) ||
       people < 1 ||
-      people > 50 ||
-      email.length > 160
+      people > 50
     ) {
+
       return json({
-        error: "Please check the booking details."
+        error:
+          "Please check the booking details."
       }, 400);
+
     }
+
 
     const bookingId =
       "RHS-" +
       crypto.randomUUID()
         .slice(0, 8)
         .toUpperCase();
+
 
     await env.DB.prepare(
       "INSERT INTO bookings (booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)"
@@ -280,10 +363,12 @@ async function handleApi(request, env) {
       )
       .run();
 
+
     return json({
       ok: true,
-      bookingId
+      bookingId: bookingId
     }, 201);
+
   }
 
 
@@ -296,31 +381,52 @@ async function handleApi(request, env) {
     method === "POST"
   ) {
 
-    const b = await body(request);
+    const data =
+      await body(request);
+
 
     if (
       !env.ADMIN_EMAIL ||
       !env.ADMIN_PASSWORD ||
       !env.SESSION_SECRET
     ) {
+
       return json({
-        error: "Admin secrets are not configured yet."
+        error:
+          "Admin secrets are not configured yet."
       }, 503);
+
     }
+
+
+    const email =
+      clean(data?.email, 160)
+        .toLowerCase();
+
+    const password =
+      typeof data?.password === "string"
+        ? data.password
+        : "";
+
 
     if (
-      !b ||
-      clean(b.email, 160).toLowerCase() !==
+      email !==
         env.ADMIN_EMAIL.toLowerCase() ||
-      typeof b.password !== "string" ||
-      b.password !== env.ADMIN_PASSWORD
+      password !==
+        env.ADMIN_PASSWORD
     ) {
+
       return json({
-        error: "Email or password is incorrect."
+        error:
+          "Email or password is incorrect."
       }, 401);
+
     }
 
-    const token = await makeToken(env);
+
+    const token =
+      await makeToken(env);
+
 
     return json(
       {
@@ -328,14 +434,16 @@ async function handleApi(request, env) {
       },
       200,
       {
-        "set-cookie": sessionCookie(token)
+        "set-cookie":
+          sessionCookie(token)
       }
     );
+
   }
 
 
   // ===================================================
-  // ADMIN SESSION CHECK
+  // ADMIN SESSION
   // ===================================================
 
   if (
@@ -343,15 +451,24 @@ async function handleApi(request, env) {
     method === "GET"
   ) {
 
-    if (await validSession(request, env)) {
+    if (
+      await validSession(
+        request,
+        env
+      )
+    ) {
+
       return json({
         ok: true
       });
+
     }
+
 
     return json({
       error: "Please sign in."
     }, 401);
+
   }
 
 
@@ -370,14 +487,16 @@ async function handleApi(request, env) {
       },
       200,
       {
-        "set-cookie": sessionCookie("", 0)
+        "set-cookie":
+          sessionCookie("", 0)
       }
     );
+
   }
 
 
   // ===================================================
-  // PUBLIC: GET PACKAGES
+  // PUBLIC PACKAGES
   // ===================================================
 
   if (
@@ -385,18 +504,22 @@ async function handleApi(request, env) {
     method === "GET"
   ) {
 
-    const { results = [] } = await env.DB.prepare(
-      "SELECT id,name,category,price,old_price,tag,image,description,price_label FROM packages WHERE active=1 ORDER BY created_at DESC"
-    ).all();
+    const result =
+      await env.DB.prepare(
+        "SELECT id,name,category,price,old_price,tag,image,description,price_label FROM packages WHERE active=1 ORDER BY created_at DESC"
+      ).all();
+
 
     return json({
-      packages: results
+      packages:
+        result.results || []
     });
+
   }
 
 
   // ===================================================
-  // PUBLIC: GET GALLERY
+  // PUBLIC GALLERY
   // ===================================================
 
   if (
@@ -404,13 +527,17 @@ async function handleApi(request, env) {
     method === "GET"
   ) {
 
-    const { results = [] } = await env.DB.prepare(
-      "SELECT id,image,caption,created_at FROM gallery ORDER BY created_at DESC"
-    ).all();
+    const result =
+      await env.DB.prepare(
+        "SELECT id,image,caption,created_at FROM gallery ORDER BY created_at DESC"
+      ).all();
+
 
     return json({
-      gallery: results
+      gallery:
+        result.results || []
     });
+
   }
 
 
@@ -418,16 +545,31 @@ async function handleApi(request, env) {
   // ADMIN ROUTES
   // ===================================================
 
-  if (path.startsWith("/api/admin/")) {
+  if (
+    path.startsWith(
+      "/api/admin/"
+    )
+  ) {
+
 
     // -----------------------------------------------
-    // REQUIRE ADMIN LOGIN
+    // REQUIRE LOGIN
     // -----------------------------------------------
 
-    if (!await validSession(request, env)) {
+    const loggedIn =
+      await validSession(
+        request,
+        env
+      );
+
+
+    if (!loggedIn) {
+
       return json({
-        error: "Please sign in again."
+        error:
+          "Please sign in again."
       }, 401);
+
     }
 
 
@@ -440,63 +582,86 @@ async function handleApi(request, env) {
       method === "GET"
     ) {
 
-      const { results = [] } = await env.DB.prepare(
-        "SELECT booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,created_at FROM bookings ORDER BY created_at DESC LIMIT 500"
-      ).all();
+      const result =
+        await env.DB.prepare(
+          "SELECT booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,created_at FROM bookings ORDER BY created_at DESC LIMIT 500"
+        ).all();
+
 
       return json({
-        bookings: results
+        bookings:
+          result.results || []
       });
+
     }
 
 
     // =================================================
-    // UPDATE BOOKING STATUS
+    // UPDATE BOOKING
     // =================================================
 
-    const bookingMatch = path.match(
-      /^\/api\/admin\/bookings\/([^/]+)$/
-    );
-
     if (
-      bookingMatch &&
+      path.startsWith(
+        "/api/admin/bookings/"
+      ) &&
       method === "PATCH"
     ) {
 
-      const b = await body(request);
+      const bookingId =
+        decodeURIComponent(
+          path.slice(
+            "/api/admin/bookings/".length
+          )
+        );
 
-      const status = b?.status;
+
+      const data =
+        await body(request);
+
+
+      const status =
+        data?.status;
+
 
       if (
-        ![
-          "pending",
-          "confirmed",
-          "cancelled"
-        ].includes(status)
+        status !== "pending" &&
+        status !== "confirmed" &&
+        status !== "cancelled"
       ) {
+
         return json({
-          error: "Invalid status."
+          error:
+            "Invalid status."
         }, 400);
+
       }
 
-      const result = await env.DB.prepare(
-        "UPDATE bookings SET status=? WHERE booking_id=?"
-      )
+
+      const result =
+        await env.DB.prepare(
+          "UPDATE bookings SET status=? WHERE booking_id=?"
+        )
         .bind(
           status,
-          decodeURIComponent(bookingMatch[1])
+          bookingId
         )
         .run();
 
+
       if (!result.meta.changes) {
+
         return json({
-          error: "Booking not found."
+          error:
+            "Booking not found."
         }, 404);
+
       }
+
 
       return json({
         ok: true
       });
+
     }
 
 
@@ -509,83 +674,128 @@ async function handleApi(request, env) {
       method === "POST"
     ) {
 
-      const b = await body(request);
+      const data =
+        await body(request);
 
-      const id = clean(b?.id, 60);
-      const name = clean(b?.name, 120);
-      const category = clean(b?.category, 30);
-      const image = clean(b?.image, 1000);
-      const description = clean(b?.description, 1000);
-      const tag = clean(b?.tag, 80);
+
+      const id =
+        clean(data?.id, 60);
+
+      const name =
+        clean(data?.name, 120);
+
+      const category =
+        clean(data?.category, 30);
+
+      const image =
+        clean(data?.image, 1000);
+
+      const description =
+        clean(data?.description, 1000);
+
+      const tag =
+        clean(data?.tag, 80);
+
       const priceLabel =
-        clean(b?.priceLabel, 40) || "From";
+        clean(data?.priceLabel, 40) ||
+        "From";
+
 
       const price =
-        b?.price === "" || b?.price == null
+        data?.price === "" ||
+        data?.price == null
           ? null
-          : Number(b.price);
+          : Number(data.price);
+
 
       const oldPrice =
-        b?.oldPrice === "" || b?.oldPrice == null
+        data?.oldPrice === "" ||
+        data?.oldPrice == null
           ? null
-          : Number(b.oldPrice);
+          : Number(data.oldPrice);
+
 
       if (
         !id ||
         !name ||
         !category ||
         !image ||
-        !description ||
+        !description
+      ) {
+
+        return json({
+          error:
+            "Please check the package details."
+        }, 400);
+
+      }
+
+
+      if (
+        price !== null &&
         (
-          price !== null &&
-          (
-            !Number.isInteger(price) ||
-            price < 0
-          )
-        ) ||
-        (
-          oldPrice !== null &&
-          (
-            !Number.isInteger(oldPrice) ||
-            oldPrice < 0
-          )
+          !Number.isInteger(price) ||
+          price < 0
         )
       ) {
+
         return json({
-          error: "Please check the package details."
+          error:
+            "Invalid package price."
         }, 400);
+
       }
+
+
+      if (
+        oldPrice !== null &&
+        (
+          !Number.isInteger(oldPrice) ||
+          oldPrice < 0
+        )
+      ) {
+
+        return json({
+          error:
+            "Invalid old price."
+        }, 400);
+
+      }
+
 
       try {
 
         await env.DB.prepare(
           "INSERT INTO packages (id,name,category,price,old_price,tag,image,description,price_label,active,created_at) VALUES (?,?,?,?,?,?,?,?,?,1,?)"
         )
-          .bind(
-            id,
-            name,
-            category,
-            price,
-            oldPrice,
-            tag,
-            image,
-            description,
-            priceLabel,
-            new Date().toISOString()
-          )
-          .run();
+        .bind(
+          id,
+          name,
+          category,
+          price,
+          oldPrice,
+          tag,
+          image,
+          description,
+          priceLabel,
+          new Date().toISOString()
+        )
+        .run();
 
-      } catch (e) {
+      } catch (error) {
 
         return json({
           error:
             "Could not add package. The package ID may already exist."
         }, 409);
+
       }
+
 
       return json({
         ok: true
       }, 201);
+
     }
 
 
@@ -593,68 +803,110 @@ async function handleApi(request, env) {
     // EDIT PACKAGE
     // =================================================
 
-    const packageMatch = path.match(
-      /^\/api\/admin\/packages\/([^/]+)$/
-    );
-
     if (
-      packageMatch &&
+      path.startsWith(
+        "/api/admin/packages/"
+      ) &&
       method === "PATCH"
     ) {
 
-      const b = await body(request);
+      const id =
+        decodeURIComponent(
+          path.slice(
+            "/api/admin/packages/".length
+          )
+        );
 
-      const id = decodeURIComponent(
-        packageMatch[1]
-      );
 
-      const name = clean(b?.name, 120);
-      const category = clean(b?.category, 30);
-      const image = clean(b?.image, 1000);
-      const description = clean(b?.description, 1000);
-      const tag = clean(b?.tag, 80);
+      const data =
+        await body(request);
+
+
+      const name =
+        clean(data?.name, 120);
+
+      const category =
+        clean(data?.category, 30);
+
+      const image =
+        clean(data?.image, 1000);
+
+      const description =
+        clean(data?.description, 1000);
+
+      const tag =
+        clean(data?.tag, 80);
 
       const priceLabel =
-        clean(b?.priceLabel, 40) || "From";
+        clean(data?.priceLabel, 40) ||
+        "From";
+
 
       const price =
-        b?.price === "" || b?.price == null
+        data?.price === "" ||
+        data?.price == null
           ? null
-          : Number(b.price);
+          : Number(data.price);
+
 
       const oldPrice =
-        b?.oldPrice === "" || b?.oldPrice == null
+        data?.oldPrice === "" ||
+        data?.oldPrice == null
           ? null
-          : Number(b.oldPrice);
+          : Number(data.oldPrice);
+
 
       if (
         !name ||
         !category ||
         !image ||
-        !description ||
-        (
-          price !== null &&
-          (
-            !Number.isInteger(price) ||
-            price < 0
-          )
-        ) ||
-        (
-          oldPrice !== null &&
-          (
-            !Number.isInteger(oldPrice) ||
-            oldPrice < 0
-          )
-        )
+        !description
       ) {
+
         return json({
-          error: "Please check the package details."
+          error:
+            "Please check the package details."
         }, 400);
+
       }
 
-      const result = await env.DB.prepare(
-        "UPDATE packages SET name=?,category=?,price=?,old_price=?,tag=?,image=?,description=?,price_label=? WHERE id=?"
-      )
+
+      if (
+        price !== null &&
+        (
+          !Number.isInteger(price) ||
+          price < 0
+        )
+      ) {
+
+        return json({
+          error:
+            "Invalid package price."
+        }, 400);
+
+      }
+
+
+      if (
+        oldPrice !== null &&
+        (
+          !Number.isInteger(oldPrice) ||
+          oldPrice < 0
+        )
+      ) {
+
+        return json({
+          error:
+            "Invalid old price."
+        }, 400);
+
+      }
+
+
+      const result =
+        await env.DB.prepare(
+          "UPDATE packages SET name=?,category=?,price=?,old_price=?,tag=?,image=?,description=?,price_label=? WHERE id=?"
+        )
         .bind(
           name,
           category,
@@ -668,15 +920,21 @@ async function handleApi(request, env) {
         )
         .run();
 
+
       if (!result.meta.changes) {
+
         return json({
-          error: "Package not found."
+          error:
+            "Package not found."
         }, 404);
+
       }
+
 
       return json({
         ok: true
       });
+
     }
 
 
@@ -685,34 +943,47 @@ async function handleApi(request, env) {
     // =================================================
 
     if (
-      packageMatch &&
+      path.startsWith(
+        "/api/admin/packages/"
+      ) &&
       method === "DELETE"
     ) {
 
-      const id = decodeURIComponent(
-        packageMatch[1]
-      );
+      const id =
+        decodeURIComponent(
+          path.slice(
+            "/api/admin/packages/".length
+          )
+        );
 
-      const result = await env.DB.prepare(
-        "DELETE FROM packages WHERE id=?"
-      )
+
+      const result =
+        await env.DB.prepare(
+          "DELETE FROM packages WHERE id=?"
+        )
         .bind(id)
         .run();
 
+
       if (!result.meta.changes) {
+
         return json({
-          error: "Package not found."
+          error:
+            "Package not found."
         }, 404);
+
       }
+
 
       return json({
         ok: true
       });
+
     }
 
 
     // =================================================
-    // ADD GALLERY PHOTO
+    // ADD GALLERY
     // =================================================
 
     if (
@@ -720,28 +991,31 @@ async function handleApi(request, env) {
       method === "POST"
     ) {
 
-      const b = await body(request);
+      const data =
+        await body(request);
 
-      const image = clean(
-        b?.image,
-        1000
-      );
 
-      const caption = clean(
-        b?.caption,
-        200
-      );
+      const image =
+        clean(data?.image, 1000);
+
+      const caption =
+        clean(data?.caption, 200);
+
 
       if (!image || !caption) {
+
         return json({
           error:
             "Image URL and caption are required."
         }, 400);
+
       }
 
-      const result = await env.DB.prepare(
-        "INSERT INTO gallery (image,caption,created_at) VALUES (?,?,?)"
-      )
+
+      const result =
+        await env.DB.prepare(
+          "INSERT INTO gallery (image,caption,created_at) VALUES (?,?,?)"
+        )
         .bind(
           image,
           caption,
@@ -749,16 +1023,227 @@ async function handleApi(request, env) {
         )
         .run();
 
+
       return json({
         ok: true,
-        id: result.meta.last_row_id
+        id:
+          result.meta.last_row_id
       }, 201);
+
     }
 
 
     // =================================================
-    // EDIT GALLERY PHOTO
+    // EDIT GALLERY
     // =================================================
 
-    const galleryMatch = path.match(
-      /^\/api\/admin\/
+    if (
+      path.startsWith(
+        "/api/admin/gallery/"
+      ) &&
+      method === "PATCH"
+    ) {
+
+      const id =
+        Number(
+          path.slice(
+            "/api/admin/gallery/".length
+          )
+        );
+
+
+      const data =
+        await body(request);
+
+
+      const image =
+        clean(data?.image, 1000);
+
+      const caption =
+        clean(data?.caption, 200);
+
+
+      if (
+        !Number.isInteger(id) ||
+        id < 1 ||
+        !image ||
+        !caption
+      ) {
+
+        return json({
+          error:
+            "Please check the gallery details."
+        }, 400);
+
+      }
+
+
+      const result =
+        await env.DB.prepare(
+          "UPDATE gallery SET image=?,caption=? WHERE id=?"
+        )
+        .bind(
+          image,
+          caption,
+          id
+        )
+        .run();
+
+
+      if (!result.meta.changes) {
+
+        return json({
+          error:
+            "Photo not found."
+        }, 404);
+
+      }
+
+
+      return json({
+        ok: true
+      });
+
+    }
+
+
+    // =================================================
+    // DELETE GALLERY
+    // =================================================
+
+    if (
+      path.startsWith(
+        "/api/admin/gallery/"
+      ) &&
+      method === "DELETE"
+    ) {
+
+      const id =
+        Number(
+          path.slice(
+            "/api/admin/gallery/".length
+          )
+        );
+
+
+      if (
+        !Number.isInteger(id) ||
+        id < 1
+      ) {
+
+        return json({
+          error:
+            "Invalid photo ID."
+        }, 400);
+
+      }
+
+
+      const result =
+        await env.DB.prepare(
+          "DELETE FROM gallery WHERE id=?"
+        )
+        .bind(id)
+        .run();
+
+
+      if (!result.meta.changes) {
+
+        return json({
+          error:
+            "Photo not found."
+        }, 404);
+
+      }
+
+
+      return json({
+        ok: true
+      });
+
+    }
+
+
+    // =================================================
+    // ADMIN ROUTE NOT FOUND
+    // =================================================
+
+    return json({
+      error:
+        "Not found."
+    }, 404);
+
+  }
+
+
+  // ===================================================
+  // API NOT FOUND
+  // ===================================================
+
+  return null;
+}
+
+
+// =====================================================
+// CLOUDFLARE WORKER
+// =====================================================
+
+export default {
+
+  async fetch(request, env) {
+
+    const url =
+      new URL(request.url);
+
+
+    if (
+      url.pathname.startsWith(
+        "/api/"
+      )
+    ) {
+
+      try {
+
+        const response =
+          await handleApi(
+            request,
+            env
+          );
+
+
+        if (response) {
+          return response;
+        }
+
+
+        return json({
+          error:
+            "Not found."
+        }, 404);
+
+
+      } catch (error) {
+
+        console.error(
+          "API ERROR:",
+          error
+        );
+
+
+        return json({
+          error:
+            "Server error. Please try again."
+        }, 500);
+
+      }
+
+    }
+
+
+    return env.ASSETS.fetch(
+      request
+    );
+
+  }
+
+};
