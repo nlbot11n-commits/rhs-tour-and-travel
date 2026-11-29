@@ -6,12 +6,23 @@
 
   <title>Payment — RHS TOUR AND TRAVELS</title>
 
-  <meta name="theme-color" content="#0b3b35">
-  <meta name="description" content="Secure payment for RHS TOUR AND TRAVELS booking">
+  <meta
+    name="theme-color"
+    content="#0b3b35"
+  >
 
-  <link rel="stylesheet" href="styles.css">
+  <meta
+    name="description"
+    content="Secure payment for RHS TOUR AND TRAVELS booking"
+  >
+
+  <link
+    rel="stylesheet"
+    href="styles.css"
+  >
 
   <style>
+
     body {
       background: #f5f7f6;
     }
@@ -67,6 +78,7 @@
     .summary-value {
       font-weight: 700;
       text-align: right;
+      word-break: break-word;
     }
 
     .amount-box {
@@ -171,6 +183,10 @@
       color: white;
     }
 
+    .copy-box button:hover {
+      opacity: .9;
+    }
+
     .qr-box {
       text-align: center;
       margin-top: 15px;
@@ -194,6 +210,7 @@
       margin-top: 15px;
       color: #725500;
       font-size: 14px;
+      line-height: 1.6;
     }
 
     .success-note {
@@ -203,9 +220,8 @@
       margin-top: 15px;
       color: #0b3b35;
       font-size: 14px;
+      line-height: 1.6;
     }
-
-    /* TRANSACTION FORM */
 
     .transaction-section {
       margin-top: 20px;
@@ -242,6 +258,7 @@
       border-radius: 10px;
       font-size: 16px;
       outline: none;
+      background: #fff;
     }
 
     .transaction-form input:focus {
@@ -334,57 +351,126 @@
       .amount {
         font-size: 28px;
       }
+
     }
+
   </style>
+
 </head>
 
 <body>
 
 <main class="payment-page">
 
-  <a href="/" class="back-link">← Back to website</a>
+  <a
+    href="/"
+    class="back-link"
+  >
+    ← Back to website
+  </a>
+
 
   <div class="payment-header">
-    <h1>Complete Your Payment</h1>
-    <p>RHS TOUR AND TRAVELS</p>
+
+    <h1>
+      Complete Your Payment
+    </h1>
+
+    <p>
+      RHS TOUR AND TRAVELS
+    </p>
+
   </div>
 
 
-  <!-- BOOKING SUMMARY -->
+  <!-- =====================================================
+       BOOKING SUMMARY
+  ====================================================== -->
 
   <section class="payment-card">
 
-    <h2>Booking Summary</h2>
+    <h2>
+      Booking Summary
+    </h2>
 
     <div class="booking-summary">
 
       <div class="summary-row">
-        <span class="summary-label">Booking ID</span>
-        <span class="summary-value" id="bookingId">—</span>
+
+        <span class="summary-label">
+          Booking ID
+        </span>
+
+        <span
+          class="summary-value"
+          id="bookingId"
+        >
+          —
+        </span>
+
       </div>
 
-      <div class="summary-row">
-        <span class="summary-label">Package</span>
-        <span class="summary-value" id="packageName">—</span>
-      </div>
 
       <div class="summary-row">
-        <span class="summary-label">Name</span>
-        <span class="summary-value" id="customerName">—</span>
+
+        <span class="summary-label">
+          Package
+        </span>
+
+        <span
+          class="summary-value"
+          id="packageName"
+        >
+          —
+        </span>
+
       </div>
 
+
       <div class="summary-row">
-        <span class="summary-label">Phone</span>
-        <span class="summary-value" id="customerPhone">—</span>
+
+        <span class="summary-label">
+          Name
+        </span>
+
+        <span
+          class="summary-value"
+          id="customerName"
+        >
+          —
+        </span>
+
+      </div>
+
+
+      <div class="summary-row">
+
+        <span class="summary-label">
+          Phone
+        </span>
+
+        <span
+          class="summary-value"
+          id="customerPhone"
+        >
+          —
+        </span>
+
       </div>
 
     </div>
 
+
     <div class="amount-box">
 
-      <small>Advance Payment</small>
+      <small>
+        Advance Payment
+      </small>
 
-      <div class="amount" id="paymentAmount">
+      <div
+        class="amount"
+        id="paymentAmount"
+      >
         Amount to be confirmed
       </div>
 
@@ -393,13 +479,19 @@
   </section>
 
 
-  <!-- PAYMENT METHODS -->
+  <!-- =====================================================
+       PAYMENT METHODS
+  ====================================================== -->
 
   <section class="payment-card">
 
-    <h2>Choose Payment Method</h2>
+    <h2>
+      Choose Payment Method
+    </h2>
+
 
     <div class="payment-methods">
+
 
       <!-- BKASH -->
 
@@ -408,8 +500,15 @@
         class="payment-method"
         data-method="bkash"
       >
-        <strong>🟣 bKash</strong>
-        <span>Pay using your bKash Personal account</span>
+
+        <strong>
+          🟣 bKash
+        </strong>
+
+        <span>
+          Pay using your bKash Personal account
+        </span>
+
       </button>
 
 
@@ -420,8 +519,15 @@
         class="payment-method"
         data-method="nagad"
       >
-        <strong>🟠 Nagad</strong>
-        <span>Pay using your Nagad Personal account</span>
+
+        <strong>
+          🟠 Nagad
+        </strong>
+
+        <span>
+          Pay using your Nagad Personal account
+        </span>
+
       </button>
 
 
@@ -432,8 +538,15 @@
         class="payment-method disabled-method"
         disabled
       >
-        <strong>🏦 Bank Payment</strong>
-        <span>Bank payment will be available soon</span>
+
+        <strong>
+          🏦 Bank Payment
+        </strong>
+
+        <span>
+          Bank payment will be available soon
+        </span>
+
       </button>
 
 
@@ -444,21 +557,33 @@
         class="payment-method"
         data-method="qr"
       >
-        <strong>🇧🇩 Bangla QR</strong>
-        <span>Scan the QR code using a supported banking/payment app</span>
+
+        <strong>
+          🇧🇩 Bangla QR
+        </strong>
+
+        <span>
+          Scan the QR code using a supported banking/payment app
+        </span>
+
       </button>
 
     </div>
 
 
-    <!-- BKASH DETAILS -->
+    <!-- =====================================================
+         BKASH DETAILS
+    ====================================================== -->
 
     <div
       class="payment-details"
       id="bkashDetails"
     >
 
-      <h3>🟣 bKash Payment</h3>
+      <h3>
+        🟣 bKash Payment
+      </h3>
+
 
       <div class="payment-info">
 
@@ -466,9 +591,13 @@
           Send the required advance amount to our bKash Personal number.
         </p>
 
+
         <p>
-          <strong>bKash Personal Number</strong>
+          <strong>
+            bKash Personal Number
+          </strong>
         </p>
+
 
         <div class="copy-box">
 
@@ -477,6 +606,7 @@
             value="01826593290"
             readonly
           >
+
 
           <button
             type="button"
@@ -487,9 +617,14 @@
 
         </div>
 
+
         <div class="notice">
 
-          <strong>Important:</strong><br>
+          <strong>
+            Important:
+          </strong>
+
+          <br>
 
           Please make the payment using the exact advance amount shown above.
 
@@ -502,14 +637,19 @@
     </div>
 
 
-    <!-- NAGAD DETAILS -->
+    <!-- =====================================================
+         NAGAD DETAILS
+    ====================================================== -->
 
     <div
       class="payment-details"
       id="nagadDetails"
     >
 
-      <h3>🟠 Nagad Payment</h3>
+      <h3>
+        🟠 Nagad Payment
+      </h3>
+
 
       <div class="payment-info">
 
@@ -517,9 +657,13 @@
           Send the required advance amount to our Nagad Personal number.
         </p>
 
+
         <p>
-          <strong>Nagad Personal Number</strong>
+          <strong>
+            Nagad Personal Number
+          </strong>
         </p>
+
 
         <div class="copy-box">
 
@@ -528,6 +672,7 @@
             value="01826593290"
             readonly
           >
+
 
           <button
             type="button"
@@ -538,9 +683,14 @@
 
         </div>
 
+
         <div class="notice">
 
-          <strong>Important:</strong><br>
+          <strong>
+            Important:
+          </strong>
+
+          <br>
 
           Please make the payment using the exact advance amount shown above.
 
@@ -553,18 +703,24 @@
     </div>
 
 
-    <!-- BANGLA QR DETAILS -->
+    <!-- =====================================================
+         BANGLA QR DETAILS
+    ====================================================== -->
 
     <div
       class="payment-details"
       id="qrDetails"
     >
 
-      <h3>🇧🇩 Bangla QR</h3>
+      <h3>
+        🇧🇩 Bangla QR
+      </h3>
+
 
       <p>
         Scan the QR code using a supported banking or payment app.
       </p>
+
 
       <div class="qr-box">
 
@@ -575,9 +731,14 @@
 
       </div>
 
+
       <div class="notice">
 
-        <strong>Important:</strong><br>
+        <strong>
+          Important:
+        </strong>
+
+        <br>
 
         Please pay the exact advance amount shown above.
 
@@ -588,22 +749,32 @@
     </div>
 
 
-    <!-- TRANSACTION ID SUBMISSION -->
+    <!-- =====================================================
+         TRANSACTION ID SUBMISSION
+    ====================================================== -->
 
     <div class="transaction-section">
 
-      <h3>Submit Payment Confirmation</h3>
+      <h3>
+        Submit Payment Confirmation
+      </h3>
+
 
       <p>
         After completing your payment, enter the Transaction ID below.
         Our team will manually verify your payment.
       </p>
 
-      <form id="transactionForm" class="transaction-form">
+
+      <form
+        id="transactionForm"
+        class="transaction-form"
+      >
 
         <label for="transactionId">
           Transaction ID
         </label>
+
 
         <input
           type="text"
@@ -615,6 +786,7 @@
           required
         >
 
+
         <button
           type="submit"
           class="submit-payment-btn"
@@ -622,6 +794,7 @@
         >
           Submit Payment Confirmation
         </button>
+
 
         <div
           id="transactionMessage"
@@ -638,7 +811,9 @@
     <div class="success-note">
 
       Your booking has already been saved.
+
       After making the payment, enter your Transaction ID above.
+
       Our team will verify your payment and confirm your booking.
 
     </div>
@@ -650,66 +825,90 @@
 
 <script>
 
-  /* ================================
-     GET BOOKING INFORMATION
-  ================================= */
+  // =====================================================
+  // GET BOOKING INFORMATION
+  // =====================================================
 
   const params =
-    new URLSearchParams(window.location.search);
+    new URLSearchParams(
+      window.location.search
+    );
+
 
   const bookingId =
     params.get("booking") || "";
 
+
   const packageName =
     params.get("package") || "";
 
+
   const amount =
-    Number(params.get("amount") || 0);
+    Number(
+      params.get("amount") || 0
+    );
+
 
   const name =
     params.get("name") || "";
+
 
   const phone =
     params.get("phone") || "";
 
 
-  /* ================================
-     SHOW BOOKING INFORMATION
-  ================================= */
+  // =====================================================
+  // SHOW BOOKING INFORMATION
+  // =====================================================
 
-  document.getElementById("bookingId").textContent =
+  document.getElementById(
+    "bookingId"
+  ).textContent =
     bookingId || "—";
 
-  document.getElementById("packageName").textContent =
+
+  document.getElementById(
+    "packageName"
+  ).textContent =
     packageName || "—";
 
-  document.getElementById("customerName").textContent =
+
+  document.getElementById(
+    "customerName"
+  ).textContent =
     name || "—";
 
-  document.getElementById("customerPhone").textContent =
+
+  document.getElementById(
+    "customerPhone"
+  ).textContent =
     phone || "—";
 
 
-  /* ================================
-     SHOW PAYMENT AMOUNT
-  ================================= */
+  // =====================================================
+  // SHOW PAYMENT AMOUNT
+  // =====================================================
 
   if (amount > 0) {
 
-    document.getElementById("paymentAmount").textContent =
-      "৳" + amount.toLocaleString("en-BD");
+    document.getElementById(
+      "paymentAmount"
+    ).textContent =
+      "৳" +
+      amount.toLocaleString("en-BD");
 
   }
 
 
-  /* ================================
-     PAYMENT METHOD BUTTONS
-  ================================= */
+  // =====================================================
+  // PAYMENT METHOD BUTTONS
+  // =====================================================
 
   const methods =
     document.querySelectorAll(
       ".payment-method[data-method]"
     );
+
 
   const details =
     document.querySelectorAll(
@@ -720,52 +919,81 @@
   let selectedPaymentMethod = "";
 
 
-  methods.forEach(button => {
+  methods.forEach(
+    button => {
 
-    button.addEventListener("click", () => {
+      button.addEventListener(
+        "click",
+        () => {
 
-      const method =
-        button.dataset.method;
-
-      selectedPaymentMethod = method;
-
-
-      methods.forEach(item => {
-        item.classList.remove("selected");
-      });
+          const method =
+            button.dataset.method;
 
 
-      details.forEach(item => {
-        item.classList.remove("active");
-      });
+          selectedPaymentMethod =
+            method;
 
 
-      button.classList.add("selected");
+          methods.forEach(
+            item => {
+
+              item.classList.remove(
+                "selected"
+              );
+
+            }
+          );
 
 
-      const target =
-        document.getElementById(
-          method + "Details"
-        );
+          details.forEach(
+            item => {
+
+              item.classList.remove(
+                "active"
+              );
+
+            }
+          );
 
 
-      if (target) {
-        target.classList.add("active");
-      }
-
-    });
-
-  });
+          button.classList.add(
+            "selected"
+          );
 
 
-  /* ================================
-     COPY PAYMENT NUMBER
-  ================================= */
+          const target =
+            document.getElementById(
+              method + "Details"
+            );
 
-  async function copyNumber(id, button) {
+
+          if (target) {
+
+            target.classList.add(
+              "active"
+            );
+
+          }
+
+        }
+      );
+
+    }
+  );
+
+
+  // =====================================================
+  // COPY PAYMENT NUMBER
+  // =====================================================
+
+  async function copyNumber(
+    id,
+    button
+  ) {
 
     const input =
       document.getElementById(id);
+
 
     try {
 
@@ -773,58 +1001,75 @@
         input.value
       );
 
+
       const oldText =
         button.textContent;
+
 
       button.textContent =
         "Copied!";
 
-      setTimeout(() => {
 
-        button.textContent =
-          oldText;
+      setTimeout(
+        () => {
 
-      }, 1500);
+          button.textContent =
+            oldText;
+
+        },
+        1500
+      );
+
 
     } catch (error) {
 
       input.select();
 
-      document.execCommand("copy");
+      document.execCommand(
+        "copy"
+      );
+
 
       button.textContent =
         "Copied!";
 
-      setTimeout(() => {
 
-        button.textContent =
-          "Copy";
+      setTimeout(
+        () => {
 
-      }, 1500);
+          button.textContent =
+            "Copy";
+
+        },
+        1500
+      );
 
     }
 
   }
 
 
-  /* ================================
-     TRANSACTION ID SUBMISSION
-  ================================= */
+  // =====================================================
+  // TRANSACTION FORM ELEMENTS
+  // =====================================================
 
   const transactionForm =
     document.getElementById(
       "transactionForm"
     );
 
+
   const transactionInput =
     document.getElementById(
       "transactionId"
     );
 
+
   const submitPaymentBtn =
     document.getElementById(
       "submitPaymentBtn"
     );
+
 
   const transactionMessage =
     document.getElementById(
@@ -832,44 +1077,58 @@
     );
 
 
+  // =====================================================
+  // PAYMENT SUBMISSION
+  // =====================================================
+
   transactionForm.addEventListener(
     "submit",
-    async (event) => {
+    async event => {
 
       event.preventDefault();
 
 
-      /* Check booking ID */
+      // -------------------------------------------------
+      // CHECK BOOKING ID
+      // -------------------------------------------------
 
       if (!bookingId) {
 
         transactionMessage.className =
           "form-message error";
 
+
         transactionMessage.textContent =
           "Booking ID is missing. Please return to the booking page and try again.";
+
 
         return;
 
       }
 
 
-      /* Check payment method */
+      // -------------------------------------------------
+      // CHECK PAYMENT METHOD
+      // -------------------------------------------------
 
       if (!selectedPaymentMethod) {
 
         transactionMessage.className =
           "form-message error";
 
+
         transactionMessage.textContent =
           "Please select the payment method you used.";
+
 
         return;
 
       }
 
 
-      /* Get transaction ID */
+      // -------------------------------------------------
+      // GET TRANSACTION ID
+      // -------------------------------------------------
 
       const transactionId =
         transactionInput.value.trim();
@@ -883,17 +1142,23 @@
         transactionMessage.className =
           "form-message error";
 
+
         transactionMessage.textContent =
           "Please enter a valid Transaction ID.";
+
 
         return;
 
       }
 
 
-      /* Disable button */
+      // -------------------------------------------------
+      // DISABLE BUTTON
+      // -------------------------------------------------
 
-      submitPaymentBtn.disabled = true;
+      submitPaymentBtn.disabled =
+        true;
+
 
       submitPaymentBtn.textContent =
         "Submitting...";
@@ -902,11 +1167,23 @@
       transactionMessage.className =
         "form-message";
 
+
       transactionMessage.textContent =
         "";
 
 
       try {
+
+        // =================================================
+        // SEND PAYMENT TO WORKER
+        //
+        // IMPORTANT:
+        // index.js expects:
+        //
+        // booking_id
+        // payment_method
+        // transaction_id
+        // =================================================
 
         const response =
           await fetch(
@@ -919,22 +1196,37 @@
                   "application/json"
               },
 
-              body: JSON.stringify({
-                bookingId: bookingId,
-                paymentMethod:
-                  selectedPaymentMethod,
-                transactionId:
-                  transactionId
-              })
+              body:
+                JSON.stringify({
+
+                  booking_id:
+                    bookingId,
+
+                  payment_method:
+                    selectedPaymentMethod,
+
+                  transaction_id:
+                    transactionId
+
+                })
+
             }
           );
 
+
+        // =================================================
+        // READ RESPONSE
+        // =================================================
 
         const data =
           await response.json().catch(
             () => ({})
           );
 
+
+        // =================================================
+        // HANDLE ERROR
+        // =================================================
 
         if (!response.ok) {
 
@@ -946,28 +1238,52 @@
         }
 
 
+        // =================================================
+        // SUCCESS
+        // =================================================
+
         transactionMessage.className =
           "form-message success";
+
 
         transactionMessage.textContent =
           "Payment confirmation submitted successfully. Our team will verify your payment and confirm your booking.";
 
-        transactionInput.value = "";
+
+        transactionInput.value =
+          "";
+
 
         submitPaymentBtn.textContent =
           "Submitted ✓";
 
 
+        // Keep disabled after successful submission
+
+        submitPaymentBtn.disabled =
+          true;
+
+
       } catch (error) {
+
+        console.error(
+          "PAYMENT SUBMISSION ERROR:",
+          error
+        );
+
 
         transactionMessage.className =
           "form-message error";
+
 
         transactionMessage.textContent =
           error.message ||
           "Something went wrong. Please try again.";
 
-        submitPaymentBtn.disabled = false;
+
+        submitPaymentBtn.disabled =
+          false;
+
 
         submitPaymentBtn.textContent =
           "Submit Payment Confirmation";
