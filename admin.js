@@ -1,111 +1,266 @@
 const $ = id => document.getElementById(id);
 
+
+// =====================================================
+// API HELPER
+// =====================================================
+
 async function api(path, options = {}) {
+
+  const token =
+    localStorage.getItem("rhs_admin_token") || "";
+
+  const headers = {
+    "content-type": "application/json",
+    ...(options.headers || {})
+  };
+
+  // Add admin authorization token
+  if (token) {
+    headers["Authorization"] =
+      `Bearer ${token}`;
+  }
+
   const response = await fetch(`/api${path}`, {
     ...options,
-    headers: {
-      "content-type": "application/json",
-      ...(options.headers || {})
-    }
+    headers
   });
 
-  const data = await response.json().catch(() => ({
-    error: "Unexpected server response"
-  }));
+  const data =
+    await response.json().catch(() => ({
+      error: "Unexpected server response"
+    }));
+
+
+  // Unauthorized
+  if (response.status === 401) {
+
+    localStorage.removeItem(
+      "rhs_admin_token"
+    );
+
+    // Don't redirect while checking login
+    if (
+      path !== "/admin/login" &&
+      path !== "/admin/me"
+    ) {
+
+      const dashboard =
+        $("dashboard");
+
+      const loginPanel =
+        $("loginPanel");
+
+      if (dashboard) {
+        dashboard.hidden = true;
+      }
+
+      if (loginPanel) {
+        loginPanel.hidden = false;
+      }
+    }
+
+    throw new Error(
+      data.error || "Unauthorized"
+    );
+  }
+
 
   if (!response.ok) {
-    throw new Error(data.error || "Request failed");
+
+    throw new Error(
+      data.error || "Request failed"
+    );
   }
+
 
   return data;
 }
 
 
-// =========================
+// =====================================================
 // DASHBOARD
-// =========================
+// =====================================================
 
 function showDashboard() {
-  $("loginPanel").hidden = true;
-  $("dashboard").hidden = false;
+
+  $("loginPanel").hidden =
+    true;
+
+  $("dashboard").hidden =
+    false;
+
 
   loadBookings();
   loadPackages();
   loadGallery();
 }
 
+
+// =====================================================
+// CHECK SESSION
+// =====================================================
 
 async function checkSession() {
+
   try {
+
     await api("/admin/me");
+
     showDashboard();
+
   } catch {
-    $("loginPanel").hidden = false;
-    $("dashboard").hidden = true;
+
+    localStorage.removeItem(
+      "rhs_admin_token"
+    );
+
+    $("loginPanel").hidden =
+      false;
+
+    $("dashboard").hidden =
+      true;
   }
 }
 
 
-// =========================
+// =====================================================
 // LOGIN
-// =========================
+// =====================================================
 
-$("loginForm").addEventListener("submit", async function(e) {
-  e.preventDefault();
+$("loginForm").addEventListener(
+  "submit",
+  async function(e) {
 
-  const form = e.currentTarget;
-  const message = $("loginMessage");
+    e.preventDefault();
 
-  message.textContent = "Signing in…";
 
-  const f = new FormData(form);
+    const form =
+      e.currentTarget;
 
-  try {
-    await api("/admin/login", {
-      method: "POST",
-      body: JSON.stringify({
-        email: f.get("email"),
-        password: f.get("password")
-      })
-    });
+    const message =
+      $("loginMessage");
 
-    form.reset();
 
-    showDashboard();
+    message.textContent =
+      "Signing in…";
 
-  } catch (err) {
-    message.textContent = err.message;
+
+    const f =
+      new FormData(form);
+
+
+    try {
+
+      const data =
+        await api("/admin/login", {
+          method: "POST",
+
+          body:
+            JSON.stringify({
+              email:
+                f.get("email"),
+
+              password:
+                f.get("password")
+            })
+        });
+
+
+      // =================================================
+      // SAVE SESSION TOKEN
+      // =================================================
+
+      const token =
+        data.token ||
+        data.sessionToken ||
+        data.session_token ||
+        data.accessToken ||
+        data.access_token ||
+        "";
+
+
+      if (token) {
+
+        localStorage.setItem(
+          "rhs_admin_token",
+          token
+        );
+
+      }
+
+
+      form.reset();
+
+
+      message.textContent =
+        "";
+
+
+      showDashboard();
+
+    } catch (err) {
+
+      message.textContent =
+        err.message;
+    }
+
   }
-});
+);
 
 
-// =========================
+// =====================================================
 // LOGOUT
-// =========================
+// =====================================================
 
-$("logout").addEventListener("click", async () => {
-  try {
-    await api("/admin/logout", {
-      method: "POST",
-      body: "{}"
-    });
-  } finally {
-    $("dashboard").hidden = true;
-    $("loginPanel").hidden = false;
+$("logout").addEventListener(
+  "click",
+  async () => {
+
+    try {
+
+      await api("/admin/logout", {
+        method: "POST",
+        body: "{}"
+      });
+
+    } finally {
+
+      localStorage.removeItem(
+        "rhs_admin_token"
+      );
+
+
+      $("dashboard").hidden =
+        true;
+
+      $("loginPanel").hidden =
+        false;
+    }
+
   }
-});
+);
 
 
-$("refresh").addEventListener("click", () => {
-  loadBookings();
-  loadPackages();
-  loadGallery();
-});
+// =====================================================
+// REFRESH
+// =====================================================
+
+$("refresh").addEventListener(
+  "click",
+  () => {
+
+    loadBookings();
+    loadPackages();
+    loadGallery();
+
+  }
+);
 
 
-// =========================
+// =====================================================
 // PAYMENT STATUS LABEL
-// =========================
+// =====================================================
 
 function paymentStatusLabel(status) {
 
@@ -126,9 +281,9 @@ function paymentStatusLabel(status) {
 }
 
 
-// =========================
+// =====================================================
 // PAYMENT METHOD LABEL
-// =========================
+// =====================================================
 
 function paymentMethodLabel(method) {
 
@@ -149,9 +304,9 @@ function paymentMethodLabel(method) {
 }
 
 
-// =========================
+// =====================================================
 // CUSTOMER WHATSAPP NUMBER
-// =========================
+// =====================================================
 
 function whatsappNumber(phone) {
 
@@ -159,33 +314,41 @@ function whatsappNumber(phone) {
     String(phone || "")
       .replace(/\D/g, "");
 
+
   if (!value) {
     return "";
   }
 
+
   // Bangladesh local number
   // 018XXXXXXXX -> 88018XXXXXXXX
+
   if (
     value.startsWith("01") &&
     value.length === 11
   ) {
+
     return "88" + value;
   }
 
+
   // Already international
+
   if (
     value.startsWith("880")
   ) {
+
     return value;
   }
+
 
   return value;
 }
 
 
-// =========================
+// =====================================================
 // GET RECEIPT LINK
-// =========================
+// =====================================================
 
 async function getReceiptUrl(bookingId) {
 
@@ -196,13 +359,14 @@ async function getReceiptUrl(bookingId) {
       )}/receipt`
     );
 
+
   return data.receiptUrl;
 }
 
 
-// =========================
+// =====================================================
 // OPEN RECEIPT
-// =========================
+// =====================================================
 
 async function openReceipt(booking) {
 
@@ -212,6 +376,7 @@ async function openReceipt(booking) {
       await getReceiptUrl(
         booking.booking_id
       );
+
 
     window.open(
       receiptUrl,
@@ -226,9 +391,9 @@ async function openReceipt(booking) {
 }
 
 
-// =========================
+// =====================================================
 // SEND RECEIPT — WHATSAPP
-// =========================
+// =====================================================
 
 async function sendReceipt(booking) {
 
@@ -263,7 +428,8 @@ Explore • Travel • Discover`;
       );
 
 
-    // Try customer WhatsApp directly
+    // Customer WhatsApp
+
     if (phone) {
 
       const whatsappUrl =
@@ -274,21 +440,25 @@ Explore • Travel • Discover`;
           message
         );
 
+
       window.open(
         whatsappUrl,
         "_blank"
       );
 
+
       return;
     }
 
 
-    // Fallback if phone is missing
+    // Fallback
+
     const genericUrl =
       "https://wa.me/?text=" +
       encodeURIComponent(
         message
       );
+
 
     window.open(
       genericUrl,
@@ -303,11 +473,14 @@ Explore • Travel • Discover`;
 }
 
 
-// =========================
+// =====================================================
 // SEND RECEIPT — EMAIL
-// =========================
+// =====================================================
 
-async function sendReceiptEmail(booking, button) {
+async function sendReceiptEmail(
+  booking,
+  button
+) {
 
   if (!booking.email) {
 
@@ -367,7 +540,6 @@ async function sendReceiptEmail(booking, button) {
       "✅ Email Sent";
 
 
-    // Return to normal button after a short time
     setTimeout(() => {
 
       button.textContent =
@@ -382,7 +554,8 @@ async function sendReceiptEmail(booking, button) {
   } catch (err) {
 
     $("loadMessage").textContent =
-      "Email failed: " + err.message;
+      "Email failed: " +
+      err.message;
 
 
     button.textContent =
@@ -394,20 +567,27 @@ async function sendReceiptEmail(booking, button) {
 }
 
 
-// =========================
+// =====================================================
 // BOOKINGS
-// =========================
+// =====================================================
 
 async function loadBookings() {
 
   $("loadMessage").textContent =
     "Loading bookings…";
 
+
   try {
 
     const { bookings } =
-      await api("/admin/bookings");
+      await api(
+        "/admin/bookings"
+      );
 
+
+    // =================================================
+    // DASHBOARD COUNTS
+    // =================================================
 
     $("total").textContent =
       bookings.length;
@@ -415,19 +595,22 @@ async function loadBookings() {
 
     $("pending").textContent =
       bookings.filter(
-        x => x.status === "pending"
+        x =>
+          x.status === "pending"
       ).length;
 
 
     $("confirmed").textContent =
       bookings.filter(
-        x => x.status === "confirmed"
+        x =>
+          x.status === "confirmed"
       ).length;
 
 
     $("cancelled").textContent =
       bookings.filter(
-        x => x.status === "cancelled"
+        x =>
+          x.status === "cancelled"
       ).length;
 
 
@@ -443,11 +626,16 @@ async function loadBookings() {
       body.innerHTML =
         '<tr><td colspan="10">No enquiries received yet.</td></tr>';
 
-      $("loadMessage").textContent = "";
+      $("loadMessage").textContent =
+        "";
 
       return;
     }
 
+
+    // =================================================
+    // EACH BOOKING
+    // =================================================
 
     for (const b of bookings) {
 
@@ -455,9 +643,9 @@ async function loadBookings() {
         document.createElement("tr");
 
 
-      // =========================
+      // =================================================
       // REFERENCE
-      // =========================
+      // =================================================
 
       const referenceTd =
         document.createElement("td");
@@ -470,9 +658,9 @@ async function loadBookings() {
       );
 
 
-      // =========================
+      // =================================================
       // CUSTOMER
-      // =========================
+      // =================================================
 
       const customerTd =
         document.createElement("td");
@@ -488,9 +676,9 @@ async function loadBookings() {
       );
 
 
-      // =========================
+      // =================================================
       // PACKAGE
-      // =========================
+      // =================================================
 
       const packageTd =
         document.createElement("td");
@@ -503,9 +691,9 @@ async function loadBookings() {
       );
 
 
-      // =========================
+      // =================================================
       // TRAVEL DATE
-      // =========================
+      // =================================================
 
       const dateTd =
         document.createElement("td");
@@ -518,9 +706,9 @@ async function loadBookings() {
       );
 
 
-      // =========================
+      // =================================================
       // PEOPLE
-      // =========================
+      // =================================================
 
       const peopleTd =
         document.createElement("td");
@@ -533,9 +721,9 @@ async function loadBookings() {
       );
 
 
-      // =========================
+      // =================================================
       // PAYMENT METHOD
-      // =========================
+      // =================================================
 
       const paymentMethodTd =
         document.createElement("td");
@@ -550,9 +738,9 @@ async function loadBookings() {
       );
 
 
-      // =========================
+      // =================================================
       // TRANSACTION ID
-      // =========================
+      // =================================================
 
       const transactionTd =
         document.createElement("td");
@@ -560,19 +748,21 @@ async function loadBookings() {
       transactionTd.textContent =
         b.transaction_id || "—";
 
+
       transactionTd.style.fontWeight =
         b.transaction_id
           ? "700"
           : "400";
+
 
       tr.appendChild(
         transactionTd
       );
 
 
-      // =========================
+      // =================================================
       // PAYMENT STATUS
-      // =========================
+      // =================================================
 
       const paymentStatusTd =
         document.createElement("td");
@@ -581,19 +771,21 @@ async function loadBookings() {
       const paymentStatusText =
         document.createElement("div");
 
+
       paymentStatusText.textContent =
         paymentStatusLabel(
           b.payment_status
         );
+
 
       paymentStatusTd.appendChild(
         paymentStatusText
       );
 
 
-      // =========================
+      // =================================================
       // PAYMENT ACTIONS
-      // =========================
+      // =================================================
 
       if (
         b.payment_status === "submitted" ||
@@ -604,22 +796,26 @@ async function loadBookings() {
         const paymentActions =
           document.createElement("div");
 
+
         paymentActions.style.marginTop =
           "8px";
 
 
-        // =========================
+        // =================================================
         // MARK PAID
-        // =========================
+        // =================================================
 
         const paidButton =
           document.createElement("button");
 
+
         paidButton.type =
           "button";
 
+
         paidButton.textContent =
           "Mark Paid";
+
 
         paidButton.className =
           "secondary";
@@ -634,11 +830,15 @@ async function loadBookings() {
                 `Mark payment for ${b.booking_id} as PAID?`
               );
 
-            if (!yes) return;
+
+            if (!yes) {
+              return;
+            }
 
 
             paidButton.disabled =
               true;
+
 
             try {
 
@@ -665,6 +865,7 @@ async function loadBookings() {
               $("loadMessage").textContent =
                 err.message;
 
+
               paidButton.disabled =
                 false;
             }
@@ -673,18 +874,21 @@ async function loadBookings() {
         );
 
 
-        // =========================
-        // REJECT
-        // =========================
+        // =================================================
+        // REJECT PAYMENT
+        // =================================================
 
         const rejectButton =
           document.createElement("button");
 
+
         rejectButton.type =
           "button";
 
+
         rejectButton.textContent =
           "Reject";
+
 
         rejectButton.className =
           "secondary";
@@ -699,11 +903,15 @@ async function loadBookings() {
                 `Reject payment for ${b.booking_id}?`
               );
 
-            if (!yes) return;
+
+            if (!yes) {
+              return;
+            }
 
 
             rejectButton.disabled =
               true;
+
 
             try {
 
@@ -730,6 +938,7 @@ async function loadBookings() {
               $("loadMessage").textContent =
                 err.message;
 
+
               rejectButton.disabled =
                 false;
             }
@@ -742,35 +951,40 @@ async function loadBookings() {
           paidButton
         );
 
+
         paymentActions.appendChild(
           rejectButton
         );
 
 
-        // =========================
+        // =================================================
         // RECEIPT BUTTONS
-        // =========================
+        // =================================================
 
         if (
           b.payment_status === "paid" &&
           b.status === "confirmed"
         ) {
 
-          // =========================
+          // ===============================================
           // VIEW RECEIPT
-          // =========================
+          // ===============================================
 
           const receiptButton =
             document.createElement("button");
 
+
           receiptButton.type =
             "button";
+
 
           receiptButton.textContent =
             "🧾 View Receipt";
 
+
           receiptButton.className =
             "secondary";
+
 
           receiptButton.style.marginTop =
             "6px";
@@ -779,26 +993,32 @@ async function loadBookings() {
           receiptButton.addEventListener(
             "click",
             () => {
+
               openReceipt(b);
+
             }
           );
 
 
-          // =========================
-          // SEND WHATSAPP RECEIPT
-          // =========================
+          // ===============================================
+          // WHATSAPP RECEIPT
+          // ===============================================
 
           const sendButton =
             document.createElement("button");
 
+
           sendButton.type =
             "button";
+
 
           sendButton.textContent =
             "📱 Send Receipt";
 
+
           sendButton.className =
             "secondary";
+
 
           sendButton.style.marginTop =
             "6px";
@@ -807,50 +1027,59 @@ async function loadBookings() {
           sendButton.addEventListener(
             "click",
             () => {
+
               sendReceipt(b);
+
             }
           );
 
 
-          // =========================
-          // SEND EMAIL RECEIPT
-          // =========================
+          // ===============================================
+          // EMAIL RECEIPT
+          // ===============================================
 
           const emailButton =
             document.createElement("button");
 
+
           emailButton.type =
             "button";
+
 
           emailButton.textContent =
             "📧 Send Email";
 
+
           emailButton.className =
             "secondary";
+
 
           emailButton.style.marginTop =
             "6px";
 
 
-          // Disable if customer has no email
+          // No email available
+
           if (!b.email) {
 
             emailButton.disabled =
               true;
 
+
             emailButton.title =
               "Customer email address is not available";
-
           }
 
 
           emailButton.addEventListener(
             "click",
             () => {
+
               sendReceiptEmail(
                 b,
                 emailButton
               );
+
             }
           );
 
@@ -859,14 +1088,15 @@ async function loadBookings() {
             receiptButton
           );
 
+
           paymentActions.appendChild(
             sendButton
           );
 
+
           paymentActions.appendChild(
             emailButton
           );
-
         }
 
 
@@ -881,9 +1111,9 @@ async function loadBookings() {
       );
 
 
-      // =========================
+      // =================================================
       // BOOKING STATUS
-      // =========================
+      // =================================================
 
       const bookingStatusTd =
         document.createElement("td");
@@ -902,14 +1132,19 @@ async function loadBookings() {
       ) {
 
         const o =
-          document.createElement("option");
+          document.createElement(
+            "option"
+          );
+
 
         o.value =
           s;
 
+
         o.textContent =
           s[0].toUpperCase() +
           s.slice(1);
+
 
         sel.appendChild(o);
       }
@@ -925,6 +1160,7 @@ async function loadBookings() {
 
           sel.disabled =
             true;
+
 
           try {
 
@@ -951,8 +1187,10 @@ async function loadBookings() {
             $("loadMessage").textContent =
               err.message;
 
+
             sel.value =
               b.status;
+
 
             sel.disabled =
               false;
@@ -966,22 +1204,25 @@ async function loadBookings() {
         sel
       );
 
+
       tr.appendChild(
         bookingStatusTd
       );
 
 
-      // =========================
+      // =================================================
       // RECEIVED
-      // =========================
+      // =================================================
 
       const receivedTd =
         document.createElement("td");
+
 
       receivedTd.textContent =
         new Date(
           b.created_at
         ).toLocaleString();
+
 
       tr.appendChild(
         receivedTd
@@ -1005,24 +1246,28 @@ async function loadBookings() {
 }
 
 
-// =========================
+// =====================================================
 // PACKAGES
-// =========================
+// =====================================================
 
 async function loadPackages() {
 
   const body =
     $("packageRows");
 
+
   body.innerHTML =
     '<tr><td colspan="4">Loading packages…</td></tr>';
+
 
   try {
 
     const { packages } =
       await api("/packages");
 
+
     body.replaceChildren();
+
 
     if (!packages.length) {
 
@@ -1032,56 +1277,75 @@ async function loadPackages() {
       return;
     }
 
+
     for (const p of packages) {
 
       const tr =
         document.createElement("tr");
 
 
+      // Package
+
       const packageTd =
         document.createElement("td");
 
+
       packageTd.textContent =
         `${p.name} (${p.id})`;
+
 
       tr.appendChild(
         packageTd
       );
 
 
+      // Price
+
       const priceTd =
         document.createElement("td");
+
 
       priceTd.textContent =
         p.price == null
           ? "Ask for price"
           : `${p.price} BDT`;
 
+
       tr.appendChild(
         priceTd
       );
 
 
+      // Category
+
       const categoryTd =
         document.createElement("td");
 
+
       categoryTd.textContent =
         p.category;
+
 
       tr.appendChild(
         categoryTd
       );
 
 
+      // Actions
+
       const actionTd =
         document.createElement("td");
 
 
+      // Edit
+
       const editButton =
         document.createElement("button");
 
+
       editButton.textContent =
         "Edit";
+
 
       editButton.className =
         "secondary";
@@ -1094,46 +1358,59 @@ async function loadPackages() {
           $("packageEditId").value =
             p.id;
 
+
           $("packageId").value =
             p.id;
+
 
           $("packageId").disabled =
             true;
 
+
           $("packageName").value =
             p.name || "";
 
+
           $("packageCategory").value =
             p.category || "hill";
+
 
           $("packagePrice").value =
             p.price == null
               ? ""
               : p.price;
 
+
           $("packageOldPrice").value =
             p.old_price == null
               ? ""
               : p.old_price;
 
+
           $("packageTag").value =
             p.tag || "";
+
 
           $("packagePriceLabel").value =
             p.price_label || "From";
 
+
           $("packageImage").value =
             p.image || "";
+
 
           $("packageDescription").value =
             p.description || "";
 
+
           $("packageSave").textContent =
             "Update Package";
+
 
           window.scrollTo({
             top:
               $("packageForm").offsetTop,
+
             behavior:
               "smooth"
           });
@@ -1142,11 +1419,15 @@ async function loadPackages() {
       );
 
 
+      // Delete
+
       const deleteButton =
         document.createElement("button");
 
+
       deleteButton.textContent =
         "Delete";
+
 
       deleteButton.className =
         "secondary";
@@ -1161,7 +1442,10 @@ async function loadPackages() {
               `Delete "${p.name}"?`
             );
 
-          if (!yes) return;
+
+          if (!yes) {
+            return;
+          }
 
 
           try {
@@ -1192,13 +1476,16 @@ async function loadPackages() {
         editButton
       );
 
+
       actionTd.appendChild(
         deleteButton
       );
 
+
       tr.appendChild(
         actionTd
       );
+
 
       body.appendChild(
         tr
@@ -1213,9 +1500,9 @@ async function loadPackages() {
 }
 
 
-// =========================
+// =====================================================
 // PACKAGE FORM
-// =========================
+// =====================================================
 
 $("packageForm").addEventListener(
   "submit",
@@ -1331,22 +1618,26 @@ $("packageForm").addEventListener(
 );
 
 
-// =========================
+// =====================================================
 // CLEAR PACKAGE FORM
-// =========================
+// =====================================================
 
 function clearPackageForm() {
 
   $("packageForm").reset();
 
+
   $("packageEditId").value =
     "";
+
 
   $("packageId").disabled =
     false;
 
+
   $("packagePriceLabel").value =
     "From";
+
 
   $("packageSave").textContent =
     "Add Package";
@@ -1359,20 +1650,22 @@ $("packageCancel").addEventListener(
 
     clearPackageForm();
 
+
     $("packageMessage").textContent =
       "";
   }
 );
 
 
-// =========================
+// =====================================================
 // GALLERY
-// =========================
+// =====================================================
 
 async function loadGallery() {
 
   const box =
     $("galleryRows");
+
 
   box.innerHTML =
     "Loading gallery…";
@@ -1401,6 +1694,7 @@ async function loadGallery() {
       const card =
         document.createElement("div");
 
+
       card.className =
         "gallery-admin-item";
 
@@ -1408,11 +1702,14 @@ async function loadGallery() {
       const img =
         document.createElement("img");
 
+
       img.src =
         item.image;
 
+
       img.alt =
         item.caption;
+
 
       img.loading =
         "lazy";
@@ -1421,15 +1718,20 @@ async function loadGallery() {
       const caption =
         document.createElement("p");
 
+
       caption.textContent =
         item.caption;
 
 
+      // Edit
+
       const edit =
         document.createElement("button");
 
+
       edit.textContent =
         "Edit";
+
 
       edit.className =
         "secondary";
@@ -1442,11 +1744,14 @@ async function loadGallery() {
           $("galleryEditId").value =
             item.id;
 
+
           $("galleryImage").value =
             item.image;
 
+
           $("galleryCaption").value =
             item.caption;
+
 
           $("gallerySave").textContent =
             "Update Photo";
@@ -1455,6 +1760,7 @@ async function loadGallery() {
           window.scrollTo({
             top:
               $("galleryForm").offsetTop,
+
             behavior:
               "smooth"
           });
@@ -1463,11 +1769,15 @@ async function loadGallery() {
       );
 
 
+      // Delete
+
       const del =
         document.createElement("button");
 
+
       del.textContent =
         "Delete";
+
 
       del.className =
         "secondary";
@@ -1482,7 +1792,10 @@ async function loadGallery() {
               "Delete this photo?"
             );
 
-          if (!yes) return;
+
+          if (!yes) {
+            return;
+          }
 
 
           try {
@@ -1512,6 +1825,7 @@ async function loadGallery() {
       card.appendChild(edit);
       card.appendChild(del);
 
+
       box.appendChild(card);
     }
 
@@ -1523,9 +1837,9 @@ async function loadGallery() {
 }
 
 
-// =========================
+// =====================================================
 // GALLERY FORM
-// =========================
+// =====================================================
 
 $("galleryForm").addEventListener(
   "submit",
@@ -1607,16 +1921,18 @@ $("galleryForm").addEventListener(
 );
 
 
-// =========================
+// =====================================================
 // CLEAR GALLERY FORM
-// =========================
+// =====================================================
 
 function clearGalleryForm() {
 
   $("galleryForm").reset();
 
+
   $("galleryEditId").value =
     "";
+
 
   $("gallerySave").textContent =
     "Add Photo";
@@ -1629,14 +1945,15 @@ $("galleryCancel").addEventListener(
 
     clearGalleryForm();
 
+
     $("galleryMessage").textContent =
       "";
   }
 );
 
 
-// =========================
+// =====================================================
 // START
-// =========================
+// =====================================================
 
 checkSession();
