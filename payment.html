@@ -205,6 +205,92 @@
       font-size: 14px;
     }
 
+    /* TRANSACTION FORM */
+
+    .transaction-section {
+      margin-top: 20px;
+      padding-top: 22px;
+      border-top: 1px solid #eee;
+    }
+
+    .transaction-section h3 {
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    .transaction-section p {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .transaction-form {
+      margin-top: 16px;
+    }
+
+    .transaction-form label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .transaction-form input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .transaction-form input:focus {
+      border-color: #0b3b35;
+    }
+
+    .submit-payment-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 15px;
+      border: 0;
+      border-radius: 10px;
+      background: #0b3b35;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .submit-payment-btn:hover {
+      opacity: .92;
+    }
+
+    .submit-payment-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .form-message {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      display: none;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .form-message.success {
+      display: block;
+      background: #eef8f5;
+      color: #0b3b35;
+    }
+
+    .form-message.error {
+      display: block;
+      background: #fff0f0;
+      color: #a00000;
+    }
+
     .back-link {
       display: inline-block;
       margin-bottom: 20px;
@@ -315,7 +401,6 @@
 
     <div class="payment-methods">
 
-
       <!-- BKASH -->
 
       <button
@@ -323,13 +408,8 @@
         class="payment-method"
         data-method="bkash"
       >
-
         <strong>🟣 bKash</strong>
-
-        <span>
-          Pay using your bKash Personal account
-        </span>
-
+        <span>Pay using your bKash Personal account</span>
       </button>
 
 
@@ -340,13 +420,8 @@
         class="payment-method"
         data-method="nagad"
       >
-
         <strong>🟠 Nagad</strong>
-
-        <span>
-          Pay using your Nagad Personal account
-        </span>
-
+        <span>Pay using your Nagad Personal account</span>
       </button>
 
 
@@ -357,13 +432,8 @@
         class="payment-method disabled-method"
         disabled
       >
-
         <strong>🏦 Bank Payment</strong>
-
-        <span>
-          Bank payment will be available soon
-        </span>
-
+        <span>Bank payment will be available soon</span>
       </button>
 
 
@@ -374,13 +444,8 @@
         class="payment-method"
         data-method="qr"
       >
-
         <strong>🇧🇩 Bangla QR</strong>
-
-        <span>
-          Scan the QR code using a supported banking/payment app
-        </span>
-
+        <span>Scan the QR code using a supported banking/payment app</span>
       </button>
 
     </div>
@@ -523,10 +588,57 @@
     </div>
 
 
+    <!-- TRANSACTION ID SUBMISSION -->
+
+    <div class="transaction-section">
+
+      <h3>Submit Payment Confirmation</h3>
+
+      <p>
+        After completing your payment, enter the Transaction ID below.
+        Our team will manually verify your payment.
+      </p>
+
+      <form id="transactionForm" class="transaction-form">
+
+        <label for="transactionId">
+          Transaction ID
+        </label>
+
+        <input
+          type="text"
+          id="transactionId"
+          name="transactionId"
+          placeholder="Enter your Transaction ID"
+          maxlength="100"
+          autocomplete="off"
+          required
+        >
+
+        <button
+          type="submit"
+          class="submit-payment-btn"
+          id="submitPaymentBtn"
+        >
+          Submit Payment Confirmation
+        </button>
+
+        <div
+          id="transactionMessage"
+          class="form-message"
+          role="status"
+          aria-live="polite"
+        ></div>
+
+      </form>
+
+    </div>
+
+
     <div class="success-note">
 
       Your booking has already been saved.
-      After making the payment, keep your Transaction ID.
+      After making the payment, enter your Transaction ID above.
       Our team will verify your payment and confirm your booking.
 
     </div>
@@ -538,58 +650,49 @@
 
 <script>
 
-  /*
-    GET BOOKING INFORMATION
-    FROM PAYMENT URL
-  */
+  /* ================================
+     GET BOOKING INFORMATION
+  ================================= */
 
   const params =
     new URLSearchParams(window.location.search);
 
-
   const bookingId =
     params.get("booking") || "";
-
 
   const packageName =
     params.get("package") || "";
 
-
   const amount =
     Number(params.get("amount") || 0);
 
-
   const name =
     params.get("name") || "";
-
 
   const phone =
     params.get("phone") || "";
 
 
-  /*
-    SHOW BOOKING INFORMATION
-  */
+  /* ================================
+     SHOW BOOKING INFORMATION
+  ================================= */
 
   document.getElementById("bookingId").textContent =
     bookingId || "—";
 
-
   document.getElementById("packageName").textContent =
     packageName || "—";
 
-
   document.getElementById("customerName").textContent =
     name || "—";
-
 
   document.getElementById("customerPhone").textContent =
     phone || "—";
 
 
-  /*
-    SHOW PAYMENT AMOUNT
-  */
+  /* ================================
+     SHOW PAYMENT AMOUNT
+  ================================= */
 
   if (amount > 0) {
 
@@ -599,16 +702,22 @@
   }
 
 
-  /*
-    PAYMENT METHOD BUTTONS
-  */
+  /* ================================
+     PAYMENT METHOD BUTTONS
+  ================================= */
 
   const methods =
-    document.querySelectorAll(".payment-method[data-method]");
-
+    document.querySelectorAll(
+      ".payment-method[data-method]"
+    );
 
   const details =
-    document.querySelectorAll(".payment-details");
+    document.querySelectorAll(
+      ".payment-details"
+    );
+
+
+  let selectedPaymentMethod = "";
 
 
   methods.forEach(button => {
@@ -618,39 +727,21 @@
       const method =
         button.dataset.method;
 
+      selectedPaymentMethod = method;
 
-      /*
-        REMOVE PREVIOUS SELECTION
-      */
 
       methods.forEach(item => {
-
         item.classList.remove("selected");
-
       });
 
-
-      /*
-        HIDE ALL PAYMENT DETAILS
-      */
 
       details.forEach(item => {
-
         item.classList.remove("active");
-
       });
 
-
-      /*
-        SELECT CURRENT METHOD
-      */
 
       button.classList.add("selected");
 
-
-      /*
-        SHOW CURRENT PAYMENT DETAILS
-      */
 
       const target =
         document.getElementById(
@@ -659,9 +750,7 @@
 
 
       if (target) {
-
         target.classList.add("active");
-
       }
 
     });
@@ -669,15 +758,14 @@
   });
 
 
-  /*
-    COPY PAYMENT NUMBER
-  */
+  /* ================================
+     COPY PAYMENT NUMBER
+  ================================= */
 
   async function copyNumber(id, button) {
 
     const input =
       document.getElementById(id);
-
 
     try {
 
@@ -688,10 +776,8 @@
       const oldText =
         button.textContent;
 
-
       button.textContent =
         "Copied!";
-
 
       setTimeout(() => {
 
@@ -719,6 +805,177 @@
     }
 
   }
+
+
+  /* ================================
+     TRANSACTION ID SUBMISSION
+  ================================= */
+
+  const transactionForm =
+    document.getElementById(
+      "transactionForm"
+    );
+
+  const transactionInput =
+    document.getElementById(
+      "transactionId"
+    );
+
+  const submitPaymentBtn =
+    document.getElementById(
+      "submitPaymentBtn"
+    );
+
+  const transactionMessage =
+    document.getElementById(
+      "transactionMessage"
+    );
+
+
+  transactionForm.addEventListener(
+    "submit",
+    async (event) => {
+
+      event.preventDefault();
+
+
+      /* Check booking ID */
+
+      if (!bookingId) {
+
+        transactionMessage.className =
+          "form-message error";
+
+        transactionMessage.textContent =
+          "Booking ID is missing. Please return to the booking page and try again.";
+
+        return;
+
+      }
+
+
+      /* Check payment method */
+
+      if (!selectedPaymentMethod) {
+
+        transactionMessage.className =
+          "form-message error";
+
+        transactionMessage.textContent =
+          "Please select the payment method you used.";
+
+        return;
+
+      }
+
+
+      /* Get transaction ID */
+
+      const transactionId =
+        transactionInput.value.trim();
+
+
+      if (
+        transactionId.length < 4 ||
+        transactionId.length > 100
+      ) {
+
+        transactionMessage.className =
+          "form-message error";
+
+        transactionMessage.textContent =
+          "Please enter a valid Transaction ID.";
+
+        return;
+
+      }
+
+
+      /* Disable button */
+
+      submitPaymentBtn.disabled = true;
+
+      submitPaymentBtn.textContent =
+        "Submitting...";
+
+
+      transactionMessage.className =
+        "form-message";
+
+      transactionMessage.textContent =
+        "";
+
+
+      try {
+
+        const response =
+          await fetch(
+            "/api/payment/submit",
+            {
+              method: "POST",
+
+              headers: {
+                "content-type":
+                  "application/json"
+              },
+
+              body: JSON.stringify({
+                bookingId: bookingId,
+                paymentMethod:
+                  selectedPaymentMethod,
+                transactionId:
+                  transactionId
+              })
+            }
+          );
+
+
+        const data =
+          await response.json().catch(
+            () => ({})
+          );
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            data.error ||
+            "Unable to submit payment confirmation."
+          );
+
+        }
+
+
+        transactionMessage.className =
+          "form-message success";
+
+        transactionMessage.textContent =
+          "Payment confirmation submitted successfully. Our team will verify your payment and confirm your booking.";
+
+        transactionInput.value = "";
+
+        submitPaymentBtn.textContent =
+          "Submitted ✓";
+
+
+      } catch (error) {
+
+        transactionMessage.className =
+          "form-message error";
+
+        transactionMessage.textContent =
+          error.message ||
+          "Something went wrong. Please try again.";
+
+        submitPaymentBtn.disabled = false;
+
+        submitPaymentBtn.textContent =
+          "Submit Payment Confirmation";
+
+      }
+
+    }
+  );
 
 </script>
 
