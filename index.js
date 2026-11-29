@@ -2,23 +2,37 @@ const encoder = new TextEncoder();
 
 const SESSION_SECONDS = 8 * 60 * 60;
 
-// Receipt links remain valid for 1 year
-const RECEIPT_SECONDS = 365 * 24 * 60 * 60;
+const RECEIPT_SECONDS =
+  365 * 24 * 60 * 60;
 
 
 // =====================================================
 // JSON RESPONSE
 // =====================================================
 
-function json(data, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-      ...headers
+function json(
+  data,
+  status = 200,
+  headers = {}
+) {
+
+  return new Response(
+    JSON.stringify(data),
+    {
+      status,
+
+      headers: {
+        "content-type":
+          "application/json; charset=utf-8",
+
+        "cache-control":
+          "no-store",
+
+        ...headers
+      }
     }
-  });
+  );
+
 }
 
 
@@ -26,29 +40,51 @@ function json(data, status = 200, headers = {}) {
 // HTML RESPONSE
 // =====================================================
 
-function html(body, status = 200, headers = {}) {
-  return new Response(body, {
-    status,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      ...headers
+function html(
+  body,
+  status = 200,
+  headers = {}
+) {
+
+  return new Response(
+    body,
+    {
+      status,
+
+      headers: {
+        "content-type":
+          "text/html; charset=utf-8",
+
+        ...headers
+      }
     }
-  });
+  );
+
 }
 
 
 // =====================================================
-// CLEAN INPUT
+// CLEAN
 // =====================================================
 
-function clean(value, max = 500) {
-  if (value === null || value === undefined) {
+function clean(
+  value,
+  max = 500
+) {
+
+  if (
+    value === null ||
+    value === undefined
+  ) {
+
     return "";
+
   }
 
   return String(value)
     .trim()
     .slice(0, max);
+
 }
 
 
@@ -56,10 +92,15 @@ function clean(value, max = 500) {
 // RANDOM ID
 // =====================================================
 
-function randomId(length = 8) {
-  const bytes = crypto.getRandomValues(
-    new Uint8Array(length)
-  );
+function randomId(
+  length = 8
+) {
+
+  const bytes =
+    crypto.getRandomValues(
+      new Uint8Array(length)
+    );
+
 
   return Array.from(bytes)
     .map(
@@ -70,29 +111,7 @@ function randomId(length = 8) {
     )
     .join("")
     .slice(0, length);
-}
 
-
-// =====================================================
-// SHA256
-// =====================================================
-
-async function sha256(value) {
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    encoder.encode(value)
-  );
-
-  return Array.from(
-    new Uint8Array(hash)
-  )
-    .map(
-      byte =>
-        byte
-          .toString(16)
-          .padStart(2, "0")
-    )
-    .join("");
 }
 
 
@@ -100,27 +119,49 @@ async function sha256(value) {
 // SAFE EQUAL
 // =====================================================
 
-function safeEqual(a, b) {
+function safeEqual(
+  a,
+  b
+) {
+
   if (
     typeof a !== "string" ||
     typeof b !== "string"
   ) {
+
     return false;
+
   }
 
-  if (a.length !== b.length) {
+
+  if (
+    a.length !==
+    b.length
+  ) {
+
     return false;
+
   }
+
 
   let result = 0;
 
-  for (let i = 0; i < a.length; i++) {
+
+  for (
+    let i = 0;
+    i < a.length;
+    i++
+  ) {
+
     result |=
       a.charCodeAt(i) ^
       b.charCodeAt(i);
+
   }
 
+
   return result === 0;
+
 }
 
 
@@ -128,7 +169,11 @@ function safeEqual(a, b) {
 // HMAC
 // =====================================================
 
-async function hmac(secret, value) {
+async function hmac(
+  secret,
+  value
+) {
+
   const key =
     await crypto.subtle.importKey(
       "raw",
@@ -141,12 +186,14 @@ async function hmac(secret, value) {
       ["sign"]
     );
 
+
   const signature =
     await crypto.subtle.sign(
       "HMAC",
       key,
       encoder.encode(value)
     );
+
 
   return Array.from(
     new Uint8Array(signature)
@@ -158,19 +205,28 @@ async function hmac(secret, value) {
           .padStart(2, "0")
     )
     .join("");
+
 }
 
 
 // =====================================================
-// SESSION TOKEN
+// SESSION
 // =====================================================
 
-async function createSession(env, email) {
+async function createSession(
+  env,
+  email
+) {
+
   const timestamp =
-    Math.floor(Date.now() / 1000);
+    Math.floor(
+      Date.now() / 1000
+    );
+
 
   const payload =
     `${email}.${timestamp}`;
+
 
   const signature =
     await hmac(
@@ -178,9 +234,11 @@ async function createSession(env, email) {
       payload
     );
 
+
   return btoa(
     `${payload}.${signature}`
   );
+
 }
 
 
@@ -192,33 +250,53 @@ async function verifySession(
   request,
   env
 ) {
+
   try {
+
     const auth =
-      request.headers.get("authorization");
+      request.headers.get(
+        "authorization"
+      );
+
 
     if (!auth) {
       return false;
     }
 
+
     if (
-      !auth.toLowerCase()
+      !auth
+        .toLowerCase()
         .startsWith("bearer ")
     ) {
+
       return false;
+
     }
 
+
     const token =
-      auth.slice(7).trim();
+      auth
+        .slice(7)
+        .trim();
+
 
     const decoded =
       atob(token);
 
+
     const parts =
       decoded.split(".");
 
-    if (parts.length !== 3) {
+
+    if (
+      parts.length !== 3
+    ) {
+
       return false;
+
     }
+
 
     const email =
       parts[0];
@@ -229,26 +307,37 @@ async function verifySession(
     const signature =
       parts[2];
 
+
     if (
       !email ||
       !timestamp ||
       !signature
     ) {
+
       return false;
+
     }
 
+
     const now =
-      Math.floor(Date.now() / 1000);
+      Math.floor(
+        Date.now() / 1000
+      );
+
 
     if (
       now - timestamp >
       SESSION_SECONDS
     ) {
+
       return false;
+
     }
+
 
     const payload =
       `${email}.${timestamp}`;
+
 
     const expected =
       await hmac(
@@ -256,14 +345,19 @@ async function verifySession(
         payload
       );
 
+
     return safeEqual(
       signature,
       expected
     );
 
+
   } catch {
+
     return false;
+
   }
+
 }
 
 
@@ -275,12 +369,17 @@ async function createReceiptToken(
   env,
   bookingId
 ) {
+
   const expires =
-    Math.floor(Date.now() / 1000) +
+    Math.floor(
+      Date.now() / 1000
+    ) +
     RECEIPT_SECONDS;
+
 
   const payload =
     `receipt.${bookingId}.${expires}`;
+
 
   const signature =
     await hmac(
@@ -288,9 +387,11 @@ async function createReceiptToken(
       payload
     );
 
+
   return btoa(
     `${payload}.${signature}`
   );
+
 }
 
 
@@ -302,16 +403,25 @@ async function verifyReceiptToken(
   env,
   token
 ) {
+
   try {
+
     const decoded =
       atob(token);
+
 
     const parts =
       decoded.split(".");
 
-    if (parts.length !== 4) {
+
+    if (
+      parts.length !== 4
+    ) {
+
       return null;
+
     }
+
 
     const prefix =
       parts[0];
@@ -325,24 +435,37 @@ async function verifyReceiptToken(
     const signature =
       parts[3];
 
+
     if (
       prefix !== "receipt" ||
       !bookingId ||
       !expires ||
       !signature
     ) {
+
       return null;
+
     }
+
 
     const now =
-      Math.floor(Date.now() / 1000);
+      Math.floor(
+        Date.now() / 1000
+      );
 
-    if (now > expires) {
+
+    if (
+      now > expires
+    ) {
+
       return null;
+
     }
+
 
     const payload =
       `receipt.${bookingId}.${expires}`;
+
 
     const expected =
       await hmac(
@@ -350,25 +473,33 @@ async function verifyReceiptToken(
         payload
       );
 
+
     if (
       !safeEqual(
         signature,
         expected
       )
     ) {
+
       return null;
+
     }
+
 
     return bookingId;
 
+
   } catch {
+
     return null;
+
   }
+
 }
 
 
 // =====================================================
-// BREVO EMAIL
+// BREVO RECEIPT EMAIL
 // =====================================================
 
 async function sendReceiptEmail(
@@ -376,33 +507,49 @@ async function sendReceiptEmail(
   booking,
   receiptUrl
 ) {
+
   const brevoApiKey =
     String(
       env.BREVO_API_KEY || ""
     ).trim();
 
+
   if (!brevoApiKey) {
+
     throw new Error(
       "BREVO_API_KEY is not configured."
     );
+
   }
 
-  if (/[\r\n]/.test(brevoApiKey)) {
+
+  if (
+    /[\r\n]/.test(
+      brevoApiKey
+    )
+  ) {
+
     throw new Error(
       "BREVO_API_KEY contains an invalid line break. Please recreate the Brevo API key."
     );
+
   }
+
 
   const customerEmail =
     String(
       booking.email || ""
     ).trim();
 
+
   if (!customerEmail) {
+
     throw new Error(
       "Customer email address is missing."
     );
+
   }
+
 
   const customerName =
     clean(
@@ -410,11 +557,13 @@ async function sendReceiptEmail(
       120
     );
 
+
   const bookingId =
     clean(
       booking.booking_id,
       100
     );
+
 
   const packageName =
     clean(
@@ -422,16 +571,22 @@ async function sendReceiptEmail(
       160
     );
 
+
   const travelDate =
     clean(
       booking.travel_date,
       50
     );
 
-  const people =
-    Number(booking.people) || 1;
 
-  const htmlBody = `
+  const people =
+    Number(
+      booking.people
+    ) || 1;
+
+
+  const emailHtml = `
+
 <!doctype html>
 
 <html>
@@ -440,12 +595,17 @@ async function sendReceiptEmail(
 
 <meta charset="utf-8">
 
-<meta name="viewport"
-content="width=device-width,initial-scale=1">
+<meta
+name="viewport"
+content="width=device-width,initial-scale=1"
+>
 
-<title>RHS TOUR & TRAVELS Receipt</title>
+<title>
+RHS TOUR & TRAVELS Receipt
+</title>
 
 </head>
+
 
 <body
 style="
@@ -454,7 +614,9 @@ padding:0;
 background:#f4f7f5;
 font-family:Arial,Helvetica,sans-serif;
 color:#172b28;
-">
+"
+>
+
 
 <div
 style="
@@ -464,33 +626,38 @@ background:#ffffff;
 border-radius:18px;
 overflow:hidden;
 box-shadow:0 10px 35px rgba(0,0,0,.08);
-">
+"
+>
+
 
 <div
 style="
 background:#0b3b35;
 padding:30px 25px;
 text-align:center;
-color:white;
-">
+color:#ffffff;
+"
+>
 
 <div
 style="
 font-size:26px;
 font-weight:800;
-letter-spacing:.5px;
-">
+"
+>
 
 RHS TOUR & TRAVELS
 
 </div>
+
 
 <div
 style="
 margin-top:8px;
 font-size:13px;
 opacity:.85;
-">
+"
+>
 
 Bangladesh Travel & Tours
 
@@ -499,13 +666,18 @@ Bangladesh Travel & Tours
 </div>
 
 
-<div style="padding:30px 25px;">
+<div
+style="
+padding:30px 25px;
+"
+>
 
 <h2
 style="
 margin:0 0 20px;
 color:#0b3b35;
-">
+"
+>
 
 Booking Receipt
 
@@ -539,7 +711,9 @@ style="
 border-collapse:collapse;
 margin-top:20px;
 font-size:14px;
-">
+"
+>
+
 
 <tr>
 
@@ -547,17 +721,20 @@ font-size:14px;
 style="
 border-bottom:1px solid #eee;
 font-weight:bold;
-">
+"
+>
 
 Booking ID
 
 </td>
 
+
 <td
 style="
 border-bottom:1px solid #eee;
 text-align:right;
-">
+"
+>
 
 ${bookingId}
 
@@ -572,17 +749,20 @@ ${bookingId}
 style="
 border-bottom:1px solid #eee;
 font-weight:bold;
-">
+"
+>
 
 Package
 
 </td>
 
+
 <td
 style="
 border-bottom:1px solid #eee;
 text-align:right;
-">
+"
+>
 
 ${packageName}
 
@@ -597,17 +777,20 @@ ${packageName}
 style="
 border-bottom:1px solid #eee;
 font-weight:bold;
-">
+"
+>
 
 Travel Date
 
 </td>
 
+
 <td
 style="
 border-bottom:1px solid #eee;
 text-align:right;
-">
+"
+>
 
 ${travelDate}
 
@@ -622,17 +805,20 @@ ${travelDate}
 style="
 border-bottom:1px solid #eee;
 font-weight:bold;
-">
+"
+>
 
 Travellers
 
 </td>
 
+
 <td
 style="
 border-bottom:1px solid #eee;
 text-align:right;
-">
+"
+>
 
 ${people}
 
@@ -646,24 +832,28 @@ ${people}
 <td
 style="
 font-weight:bold;
-">
+"
+>
 
 Payment Status
 
 </td>
+
 
 <td
 style="
 text-align:right;
 font-weight:bold;
 color:#087443;
-">
+"
+>
 
 PAID
 
 </td>
 
 </tr>
+
 
 </table>
 
@@ -672,7 +862,8 @@ PAID
 style="
 text-align:center;
 margin:30px 0;
-">
+"
+>
 
 <a
 href="${receiptUrl}"
@@ -684,7 +875,8 @@ text-decoration:none;
 padding:14px 24px;
 border-radius:10px;
 font-weight:bold;
-">
+"
+>
 
 View Full Receipt
 
@@ -698,11 +890,13 @@ style="
 font-size:13px;
 line-height:1.6;
 color:#66736f;
-">
+"
+>
 
 Please keep this receipt for your records.
 
-If you have any questions, contact RHS TOUR & TRAVELS.
+If you have any questions,
+please contact RHS TOUR & TRAVELS.
 
 </p>
 
@@ -716,18 +910,21 @@ padding:20px;
 text-align:center;
 font-size:12px;
 color:#74817d;
-">
+"
+>
 
 © ${new Date().getFullYear()}
 RHS TOUR & TRAVELS
 
 </div>
 
+
 </div>
 
 </body>
 
 </html>
+
 `;
 
 
@@ -735,9 +932,11 @@ RHS TOUR & TRAVELS
     await fetch(
       "https://api.brevo.com/v3/smtp/email",
       {
+
         method: "POST",
 
         headers: {
+
           "accept":
             "application/json",
 
@@ -746,34 +945,47 @@ RHS TOUR & TRAVELS
 
           "content-type":
             "application/json"
+
         },
 
-        body: JSON.stringify({
-          sender: {
-            name:
-              "RHS TOUR & TRAVELS",
+        body:
+          JSON.stringify({
 
-            email:
-              "rhsgaming87@gmail.com"
-          },
-
-          to: [
-            {
-              email:
-                customerEmail,
+            sender: {
 
               name:
-                customerName ||
-                "Customer"
-            }
-          ],
+                "RHS TOUR & TRAVELS",
 
-          subject:
-            `RHS TOUR & TRAVELS - Booking Receipt ${bookingId}`,
+              email:
+                "rhsgaming87@gmail.com"
 
-          htmlContent:
-            htmlBody
-        })
+            },
+
+
+            to: [
+
+              {
+
+                email:
+                  customerEmail,
+
+                name:
+                  customerName ||
+                  "Customer"
+
+              }
+
+            ],
+
+
+            subject:
+              `RHS TOUR & TRAVELS - Booking Receipt ${bookingId}`,
+
+            htmlContent:
+              emailHtml
+
+          })
+
       }
     );
 
@@ -783,12 +995,16 @@ RHS TOUR & TRAVELS
 
 
   if (!response.ok) {
+
     throw new Error(
       `Brevo email failed (${response.status}): ${responseText.slice(0, 500)}`
     );
+
   }
 
+
   return true;
+
 }
 
 
@@ -828,23 +1044,12 @@ export default {
           await request.json();
 
 
-        const customerName =
+        const packageId =
           clean(
-            body.customer_name,
-            120
+            body.package_id,
+            100
           );
 
-        const phone =
-          clean(
-            body.phone,
-            40
-          );
-
-        const email =
-          clean(
-            body.email,
-            160
-          );
 
         const packageName =
           clean(
@@ -852,15 +1057,45 @@ export default {
             160
           );
 
+
+        const customerName =
+          clean(
+            body.customer_name,
+            120
+          );
+
+
+        const phone =
+          clean(
+            body.phone,
+            40
+          );
+
+
+        const email =
+          clean(
+            body.email,
+            160
+          );
+
+
         const travelDate =
           clean(
             body.travel_date,
             30
           );
 
+
         const people =
           Number(
             body.people
+          );
+
+
+        const message =
+          clean(
+            body.message,
+            1000
           );
 
 
@@ -869,11 +1104,14 @@ export default {
         // =============================================
 
         if (
+          !packageId ||
+          !packageName ||
           !customerName ||
           !phone ||
-          !packageName ||
           !travelDate ||
-          !Number.isFinite(people) ||
+          !Number.isFinite(
+            people
+          ) ||
           people < 1
         ) {
 
@@ -906,17 +1144,7 @@ export default {
 
 
         // =============================================
-        // CREATE BOOKING
-        //
-        // Payment columns are intentionally NOT
-        // included here.
-        //
-        // Database defaults will handle:
-        //
-        // payment_method
-        // transaction_id
-        // payment_status
-        // payment_submitted_at
+        // INSERT BOOKING
         // =============================================
 
         await env.DB.prepare(
@@ -924,36 +1152,37 @@ export default {
           INSERT INTO bookings
           (
             booking_id,
+            package_id,
+            package_name,
             customer_name,
             phone,
-            email,
-            package_name,
             travel_date,
             people,
+            email,
+            message,
             status,
             created_at
           )
+
           VALUES
-          (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `
         )
         .bind(
           bookingId,
+          packageId,
+          packageName,
           customerName,
           phone,
-          email || "",
-          packageName,
           travelDate,
           people,
+          email || "",
+          message || "",
           "pending",
           now
         )
         .run();
 
-
-        // =============================================
-        // SUCCESS
-        // =============================================
 
         return json({
           ok: true,
@@ -1019,6 +1248,7 @@ export default {
 
         return json({
           ok: true,
+
           packages:
             result.results || []
         });
@@ -1031,9 +1261,11 @@ export default {
           error
         );
 
+
         return json(
           {
             ok: false,
+
             error:
               "Could not load packages."
           },
@@ -1073,6 +1305,7 @@ export default {
 
         return json({
           ok: true,
+
           gallery:
             result.results || []
         });
@@ -1085,9 +1318,11 @@ export default {
           error
         );
 
+
         return json(
           {
             ok: false,
+
             error:
               "Could not load gallery."
           },
@@ -1119,6 +1354,7 @@ export default {
             body.email,
             160
           );
+
 
         const password =
           String(
@@ -1190,6 +1426,7 @@ export default {
 
         return json({
           ok: true,
+
           token
         });
 
@@ -1200,6 +1437,7 @@ export default {
           "LOGIN ERROR:",
           error
         );
+
 
         return json(
           {
@@ -1217,7 +1455,7 @@ export default {
 
 
     // =================================================
-    // ADMIN AUTH CHECK
+    // ADMIN AUTH
     // =================================================
 
     const isAdminRoute =
@@ -1240,6 +1478,7 @@ export default {
         return json(
           {
             ok: false,
+
             error:
               "Unauthorized."
           },
@@ -1268,12 +1507,14 @@ export default {
             SELECT
               id,
               booking_id,
+              package_id,
               customer_name,
               phone,
               email,
               package_name,
               travel_date,
               people,
+              message,
               status,
               payment_method,
               transaction_id,
@@ -1301,6 +1542,7 @@ export default {
           "ADMIN BOOKINGS ERROR:",
           error
         );
+
 
         return json(
           {
@@ -1356,6 +1598,7 @@ export default {
 
 
         const fields = [];
+
         const values = [];
 
 
@@ -1494,6 +1737,7 @@ export default {
           error
         );
 
+
         return json(
           {
             ok: false,
@@ -1531,11 +1775,13 @@ export default {
             100
           );
 
+
         const paymentMethod =
           clean(
             body.payment_method,
             80
           );
+
 
         const transactionId =
           clean(
@@ -1602,6 +1848,7 @@ export default {
           error
         );
 
+
         return json(
           {
             ok: false,
@@ -1619,7 +1866,7 @@ export default {
 
 
     // =================================================
-    // ADMIN RECEIPT URL
+    // ADMIN RECEIPT
     // =================================================
 
     if (
@@ -1653,7 +1900,7 @@ export default {
         }
 
 
-        const result =
+        const booking =
           await env.DB.prepare(
             `
             SELECT
@@ -1684,7 +1931,7 @@ export default {
           .first();
 
 
-        if (!result) {
+        if (!booking) {
 
           return json(
             {
@@ -1700,9 +1947,9 @@ export default {
 
 
         if (
-          result.payment_status !==
+          booking.payment_status !==
             "paid" ||
-          result.status !==
+          booking.status !==
             "confirmed"
         ) {
 
@@ -1745,6 +1992,7 @@ export default {
           error
         );
 
+
         return json(
           {
             ok: false,
@@ -1762,7 +2010,7 @@ export default {
 
 
     // =================================================
-    // ADMIN SEND RECEIPT EMAIL
+    // SEND RECEIPT EMAIL
     // =================================================
 
     if (
@@ -1911,6 +2159,7 @@ export default {
           "SEND RECEIPT EMAIL ERROR:",
           error
         );
+
 
         return json(
           {
@@ -2062,6 +2311,7 @@ export default {
           error
         );
 
+
         return json(
           {
             ok: false,
@@ -2113,7 +2363,8 @@ export default {
 
         const oldPrice =
           clean(
-            body.old_price,
+            body.old_price ??
+            body.oldPrice,
             80
           );
 
@@ -2131,7 +2382,8 @@ export default {
 
         const description =
           clean(
-            body.description,
+            body.description ??
+            body.desc,
             1000
           );
 
@@ -2164,7 +2416,8 @@ export default {
             description
           )
 
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+          VALUES
+          (?, ?, ?, ?, ?, ?, ?)
           `
         )
         .bind(
@@ -2190,6 +2443,7 @@ export default {
           "CREATE PACKAGE ERROR:",
           error
         );
+
 
         return json(
           {
@@ -2226,7 +2480,9 @@ export default {
           );
 
 
-        if (!Number.isFinite(id)) {
+        if (
+          !Number.isFinite(id)
+        ) {
 
           return json(
             {
@@ -2262,6 +2518,7 @@ export default {
           "DELETE PACKAGE ERROR:",
           error
         );
+
 
         return json(
           {
@@ -2301,6 +2558,7 @@ export default {
             1000
           );
 
+
         const title =
           clean(
             body.title,
@@ -2332,7 +2590,8 @@ export default {
             created_at
           )
 
-          VALUES (?, ?, ?)
+          VALUES
+          (?, ?, ?)
           `
         )
         .bind(
@@ -2355,6 +2614,7 @@ export default {
           "CREATE GALLERY ERROR:",
           error
         );
+
 
         return json(
           {
@@ -2391,7 +2651,9 @@ export default {
           );
 
 
-        if (!Number.isFinite(id)) {
+        if (
+          !Number.isFinite(id)
+        ) {
 
           return json(
             {
@@ -2428,6 +2690,7 @@ export default {
           error
         );
 
+
         return json(
           {
             ok: false,
@@ -2445,12 +2708,10 @@ export default {
 
 
     // =================================================
-    // SERVE STATIC WEBSITE
+    // STATIC WEBSITE
     // =================================================
 
-    if (
-      env.ASSETS
-    ) {
+    if (env.ASSETS) {
 
       return env.ASSETS.fetch(
         request
@@ -2460,7 +2721,7 @@ export default {
 
 
     // =================================================
-    // 404
+    // NOT FOUND
     // =================================================
 
     return new Response(
