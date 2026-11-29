@@ -7,6 +7,7 @@
   <title>Payment — RHS TOUR AND TRAVELS</title>
 
   <meta name="theme-color" content="#0b3b35">
+  <meta name="description" content="Secure payment for RHS TOUR AND TRAVELS booking">
 
   <link rel="stylesheet" href="styles.css">
 
@@ -153,6 +154,7 @@
 
     .copy-box input {
       flex: 1;
+      min-width: 0;
       padding: 12px;
       border: 1px solid #ddd;
       border-radius: 8px;
@@ -175,10 +177,14 @@
     }
 
     .qr-box img {
-      max-width: 240px;
+      display: block;
+      max-width: 320px;
       width: 100%;
+      height: auto;
+      margin: 0 auto;
       border-radius: 12px;
       border: 1px solid #ddd;
+      background: white;
     }
 
     .notice {
@@ -190,6 +196,15 @@
       font-size: 14px;
     }
 
+    .success-note {
+      background: #eef8f5;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 15px;
+      color: #0b3b35;
+      font-size: 14px;
+    }
+
     .back-link {
       display: inline-block;
       margin-bottom: 20px;
@@ -198,18 +213,13 @@
       font-weight: 700;
     }
 
-    #paymentStatus {
-      margin-top: 15px;
-      padding: 12px;
-      border-radius: 10px;
-      display: none;
-    }
-
-    #paymentStatus.show {
-      display: block;
+    .disabled-method {
+      opacity: .55;
+      cursor: not-allowed;
     }
 
     @media (max-width: 600px) {
+
       .payment-page {
         padding-top: 25px;
       }
@@ -226,6 +236,18 @@
       .summary-value {
         text-align: left;
       }
+
+      .copy-box {
+        flex-direction: column;
+      }
+
+      .copy-box button {
+        padding: 12px;
+      }
+
+      .amount {
+        font-size: 28px;
+      }
     }
   </style>
 </head>
@@ -240,6 +262,9 @@
     <h1>Complete Your Payment</h1>
     <p>RHS TOUR AND TRAVELS</p>
   </div>
+
+
+  <!-- BOOKING SUMMARY -->
 
   <section class="payment-card">
 
@@ -270,12 +295,19 @@
     </div>
 
     <div class="amount-box">
+
       <small>Advance Payment</small>
-      <div class="amount" id="paymentAmount">৳0</div>
+
+      <div class="amount" id="paymentAmount">
+        Amount to be confirmed
+      </div>
+
     </div>
 
   </section>
 
+
+  <!-- PAYMENT METHODS -->
 
   <section class="payment-card">
 
@@ -283,109 +315,172 @@
 
     <div class="payment-methods">
 
-      <button class="payment-method" data-method="bkash">
+
+      <!-- BKASH -->
+
+      <button
+        type="button"
+        class="payment-method"
+        data-method="bkash"
+      >
+
         <strong>🟣 bKash</strong>
-        <span>Pay using your bKash account</span>
+
+        <span>
+          Pay using your bKash Personal account
+        </span>
+
       </button>
 
-      <button class="payment-method" data-method="nagad">
+
+      <!-- NAGAD -->
+
+      <button
+        type="button"
+        class="payment-method"
+        data-method="nagad"
+      >
+
         <strong>🟠 Nagad</strong>
-        <span>Pay using your Nagad account</span>
+
+        <span>
+          Pay using your Nagad Personal account
+        </span>
+
       </button>
 
-      <button class="payment-method" data-method="bank">
+
+      <!-- BANK -->
+
+      <button
+        type="button"
+        class="payment-method disabled-method"
+        disabled
+      >
+
         <strong>🏦 Bank Payment</strong>
-        <span>Pay directly to our bank account</span>
+
+        <span>
+          Bank payment will be available soon
+        </span>
+
       </button>
 
-      <button class="payment-method" data-method="qr">
+
+      <!-- BANGLA QR -->
+
+      <button
+        type="button"
+        class="payment-method"
+        data-method="qr"
+      >
+
         <strong>🇧🇩 Bangla QR</strong>
-        <span>Scan the QR code using a supported banking/payment app</span>
+
+        <span>
+          Scan the QR code using a supported banking/payment app
+        </span>
+
       </button>
 
     </div>
 
 
-    <!-- bKash -->
+    <!-- BKASH DETAILS -->
 
-    <div class="payment-details" id="bkashDetails">
+    <div
+      class="payment-details"
+      id="bkashDetails"
+    >
 
       <h3>🟣 bKash Payment</h3>
 
       <div class="payment-info">
 
         <p>
-          Send the required amount to our official bKash number.
+          Send the required advance amount to our bKash Personal number.
+        </p>
+
+        <p>
+          <strong>bKash Personal Number</strong>
         </p>
 
         <div class="copy-box">
+
           <input
             id="bkashNumber"
-            value="YOUR_BKASH_NUMBER"
+            value="01826593290"
             readonly
           >
-          <button onclick="copyNumber('bkashNumber')">
+
+          <button
+            type="button"
+            onclick="copyNumber('bkashNumber', this)"
+          >
             Copy
           </button>
+
         </div>
 
-        <p>
-          After payment, keep your bKash transaction ID.
-        </p>
+        <div class="notice">
+
+          <strong>Important:</strong><br>
+
+          Please make the payment using the exact advance amount shown above.
+
+          After payment, keep your bKash Transaction ID.
+
+        </div>
 
       </div>
 
     </div>
 
 
-    <!-- Nagad -->
+    <!-- NAGAD DETAILS -->
 
-    <div class="payment-details" id="nagadDetails">
+    <div
+      class="payment-details"
+      id="nagadDetails"
+    >
 
       <h3>🟠 Nagad Payment</h3>
 
       <div class="payment-info">
 
         <p>
-          Send the required amount to our official Nagad number.
+          Send the required advance amount to our Nagad Personal number.
+        </p>
+
+        <p>
+          <strong>Nagad Personal Number</strong>
         </p>
 
         <div class="copy-box">
+
           <input
             id="nagadNumber"
-            value="YOUR_NAGAD_NUMBER"
+            value="01826593290"
             readonly
           >
-          <button onclick="copyNumber('nagadNumber')">
+
+          <button
+            type="button"
+            onclick="copyNumber('nagadNumber', this)"
+          >
             Copy
           </button>
+
         </div>
-
-        <p>
-          After payment, keep your Nagad transaction ID.
-        </p>
-
-      </div>
-
-    </div>
-
-
-    <!-- Bank -->
-
-    <div class="payment-details" id="bankDetails">
-
-      <h3>🏦 Bank Payment</h3>
-
-      <div class="payment-info">
-
-        <p><strong>Bank:</strong> YOUR BANK NAME</p>
-        <p><strong>Account Name:</strong> RHS TOUR AND TRAVELS</p>
-        <p><strong>Account Number:</strong> YOUR ACCOUNT NUMBER</p>
-        <p><strong>Branch:</strong> YOUR BRANCH</p>
-        <p><strong>Routing Number:</strong> YOUR ROUTING NUMBER</p>
 
         <div class="notice">
-          Please use your booking ID as the payment reference when making the bank payment.
+
+          <strong>Important:</strong><br>
+
+          Please make the payment using the exact advance amount shown above.
+
+          After payment, keep your Nagad Transaction ID.
+
         </div>
 
       </div>
@@ -393,9 +488,12 @@
     </div>
 
 
-    <!-- Bangla QR -->
+    <!-- BANGLA QR DETAILS -->
 
-    <div class="payment-details" id="qrDetails">
+    <div
+      class="payment-details"
+      id="qrDetails"
+    >
 
       <h3>🇧🇩 Bangla QR</h3>
 
@@ -405,23 +503,33 @@
 
       <div class="qr-box">
 
-        <!-- Replace this with your real Bangla QR image -->
-
         <img
-          src="https://placehold.co/500x500?text=Bangla+QR"
-          alt="Bangla QR"
+          src="https://i.ibb.co.com/yF9sGdGG/IMG-20261119-WA0000.jpg"
+          alt="RHS TOUR AND TRAVELS Bangla QR"
         >
 
       </div>
 
       <div class="notice">
-        After payment, keep your transaction ID for verification.
+
+        <strong>Important:</strong><br>
+
+        Please pay the exact advance amount shown above.
+
+        After payment, keep your Transaction ID.
+
       </div>
 
     </div>
 
 
-    <div id="paymentStatus"></div>
+    <div class="success-note">
+
+      Your booking has already been saved.
+      After making the payment, keep your Transaction ID.
+      Our team will verify your payment and confirm your booking.
+
+    </div>
 
   </section>
 
@@ -430,35 +538,74 @@
 
 <script>
 
-  const params = new URLSearchParams(window.location.search);
+  /*
+    GET BOOKING INFORMATION
+    FROM PAYMENT URL
+  */
 
-  const bookingId = params.get("booking") || "";
-  const packageName = params.get("package") || "";
-  const amount = Number(params.get("amount") || 0);
-  const name = params.get("name") || "";
-  const phone = params.get("phone") || "";
+  const params =
+    new URLSearchParams(window.location.search);
 
+
+  const bookingId =
+    params.get("booking") || "";
+
+
+  const packageName =
+    params.get("package") || "";
+
+
+  const amount =
+    Number(params.get("amount") || 0);
+
+
+  const name =
+    params.get("name") || "";
+
+
+  const phone =
+    params.get("phone") || "";
+
+
+  /*
+    SHOW BOOKING INFORMATION
+  */
 
   document.getElementById("bookingId").textContent =
     bookingId || "—";
 
+
   document.getElementById("packageName").textContent =
     packageName || "—";
+
 
   document.getElementById("customerName").textContent =
     name || "—";
 
+
   document.getElementById("customerPhone").textContent =
     phone || "—";
 
-  document.getElementById("paymentAmount").textContent =
-    amount
-      ? "৳" + amount.toLocaleString("en-BD")
-      : "Amount to be confirmed";
 
+  /*
+    SHOW PAYMENT AMOUNT
+  */
+
+  if (amount > 0) {
+
+    document.getElementById("paymentAmount").textContent =
+      "৳" + amount.toLocaleString("en-BD");
+
+  }
+
+
+  /*
+    PAYMENT METHOD BUTTONS
+  */
 
   const methods =
-    document.querySelectorAll(".payment-method");
+    document.querySelectorAll(".payment-method[data-method]");
+
 
   const details =
     document.querySelectorAll(".payment-details");
@@ -468,23 +615,53 @@
 
     button.addEventListener("click", () => {
 
-      const method = button.dataset.method;
+      const method =
+        button.dataset.method;
 
-      methods.forEach(item =>
-        item.classList.remove("selected")
-      );
 
-      details.forEach(item =>
-        item.classList.remove("active")
-      );
+      /*
+        REMOVE PREVIOUS SELECTION
+      */
+
+      methods.forEach(item => {
+
+        item.classList.remove("selected");
+
+      });
+
+
+      /*
+        HIDE ALL PAYMENT DETAILS
+      */
+
+      details.forEach(item => {
+
+        item.classList.remove("active");
+
+      });
+
+
+      /*
+        SELECT CURRENT METHOD
+      */
 
       button.classList.add("selected");
 
+
+      /*
+        SHOW CURRENT PAYMENT DETAILS
+      */
+
       const target =
-        document.getElementById(method + "Details");
+        document.getElementById(
+          method + "Details"
+        );
+
 
       if (target) {
+
         target.classList.add("active");
+
       }
 
     });
@@ -492,21 +669,54 @@
   });
 
 
-  function copyNumber(id) {
+  /*
+    COPY PAYMENT NUMBER
+  */
+
+  async function copyNumber(id, button) {
 
     const input =
       document.getElementById(id);
 
-    navigator.clipboard.writeText(input.value);
 
-    const oldText =
-      event.target.textContent;
+    try {
 
-    event.target.textContent = "Copied!";
+      await navigator.clipboard.writeText(
+        input.value
+      );
 
-    setTimeout(() => {
-      event.target.textContent = oldText;
-    }, 1500);
+      const oldText =
+        button.textContent;
+
+
+      button.textContent =
+        "Copied!";
+
+
+      setTimeout(() => {
+
+        button.textContent =
+          oldText;
+
+      }, 1500);
+
+    } catch (error) {
+
+      input.select();
+
+      document.execCommand("copy");
+
+      button.textContent =
+        "Copied!";
+
+      setTimeout(() => {
+
+        button.textContent =
+          "Copy";
+
+      }, 1500);
+
+    }
 
   }
 
