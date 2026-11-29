@@ -347,7 +347,7 @@ async function handleApi(
 
 
     await env.DB.prepare(
-      "INSERT INTO bookings (booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)"
+      "INSERT INTO bookings (booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,payment_status,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending','unpaid',?)"
     )
       .bind(
         bookingId,
@@ -368,6 +368,162 @@ async function handleApi(
       ok: true,
       bookingId: bookingId
     }, 201);
+
+  }
+
+
+  // ===================================================
+  // SUBMIT PAYMENT CONFIRMATION
+  // ===================================================
+
+  if (
+    path === "/api/payment/submit" &&
+    method === "POST"
+  ) {
+
+    const data =
+      await body(request);
+
+
+    if (!data) {
+
+      return json({
+        error:
+          "Invalid request."
+      }, 400);
+
+    }
+
+
+    const bookingId =
+      clean(data.bookingId, 50);
+
+
+    const paymentMethod =
+      clean(data.paymentMethod, 30)
+        .toLowerCase();
+
+
+    const transactionId =
+      clean(data.transactionId, 100);
+
+
+    /*
+      Allowed payment methods
+    */
+
+    const allowedMethods = [
+      "bkash",
+      "nagad",
+      "qr"
+    ];
+
+
+    if (
+      !bookingId ||
+      !allowedMethods.includes(
+        paymentMethod
+      ) ||
+      !transactionId
+    ) {
+
+      return json({
+        error:
+          "Please provide your booking ID, payment method and transaction ID."
+      }, 400);
+
+    }
+
+
+    /*
+      Basic transaction ID length check
+    */
+
+    if (
+      transactionId.length < 4 ||
+      transactionId.length > 100
+    ) {
+
+      return json({
+        error:
+          "Please enter a valid transaction ID."
+      }, 400);
+
+    }
+
+
+    /*
+      Check that booking exists
+    */
+
+    const booking =
+      await env.DB.prepare(
+        "SELECT booking_id,payment_status FROM bookings WHERE booking_id=?"
+      )
+      .bind(
+        bookingId
+      )
+      .first();
+
+
+    if (!booking) {
+
+      return json({
+        error:
+          "Booking not found."
+      }, 404);
+
+    }
+
+
+    /*
+      Prevent changing an already paid booking
+    */
+
+    if (
+      booking.payment_status === "paid"
+    ) {
+
+      return json({
+        error:
+          "This booking has already been marked as paid."
+      }, 400);
+
+    }
+
+
+    /*
+      Save payment confirmation
+    */
+
+    const result =
+      await env.DB.prepare(
+        "UPDATE bookings SET payment_method=?,transaction_id=?,payment_status='submitted',payment_submitted_at=? WHERE booking_id=?"
+      )
+      .bind(
+        paymentMethod,
+        transactionId,
+        new Date().toISOString(),
+        bookingId
+      )
+      .run();
+
+
+    if (!result.meta.changes) {
+
+      return json({
+        error:
+          "Could not save payment confirmation."
+      }, 500);
+
+    }
+
+
+    return json({
+      ok: true,
+      message:
+        "Payment confirmation submitted successfully."
+    });
 
   }
 
@@ -584,7 +740,7 @@ async function handleApi(
 
       const result =
         await env.DB.prepare(
-          "SELECT booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,created_at FROM bookings ORDER BY created_at DESC LIMIT 500"
+          "SELECT booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,payment_method,transaction_id,payment_status,payment_submitted_at,created_at FROM bookings ORDER BY created_at DESC LIMIT 500"
         ).all();
 
 
@@ -597,7 +753,7 @@ async function handleApi(
 
 
     // =================================================
-    // UPDATE BOOKING
+    // UPDATE BOOKING STATUS
     // =================================================
 
     if (
@@ -643,6 +799,83 @@ async function handleApi(
         )
         .bind(
           status,
+          bookingId
+        )
+        .run();
+
+
+      if (!result.meta.changes) {
+
+        return json({
+          error:
+            "Booking not found."
+        }, 404);
+
+      }
+
+
+      return json({
+        ok: true
+      });
+
+    }
+
+
+    // =================================================
+    // UPDATE PAYMENT STATUS
+    // =================================================
+
+    if (
+      path.startsWith(
+        "/api/admin/bookings/"
+      ) &&
+      path.endsWith(
+        "/payment"
+      ) &&
+      method === "PATCH"
+    ) {
+
+      const base =
+        "/api/admin/bookings/";
+
+      const bookingId =
+        decodeURIComponent(
+          path.slice(
+            base.length,
+            -"/payment".length
+          )
+        );
+
+
+      const data =
+        await body(request);
+
+
+      const paymentStatus =
+        data?.paymentStatus;
+
+
+      if (
+        paymentStatus !== "unpaid" &&
+        paymentStatus !== "submitted" &&
+        paymentStatus !== "paid" &&
+        paymentStatus !== "rejected"
+      ) {
+
+        return json({
+          error:
+            "Invalid payment status."
+        }, 400);
+
+      }
+
+
+      const result =
+        await env.DB.prepare(
+          "UPDATE bookings SET payment_status=? WHERE booking_id=?"
+        )
+        .bind(
+          paymentStatus,
           bookingId
         )
         .run();
