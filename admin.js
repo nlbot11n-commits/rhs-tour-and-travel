@@ -187,9 +187,7 @@ function whatsappNumber(phone) {
 // GET RECEIPT LINK
 // =========================
 
-async function getReceiptUrl(
-  bookingId
-) {
+async function getReceiptUrl(bookingId) {
 
   const data =
     await api(
@@ -206,9 +204,7 @@ async function getReceiptUrl(
 // OPEN RECEIPT
 // =========================
 
-async function openReceipt(
-  booking
-) {
+async function openReceipt(booking) {
 
   try {
 
@@ -231,12 +227,10 @@ async function openReceipt(
 
 
 // =========================
-// SEND RECEIPT
+// SEND RECEIPT — WHATSAPP
 // =========================
 
-async function sendReceipt(
-  booking
-) {
+async function sendReceipt(booking) {
 
   try {
 
@@ -305,6 +299,97 @@ Explore • Travel • Discover`;
 
     $("loadMessage").textContent =
       err.message;
+  }
+}
+
+
+// =========================
+// SEND RECEIPT — EMAIL
+// =========================
+
+async function sendReceiptEmail(booking, button) {
+
+  if (!booking.email) {
+
+    $("loadMessage").textContent =
+      "This customer does not have an email address.";
+
+    return;
+  }
+
+
+  const yes =
+    confirm(
+      `Send the official receipt to:\n\n${booking.email}\n\nBooking: ${booking.booking_id}`
+    );
+
+
+  if (!yes) {
+    return;
+  }
+
+
+  const originalText =
+    button.textContent;
+
+
+  button.disabled =
+    true;
+
+  button.textContent =
+    "📧 Sending…";
+
+
+  $("loadMessage").textContent =
+    "Sending receipt email…";
+
+
+  try {
+
+    const data =
+      await api(
+        `/admin/bookings/${encodeURIComponent(
+          booking.booking_id
+        )}/email-receipt`,
+        {
+          method: "POST",
+          body: "{}"
+        }
+      );
+
+
+    $("loadMessage").textContent =
+      data.message ||
+      `Receipt sent successfully to ${booking.email}.`;
+
+
+    button.textContent =
+      "✅ Email Sent";
+
+
+    // Return to normal button after a short time
+    setTimeout(() => {
+
+      button.textContent =
+        originalText;
+
+      button.disabled =
+        false;
+
+    }, 3000);
+
+
+  } catch (err) {
+
+    $("loadMessage").textContent =
+      "Email failed: " + err.message;
+
+
+    button.textContent =
+      originalText;
+
+    button.disabled =
+      false;
   }
 }
 
@@ -393,7 +478,7 @@ async function loadBookings() {
         document.createElement("td");
 
       customerTd.textContent =
-        `${b.customer_name}\n${b.phone}`;
+        `${b.customer_name}\n${b.phone}${b.email ? "\n" + b.email : ""}`;
 
       customerTd.style.whiteSpace =
         "pre-line";
@@ -671,7 +756,9 @@ async function loadBookings() {
           b.status === "confirmed"
         ) {
 
+          // =========================
           // VIEW RECEIPT
+          // =========================
 
           const receiptButton =
             document.createElement("button");
@@ -697,7 +784,9 @@ async function loadBookings() {
           );
 
 
-          // SEND RECEIPT
+          // =========================
+          // SEND WHATSAPP RECEIPT
+          // =========================
 
           const sendButton =
             document.createElement("button");
@@ -723,12 +812,59 @@ async function loadBookings() {
           );
 
 
+          // =========================
+          // SEND EMAIL RECEIPT
+          // =========================
+
+          const emailButton =
+            document.createElement("button");
+
+          emailButton.type =
+            "button";
+
+          emailButton.textContent =
+            "📧 Send Email";
+
+          emailButton.className =
+            "secondary";
+
+          emailButton.style.marginTop =
+            "6px";
+
+
+          // Disable if customer has no email
+          if (!b.email) {
+
+            emailButton.disabled =
+              true;
+
+            emailButton.title =
+              "Customer email address is not available";
+
+          }
+
+
+          emailButton.addEventListener(
+            "click",
+            () => {
+              sendReceiptEmail(
+                b,
+                emailButton
+              );
+            }
+          );
+
+
           paymentActions.appendChild(
             receiptButton
           );
 
           paymentActions.appendChild(
             sendButton
+          );
+
+          paymentActions.appendChild(
+            emailButton
           );
 
         }
