@@ -17,7 +17,13 @@ $("loginForm").addEventListener("submit",async e=>{
 
     form.reset();
     showDashboard();
+  document.getElementById("loginPanel").hidden=true;
+  document.getElementById("dashboard").hidden=false;
 
+  loadBookings().catch(err=>{
+    document.getElementById("loadMessage").textContent=err.message;
+  });
+}
   }catch(err){
     $("loginMessage").textContent=err.message;
   }
