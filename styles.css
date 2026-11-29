@@ -521,112 +521,162 @@ textarea{
 }
 
 /* =====================================================
-   PACKAGE CARDS
+   PREMIUM PACKAGE CARDS
 ===================================================== */
 
 .package-grid{
   display:grid;
   grid-template-columns:repeat(4,1fr);
-  gap:20px;
+  gap:22px;
 }
 
 .package-card{
   background:#fff;
-  border:1px solid #eeeee8;
+  border:1px solid #e9e7df;
   min-width:0;
   overflow:hidden;
-  border-radius:5px;
+  border-radius:8px;
+  position:relative;
   transition:
-    transform .3s ease,
-    box-shadow .3s ease,
-    border-color .3s ease;
+    transform .35s cubic-bezier(.2,.8,.2,1),
+    box-shadow .35s ease,
+    border-color .35s ease;
 }
 
 .package-card:hover{
-  transform:translateY(-7px);
-  box-shadow:0 20px 45px rgba(16,46,32,.12);
-  border-color:#e4dfd1;
+  transform:translateY(-9px);
+  box-shadow:0 25px 55px rgba(16,46,32,.14);
+  border-color:#d9d1bf;
 }
 
+/* image */
+
 .package-image{
-  height:200px;
+  height:220px;
   background-size:cover;
   background-position:center;
   position:relative;
-  transition:transform .45s ease;
+  overflow:hidden;
+  transition:transform .5s ease;
 }
 
 .package-card:hover .package-image{
-  transform:scale(1.025);
+  transform:scale(1.02);
 }
+
+.package-image::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(
+    180deg,
+    rgba(0,0,0,.02) 30%,
+    rgba(3,27,23,.28) 100%
+  );
+  pointer-events:none;
+}
+
+/* package tag */
 
 .tag{
   position:absolute;
-  left:13px;
-  top:13px;
-  background:rgba(251,250,247,.94);
-  padding:7px 10px;
-  font-size:9px;
-  font-weight:800;
-  letter-spacing:.08em;
+  left:14px;
+  top:14px;
+  z-index:2;
+  background:rgba(251,250,247,.96);
+  padding:7px 11px;
+  font-size:8px;
+  font-weight:900;
+  letter-spacing:.12em;
   color:#35544b;
   border-radius:3px;
+  box-shadow:0 5px 15px rgba(0,0,0,.08);
 }
 
+/* body */
+
 .package-body{
-  padding:19px;
+  padding:21px 20px 18px;
 }
 
 .package-body h3{
-  font:700 20px "Playfair Display";
-  margin:0 0 8px;
+  font:700 21px "Playfair Display",serif;
+  margin:0 0 9px;
   color:#183c34;
+  line-height:1.15;
 }
 
 .package-body p{
   font-size:11px;
-  line-height:1.65;
+  line-height:1.7;
   color:#7c8982;
   min-height:38px;
-  margin:0 0 16px;
+  margin:0 0 18px;
 }
+
+/* bottom information */
 
 .package-meta{
   display:flex;
-  align-items:center;
+  align-items:end;
   justify-content:space-between;
-  border-top:1px solid #eff0eb;
-  padding-top:13px;
+  gap:12px;
+  border-top:1px solid #eceee8;
+  padding-top:15px;
+}
+
+.price{
+  min-width:0;
 }
 
 .price small{
   display:block;
   color:#9aa29d;
-  font-size:9px;
+  font-size:8px;
+  margin-bottom:2px;
+  text-transform:uppercase;
+  letter-spacing:.08em;
 }
 
 .price b{
-  font-size:18px;
+  font-size:19px;
   color:#a97835;
+  font-weight:800;
 }
 
 .price b span{
-  font-size:10px;
+  font-size:9px;
+  font-weight:600;
+  color:#7d8881;
 }
 
+/* book button */
+
 .card-book{
-  border:0;
-  background:none;
+  border:1px solid #dfe4dd;
+  background:#f8f8f4;
   color:#0b3b35;
-  font:700 11px "DM Sans";
+  font:800 10px "DM Sans";
   cursor:pointer;
-  padding:7px 0;
-  transition:color .2s ease,transform .2s ease;
+  padding:9px 12px;
+  border-radius:4px;
+  white-space:nowrap;
+  transition:
+    color .2s ease,
+    background .2s ease,
+    border-color .2s ease,
+    transform .2s ease;
+}
+
+.card-book::after{
+  content:" →";
 }
 
 .card-book:hover{
-  color:#b17a32;
-  transform:translateX(3px);
+  color:#fff;
+  background:#0b3b35;
+  border-color:#0b3b35;
+  transform:translateX(2px);
 }
 
 .price-note{
@@ -1410,36 +1460,57 @@ a.contact-method:focus-visible{
     margin-top:20px;
   }
 
-  /* PACKAGES */
+  /* PREMIUM PACKAGES */
 
   .package-grid{
     grid-template-columns:1fr 1fr;
-    gap:10px;
+    gap:11px;
+  }
+
+  .package-card{
+    border-radius:7px;
   }
 
   .package-image{
-    height:145px;
+    height:155px;
   }
 
   .package-body{
-    padding:13px;
+    padding:14px;
   }
 
   .package-body h3{
     font-size:17px;
+    margin-bottom:7px;
   }
 
   .package-body p{
     font-size:10px;
+    line-height:1.6;
     min-height:52px;
+    margin-bottom:14px;
+  }
+
+  .package-meta{
+    padding-top:12px;
+    gap:7px;
+  }
+
+  .price small{
+    font-size:7px;
   }
 
   .price b{
     font-size:16px;
   }
 
+  .price b span{
+    font-size:8px;
+  }
+
   .card-book{
-    font-size:10px;
+    font-size:9px;
+    padding:8px 9px;
   }
 
   /* ABOUT */
