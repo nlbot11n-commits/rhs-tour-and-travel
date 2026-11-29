@@ -104,61 +104,404 @@ $("refresh").addEventListener("click", () => {
 
 
 // =========================
+// PAYMENT STATUS LABEL
+// =========================
+
+function paymentStatusLabel(status) {
+
+  switch (status) {
+
+    case "paid":
+      return "🟢 Paid";
+
+    case "submitted":
+      return "🟡 Submitted";
+
+    case "rejected":
+      return "🔴 Rejected";
+
+    default:
+      return "⚪ Unpaid";
+  }
+}
+
+
+// =========================
+// PAYMENT METHOD LABEL
+// =========================
+
+function paymentMethodLabel(method) {
+
+  switch (method) {
+
+    case "bkash":
+      return "bKash";
+
+    case "nagad":
+      return "Nagad";
+
+    case "qr":
+      return "Bangla QR";
+
+    default:
+      return "—";
+  }
+}
+
+
+// =========================
 // BOOKINGS
 // =========================
 
 async function loadBookings() {
-  $("loadMessage").textContent = "Loading bookings…";
+
+  $("loadMessage").textContent =
+    "Loading bookings…";
 
   try {
-    const { bookings } = await api("/admin/bookings");
 
-    $("total").textContent = bookings.length;
+    const { bookings } =
+      await api("/admin/bookings");
+
+
+    $("total").textContent =
+      bookings.length;
+
 
     $("pending").textContent =
-      bookings.filter(x => x.status === "pending").length;
+      bookings.filter(
+        x => x.status === "pending"
+      ).length;
+
 
     $("confirmed").textContent =
-      bookings.filter(x => x.status === "confirmed").length;
+      bookings.filter(
+        x => x.status === "confirmed"
+      ).length;
+
 
     $("cancelled").textContent =
-      bookings.filter(x => x.status === "cancelled").length;
+      bookings.filter(
+        x => x.status === "cancelled"
+      ).length;
 
-    const body = $("bookingRows");
+
+    const body =
+      $("bookingRows");
+
 
     body.replaceChildren();
 
+
     if (!bookings.length) {
+
       body.innerHTML =
-        '<tr><td colspan="7">No enquiries received yet.</td></tr>';
+        '<tr><td colspan="10">No enquiries received yet.</td></tr>';
+
+      $("loadMessage").textContent = "";
+
+      return;
     }
+
 
     for (const b of bookings) {
 
-      const tr = document.createElement("tr");
+      const tr =
+        document.createElement("tr");
 
-      const vals = [
-        b.booking_id,
-        `${b.customer_name}\n${b.phone}`,
-        b.package_name,
-        b.travel_date,
-        b.people,
-        new Date(b.created_at).toLocaleString()
-      ];
 
-      for (const val of vals) {
+      // =========================
+      // REFERENCE
+      // =========================
 
-        const td = document.createElement("td");
+      const referenceTd =
+        document.createElement("td");
 
-        td.textContent = val;
+      referenceTd.textContent =
+        b.booking_id;
 
-        tr.appendChild(td);
+      tr.appendChild(referenceTd);
+
+
+      // =========================
+      // CUSTOMER
+      // =========================
+
+      const customerTd =
+        document.createElement("td");
+
+      customerTd.textContent =
+        `${b.customer_name}\n${b.phone}`;
+
+      customerTd.style.whiteSpace =
+        "pre-line";
+
+      tr.appendChild(customerTd);
+
+
+      // =========================
+      // PACKAGE
+      // =========================
+
+      const packageTd =
+        document.createElement("td");
+
+      packageTd.textContent =
+        b.package_name;
+
+      tr.appendChild(packageTd);
+
+
+      // =========================
+      // TRAVEL DATE
+      // =========================
+
+      const dateTd =
+        document.createElement("td");
+
+      dateTd.textContent =
+        b.travel_date;
+
+      tr.appendChild(dateTd);
+
+
+      // =========================
+      // PEOPLE
+      // =========================
+
+      const peopleTd =
+        document.createElement("td");
+
+      peopleTd.textContent =
+        b.people;
+
+      tr.appendChild(peopleTd);
+
+
+      // =========================
+      // PAYMENT METHOD
+      // =========================
+
+      const paymentMethodTd =
+        document.createElement("td");
+
+      paymentMethodTd.textContent =
+        paymentMethodLabel(
+          b.payment_method
+        );
+
+      tr.appendChild(paymentMethodTd);
+
+
+      // =========================
+      // TRANSACTION ID
+      // =========================
+
+      const transactionTd =
+        document.createElement("td");
+
+      transactionTd.textContent =
+        b.transaction_id || "—";
+
+      transactionTd.style.fontWeight =
+        b.transaction_id
+          ? "700"
+          : "400";
+
+      tr.appendChild(transactionTd);
+
+
+      // =========================
+      // PAYMENT STATUS
+      // =========================
+
+      const paymentStatusTd =
+        document.createElement("td");
+
+
+      const paymentStatusText =
+        document.createElement("div");
+
+      paymentStatusText.textContent =
+        paymentStatusLabel(
+          b.payment_status
+        );
+
+
+      paymentStatusTd.appendChild(
+        paymentStatusText
+      );
+
+
+      // =========================
+      // PAYMENT ACTIONS
+      // =========================
+
+      if (
+        b.payment_status === "submitted" ||
+        b.payment_status === "paid" ||
+        b.payment_status === "rejected"
+      ) {
+
+        const paymentActions =
+          document.createElement("div");
+
+        paymentActions.style.marginTop =
+          "8px";
+
+
+        // PAID BUTTON
+
+        const paidButton =
+          document.createElement("button");
+
+        paidButton.type =
+          "button";
+
+        paidButton.textContent =
+          "Mark Paid";
+
+        paidButton.className =
+          "secondary";
+
+
+        paidButton.addEventListener(
+          "click",
+          async () => {
+
+            const yes =
+              confirm(
+                `Mark payment for ${b.booking_id} as PAID?`
+              );
+
+            if (!yes) return;
+
+
+            paidButton.disabled =
+              true;
+
+
+            try {
+
+              await api(
+                `/admin/bookings/${encodeURIComponent(b.booking_id)}/payment`,
+                {
+                  method: "PATCH",
+
+                  body: JSON.stringify({
+                    paymentStatus:
+                      "paid"
+                  })
+                }
+              );
+
+
+              await loadBookings();
+
+            } catch (err) {
+
+              $("loadMessage").textContent =
+                err.message;
+
+              paidButton.disabled =
+                false;
+            }
+
+          }
+        );
+
+
+        // REJECT BUTTON
+
+        const rejectButton =
+          document.createElement("button");
+
+        rejectButton.type =
+          "button";
+
+        rejectButton.textContent =
+          "Reject";
+
+        rejectButton.className =
+          "secondary";
+
+
+        rejectButton.addEventListener(
+          "click",
+          async () => {
+
+            const yes =
+              confirm(
+                `Reject payment for ${b.booking_id}?`
+              );
+
+            if (!yes) return;
+
+
+            rejectButton.disabled =
+              true;
+
+
+            try {
+
+              await api(
+                `/admin/bookings/${encodeURIComponent(b.booking_id)}/payment`,
+                {
+                  method: "PATCH",
+
+                  body: JSON.stringify({
+                    paymentStatus:
+                      "rejected"
+                  })
+                }
+              );
+
+
+              await loadBookings();
+
+            } catch (err) {
+
+              $("loadMessage").textContent =
+                err.message;
+
+              rejectButton.disabled =
+                false;
+            }
+
+          }
+        );
+
+
+        paymentActions.appendChild(
+          paidButton
+        );
+
+        paymentActions.appendChild(
+          rejectButton
+        );
+
+
+        paymentStatusTd.appendChild(
+          paymentActions
+        );
       }
 
 
-      const td = document.createElement("td");
+      tr.appendChild(
+        paymentStatusTd
+      );
 
-      const sel = document.createElement("select");
+
+      // =========================
+      // BOOKING STATUS
+      // =========================
+
+      const bookingStatusTd =
+        document.createElement("td");
+
+
+      const sel =
+        document.createElement("select");
 
 
       for (const s of [
@@ -167,58 +510,96 @@ async function loadBookings() {
         "cancelled"
       ]) {
 
-        const o = document.createElement("option");
+        const o =
+          document.createElement("option");
 
-        o.value = s;
+        o.value =
+          s;
 
         o.textContent =
-          s[0].toUpperCase() + s.slice(1);
+          s[0].toUpperCase() +
+          s.slice(1);
 
         sel.appendChild(o);
       }
 
 
-      sel.value = b.status;
+      sel.value =
+        b.status;
 
 
-      sel.addEventListener("change", async () => {
+      sel.addEventListener(
+        "change",
+        async () => {
 
-        sel.disabled = true;
+          sel.disabled =
+            true;
 
-        try {
+          try {
 
-          await api(
-            `/admin/bookings/${encodeURIComponent(b.booking_id)}`,
-            {
-              method: "PATCH",
-              body: JSON.stringify({
-                status: sel.value
-              })
-            }
-          );
+            await api(
+              `/admin/bookings/${encodeURIComponent(b.booking_id)}`,
+              {
+                method: "PATCH",
 
-          await loadBookings();
+                body: JSON.stringify({
+                  status:
+                    sel.value
+                })
+              }
+            );
 
-        } catch (err) {
 
-          $("loadMessage").textContent =
-            err.message;
+            await loadBookings();
 
-          sel.value = b.status;
+          } catch (err) {
 
-          sel.disabled = false;
+            $("loadMessage").textContent =
+              err.message;
+
+            sel.value =
+              b.status;
+
+            sel.disabled =
+              false;
+          }
+
         }
-      });
+      );
 
 
-      td.appendChild(sel);
+      bookingStatusTd.appendChild(
+        sel
+      );
 
-      tr.appendChild(td);
+      tr.appendChild(
+        bookingStatusTd
+      );
+
+
+      // =========================
+      // RECEIVED
+      // =========================
+
+      const receivedTd =
+        document.createElement("td");
+
+      receivedTd.textContent =
+        new Date(
+          b.created_at
+        ).toLocaleString();
+
+      tr.appendChild(
+        receivedTd
+      );
+
 
       body.appendChild(tr);
     }
 
-    $("loadMessage").textContent = "";
+
+    $("loadMessage").textContent =
+      "";
 
   } catch (err) {
 
@@ -234,15 +615,18 @@ async function loadBookings() {
 
 async function loadPackages() {
 
-  const body = $("packageRows");
+  const body =
+    $("packageRows");
 
   body.innerHTML =
     '<tr><td colspan="4">Loading packages…</td></tr>';
+
 
   try {
 
     const { packages } =
       await api("/packages");
+
 
     body.replaceChildren();
 
@@ -268,7 +652,9 @@ async function loadPackages() {
       packageTd.textContent =
         `${p.name} (${p.id})`;
 
-      tr.appendChild(packageTd);
+      tr.appendChild(
+        packageTd
+      );
 
 
       const priceTd =
@@ -279,7 +665,9 @@ async function loadPackages() {
           ? "Ask for price"
           : `${p.price} BDT`;
 
-      tr.appendChild(priceTd);
+      tr.appendChild(
+        priceTd
+      );
 
 
       const categoryTd =
@@ -288,7 +676,9 @@ async function loadPackages() {
       categoryTd.textContent =
         p.category;
 
-      tr.appendChild(categoryTd);
+      tr.appendChild(
+        categoryTd
+      );
 
 
       const actionTd =
@@ -305,54 +695,59 @@ async function loadPackages() {
         "secondary";
 
 
-      editButton.addEventListener("click", () => {
+      editButton.addEventListener(
+        "click",
+        () => {
 
-        $("packageEditId").value =
-          p.id;
+          $("packageEditId").value =
+            p.id;
 
-        $("packageId").value =
-          p.id;
+          $("packageId").value =
+            p.id;
 
-        $("packageId").disabled =
-          true;
+          $("packageId").disabled =
+            true;
 
-        $("packageName").value =
-          p.name || "";
+          $("packageName").value =
+            p.name || "";
 
-        $("packageCategory").value =
-          p.category || "hill";
+          $("packageCategory").value =
+            p.category || "hill";
 
-        $("packagePrice").value =
-          p.price == null
-            ? ""
-            : p.price;
+          $("packagePrice").value =
+            p.price == null
+              ? ""
+              : p.price;
 
-        $("packageOldPrice").value =
-          p.old_price == null
-            ? ""
-            : p.old_price;
+          $("packageOldPrice").value =
+            p.old_price == null
+              ? ""
+              : p.old_price;
 
-        $("packageTag").value =
-          p.tag || "";
+          $("packageTag").value =
+            p.tag || "";
 
-        $("packagePriceLabel").value =
-          p.price_label || "From";
+          $("packagePriceLabel").value =
+            p.price_label || "From";
 
-        $("packageImage").value =
-          p.image || "";
+          $("packageImage").value =
+            p.image || "";
 
-        $("packageDescription").value =
-          p.description || "";
+          $("packageDescription").value =
+            p.description || "";
 
-        $("packageSave").textContent =
-          "Update Package";
+          $("packageSave").textContent =
+            "Update Package";
 
-        window.scrollTo({
-          top: $("packageForm").offsetTop,
-          behavior: "smooth"
-        });
+          window.scrollTo({
+            top:
+              $("packageForm").offsetTop,
+            behavior:
+              "smooth"
+          });
 
-      });
+        }
+      );
 
 
       const deleteButton =
@@ -365,41 +760,50 @@ async function loadPackages() {
         "secondary";
 
 
-      deleteButton.addEventListener("click", async () => {
+      deleteButton.addEventListener(
+        "click",
+        async () => {
 
-        const yes =
-          confirm(
-            `Delete "${p.name}"?`
-          );
+          const yes =
+            confirm(
+              `Delete "${p.name}"?`
+            );
 
-        if (!yes) return;
+          if (!yes) return;
 
 
-        try {
+          try {
 
-          await api(
-            `/admin/packages/${encodeURIComponent(p.id)}`,
-            {
-              method: "DELETE"
-            }
-          );
+            await api(
+              `/admin/packages/${encodeURIComponent(p.id)}`,
+              {
+                method: "DELETE"
+              }
+            );
 
-          await loadPackages();
+            await loadPackages();
 
-        } catch (err) {
+          } catch (err) {
 
-          $("packageMessage").textContent =
-            err.message;
+            $("packageMessage").textContent =
+              err.message;
+          }
+
         }
+      );
 
-      });
 
+      actionTd.appendChild(
+        editButton
+      );
 
-      actionTd.appendChild(editButton);
+      actionTd.appendChild(
+        deleteButton
+      );
 
-      actionTd.appendChild(deleteButton);
-
-      tr.appendChild(actionTd);
+      tr.appendChild(
+        actionTd
+      );
 
       body.appendChild(tr);
     }
@@ -422,14 +826,18 @@ $("packageForm").addEventListener(
 
     e.preventDefault();
 
+
     const editId =
       $("packageEditId").value.trim();
 
+
     const data = {
 
-      id: $("packageId").value.trim(),
+      id:
+        $("packageId").value.trim(),
 
-      name: $("packageName").value.trim(),
+      name:
+        $("packageName").value.trim(),
 
       category:
         $("packageCategory").value,
@@ -486,8 +894,10 @@ $("packageForm").addEventListener(
 
       clearPackageForm();
 
+
       $("packageMessage").textContent =
         "Package saved successfully.";
+
 
       await loadPackages();
 
@@ -509,9 +919,11 @@ function clearPackageForm() {
 
   $("packageForm").reset();
 
-  $("packageEditId").value = "";
+  $("packageEditId").value =
+    "";
 
-  $("packageId").disabled = false;
+  $("packageId").disabled =
+    false;
 
   $("packagePriceLabel").value =
     "From";
@@ -542,6 +954,7 @@ async function loadGallery() {
   const box =
     $("galleryRows");
 
+
   box.innerHTML =
     "Loading gallery…";
 
@@ -550,6 +963,7 @@ async function loadGallery() {
 
     const { gallery } =
       await api("/gallery");
+
 
     box.replaceChildren();
 
@@ -748,8 +1162,10 @@ $("galleryForm").addEventListener(
 
       clearGalleryForm();
 
+
       $("galleryMessage").textContent =
         "Photo saved successfully.";
+
 
       await loadGallery();
 
@@ -771,7 +1187,8 @@ function clearGalleryForm() {
 
   $("galleryForm").reset();
 
-  $("galleryEditId").value = "";
+  $("galleryEditId").value =
+    "";
 
   $("gallerySave").textContent =
     "Add Photo";
@@ -790,5 +1207,8 @@ $("galleryCancel").addEventListener(
 );
 
 
+// =========================
 // START
+// =========================
+
 checkSession();
