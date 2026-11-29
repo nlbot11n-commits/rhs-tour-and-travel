@@ -49,13 +49,13 @@ async function api(path, options = {}) {
 
     localStorage.removeItem(TOKEN_KEY);
 
-    $("loginPanel").hidden = false;
-    $("dashboard").hidden = true;
+    showLogin();
 
     throw new Error("Unauthorized. Please sign in again.");
   }
 
   if (!response.ok) {
+
     throw new Error(
       data.error ||
       data.message ||
@@ -68,7 +68,7 @@ async function api(path, options = {}) {
 
 
 // =====================================================
-// LOGIN / LOGOUT UI
+// SHOW LOGIN
 // =====================================================
 
 function showLogin() {
@@ -80,6 +80,10 @@ function showLogin() {
 
 }
 
+
+// =====================================================
+// SHOW DASHBOARD
+// =====================================================
 
 function showDashboard() {
 
@@ -95,17 +99,17 @@ function showDashboard() {
 
 async function checkSession() {
 
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token =
+    localStorage.getItem(TOKEN_KEY);
 
   if (!token) {
+
     showLogin();
+
     return;
   }
 
   try {
-
-    // There is no /admin/me endpoint in the current backend.
-    // We validate the token by requesting the bookings endpoint.
 
     await api("/admin/bookings");
 
@@ -115,7 +119,10 @@ async function checkSession() {
 
   } catch (error) {
 
-    console.error("Session check failed:", error);
+    console.error(
+      "Session check failed:",
+      error
+    );
 
     localStorage.removeItem(TOKEN_KEY);
 
@@ -130,90 +137,142 @@ async function checkSession() {
 // LOGIN
 // =====================================================
 
-$("loginForm").addEventListener("submit", async function (event) {
+$("loginForm").addEventListener(
+  "submit",
+  async function (event) {
 
-  event.preventDefault();
-
-  const form = new FormData(event.currentTarget);
-
-  const email = String(form.get("email") || "").trim();
-  const password = String(form.get("password") || "");
-
-  $("loginMessage").textContent = "Signing in…";
-
-  try {
-
-    const data = await api("/admin/login", {
-
-      method: "POST",
-
-      body: JSON.stringify({
-        email,
-        password
-      })
-
-    });
-
-    if (!data.token) {
-      throw new Error("Login succeeded but no session token was returned.");
-    }
+    event.preventDefault();
 
     // IMPORTANT:
-    // Save the token so all admin requests are authenticated.
+    // Save the form element before await.
+    // This prevents the "reading reset of null" error.
 
-    localStorage.setItem(TOKEN_KEY, data.token);
+    const loginForm =
+      event.currentTarget;
 
-    event.currentTarget.reset();
+    const form =
+      new FormData(loginForm);
 
-    $("loginMessage").textContent = "";
+    const email =
+      String(
+        form.get("email") || ""
+      ).trim();
 
-    showDashboard();
+    const password =
+      String(
+        form.get("password") || ""
+      );
 
-    await loadAll();
-
-  } catch (error) {
-
-    console.error("Login error:", error);
 
     $("loginMessage").textContent =
-      error.message || "Unable to sign in.";
+      "Signing in…";
+
+
+    try {
+
+      const data =
+        await api(
+          "/admin/login",
+          {
+            method: "POST",
+
+            body: JSON.stringify({
+              email,
+              password
+            })
+          }
+        );
+
+
+      if (!data.token) {
+
+        throw new Error(
+          "Login succeeded but no session token was returned."
+        );
+
+      }
+
+
+      // Save authentication token
+
+      localStorage.setItem(
+        TOKEN_KEY,
+        data.token
+      );
+
+
+      // Reset the saved form reference
+
+      loginForm.reset();
+
+
+      $("loginMessage").textContent =
+        "";
+
+
+      showDashboard();
+
+
+      await loadAll();
+
+
+    } catch (error) {
+
+      console.error(
+        "Login error:",
+        error
+      );
+
+      $("loginMessage").textContent =
+        error.message ||
+        "Unable to sign in.";
+
+    }
 
   }
-
-});
+);
 
 
 // =====================================================
 // LOGOUT
 // =====================================================
 
-$("logout").addEventListener("click", function () {
+$("logout").addEventListener(
+  "click",
+  function () {
 
-  localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(
+      TOKEN_KEY
+    );
 
-  showLogin();
+    showLogin();
 
-});
+  }
+);
 
 
 // =====================================================
 // REFRESH
 // =====================================================
 
-$("refresh").addEventListener("click", async function () {
+$("refresh").addEventListener(
+  "click",
+  async function () {
 
-  await loadAll();
+    await loadAll();
 
-});
+  }
+);
 
 
 // =====================================================
-// LOAD EVERYTHING
+// LOAD ALL
 // =====================================================
 
 async function loadAll() {
 
-  $("loadMessage").textContent = "Loading…";
+  $("loadMessage").textContent =
+    "Loading…";
 
   try {
 
@@ -223,14 +282,16 @@ async function loadAll() {
       loadGallery()
     ]);
 
-    $("loadMessage").textContent = "";
+    $("loadMessage").textContent =
+      "";
 
   } catch (error) {
 
     console.error(error);
 
     $("loadMessage").textContent =
-      error.message || "Unable to load dashboard.";
+      error.message ||
+      "Unable to load dashboard.";
 
   }
 
@@ -243,313 +304,494 @@ async function loadAll() {
 
 async function loadBookings() {
 
-  const data = await api("/admin/bookings");
+  const data =
+    await api("/admin/bookings");
 
-  const bookings = Array.isArray(data.bookings)
-    ? data.bookings
-    : [];
+  const bookings =
+    Array.isArray(data.bookings)
+      ? data.bookings
+      : [];
+
 
   updateStats(bookings);
 
-  const tbody = $("bookingRows");
 
-  tbody.innerHTML = "";
+  const tbody =
+    $("bookingRows");
+
+  tbody.innerHTML =
+    "";
+
 
   if (!bookings.length) {
 
-    const tr = document.createElement("tr");
+    const tr =
+      document.createElement("tr");
 
-    const td = document.createElement("td");
+    const td =
+      document.createElement("td");
 
     td.colSpan = 10;
-    td.textContent = "No customer enquiries yet.";
+
+    td.textContent =
+      "No customer enquiries yet.";
 
     tr.appendChild(td);
+
     tbody.appendChild(tr);
 
     return;
   }
 
 
-  bookings.forEach(function (booking) {
+  bookings.forEach(
+    function (booking) {
 
-    const tr = document.createElement("tr");
-
-
-    // Reference
-
-    tr.appendChild(
-      cell(booking.booking_id)
-    );
+      const tr =
+        document.createElement("tr");
 
 
-    // Customer
+      // =================================================
+      // REFERENCE
+      // =================================================
 
-    const customerTd = document.createElement("td");
+      tr.appendChild(
+        cell(
+          booking.booking_id
+        )
+      );
 
-    const customerName = document.createElement("strong");
 
-    customerName.textContent =
-      booking.customer_name || "—";
+      // =================================================
+      // CUSTOMER
+      // =================================================
 
-    customerTd.appendChild(customerName);
+      const customerTd =
+        document.createElement("td");
 
-    const contact = document.createElement("div");
 
-    contact.className = "small";
+      const customerName =
+        document.createElement("strong");
 
-    contact.textContent =
-      `${booking.phone || ""}${booking.email ? " • " + booking.email : ""}`;
+      customerName.textContent =
+        booking.customer_name ||
+        "—";
 
-    customerTd.appendChild(contact);
+      customerTd.appendChild(
+        customerName
+      );
 
-    if (booking.message) {
 
-      const message = document.createElement("div");
+      const contact =
+        document.createElement("div");
 
-      message.className = "small";
+      contact.className =
+        "small";
 
-      message.textContent =
-        booking.message;
+      contact.textContent =
+        `${booking.phone || ""}${
+          booking.email
+            ? " • " + booking.email
+            : ""
+        }`;
 
-      customerTd.appendChild(message);
+      customerTd.appendChild(
+        contact
+      );
+
+
+      if (booking.message) {
+
+        const message =
+          document.createElement("div");
+
+        message.className =
+          "small";
+
+        message.textContent =
+          booking.message;
+
+        customerTd.appendChild(
+          message
+        );
+
+      }
+
+
+      tr.appendChild(
+        customerTd
+      );
+
+
+      // =================================================
+      // PACKAGE
+      // =================================================
+
+      tr.appendChild(
+        cell(
+          booking.package_name
+        )
+      );
+
+
+      // =================================================
+      // TRAVEL DATE
+      // =================================================
+
+      tr.appendChild(
+        cell(
+          formatDate(
+            booking.travel_date
+          )
+        )
+      );
+
+
+      // =================================================
+      // PEOPLE
+      // =================================================
+
+      tr.appendChild(
+        cell(
+          booking.people
+        )
+      );
+
+
+      // =================================================
+      // PAYMENT METHOD
+      // =================================================
+
+      tr.appendChild(
+        cell(
+          booking.payment_method ||
+          "Not submitted"
+        )
+      );
+
+
+      // =================================================
+      // TRANSACTION ID
+      // =================================================
+
+      tr.appendChild(
+        cell(
+          booking.transaction_id ||
+          "—"
+        )
+      );
+
+
+      // =================================================
+      // PAYMENT STATUS
+      // =================================================
+
+      const paymentTd =
+        document.createElement("td");
+
+      paymentTd.appendChild(
+        createPaymentControls(
+          booking
+        )
+      );
+
+      tr.appendChild(
+        paymentTd
+      );
+
+
+      // =================================================
+      // BOOKING STATUS
+      // =================================================
+
+      const statusTd =
+        document.createElement("td");
+
+
+      const select =
+        document.createElement("select");
+
+      select.className =
+        "status-select";
+
+
+      [
+        "pending",
+        "confirmed",
+        "cancelled"
+      ].forEach(
+        function (status) {
+
+          const option =
+            document.createElement(
+              "option"
+            );
+
+          option.value =
+            status;
+
+          option.textContent =
+            capitalize(status);
+
+          if (
+            booking.status === status
+          ) {
+
+            option.selected =
+              true;
+
+          }
+
+          select.appendChild(
+            option
+          );
+
+        }
+      );
+
+
+      select.addEventListener(
+        "change",
+        async function () {
+
+          const newStatus =
+            select.value;
+
+          select.disabled =
+            true;
+
+
+          try {
+
+            await api(
+              "/admin/bookings",
+              {
+                method: "PATCH",
+
+                body: JSON.stringify({
+
+                  booking_id:
+                    booking.booking_id,
+
+                  status:
+                    newStatus
+
+                })
+              }
+            );
+
+
+            booking.status =
+              newStatus;
+
+
+            updateStats(
+              bookings
+            );
+
+
+            $("loadMessage")
+              .textContent =
+              "Booking status updated.";
+
+
+          } catch (error) {
+
+            alert(
+              error.message ||
+              "Unable to update booking."
+            );
+
+
+            select.value =
+              booking.status ||
+              "pending";
+
+          } finally {
+
+            select.disabled =
+              false;
+
+          }
+
+        }
+      );
+
+
+      statusTd.appendChild(
+        select
+      );
+
+      tr.appendChild(
+        statusTd
+      );
+
+
+      // =================================================
+      // RECEIVED / ACTIONS
+      // =================================================
+
+      const actionTd =
+        document.createElement("td");
+
+
+      const received =
+        document.createElement("div");
+
+      received.className =
+        "small";
+
+      received.textContent =
+        formatDateTime(
+          booking.created_at
+        );
+
+      actionTd.appendChild(
+        received
+      );
+
+
+      const actions =
+        document.createElement("div");
+
+      actions.className =
+        "admin-actions";
+
+
+      // =================================================
+      // RECEIPT
+      // =================================================
+
+      const receiptButton =
+        document.createElement("button");
+
+      receiptButton.type =
+        "button";
+
+      receiptButton.className =
+        "secondary";
+
+      receiptButton.textContent =
+        "Receipt";
+
+
+      receiptButton.addEventListener(
+        "click",
+        function () {
+
+          openReceipt(
+            booking.booking_id
+          );
+
+        }
+      );
+
+
+      actions.appendChild(
+        receiptButton
+      );
+
+
+      // =================================================
+      // EMAIL
+      // =================================================
+
+      const emailButton =
+        document.createElement("button");
+
+      emailButton.type =
+        "button";
+
+      emailButton.className =
+        "secondary";
+
+      emailButton.textContent =
+        "Email";
+
+      emailButton.disabled =
+        !booking.email;
+
+
+      emailButton.addEventListener(
+        "click",
+        function () {
+
+          sendReceiptEmail(
+            booking,
+            emailButton
+          );
+
+        }
+      );
+
+
+      actions.appendChild(
+        emailButton
+      );
+
+
+      // =================================================
+      // WHATSAPP
+      // =================================================
+
+      const whatsappButton =
+        document.createElement("button");
+
+      whatsappButton.type =
+        "button";
+
+      whatsappButton.className =
+        "secondary";
+
+      whatsappButton.textContent =
+        "WhatsApp";
+
+
+      whatsappButton.addEventListener(
+        "click",
+        function () {
+
+          openWhatsApp(
+            booking
+          );
+
+        }
+      );
+
+
+      actions.appendChild(
+        whatsappButton
+      );
+
+
+      actionTd.appendChild(
+        actions
+      );
+
+
+      tr.appendChild(
+        actionTd
+      );
+
+
+      tbody.appendChild(
+        tr
+      );
 
     }
-
-    tr.appendChild(customerTd);
-
-
-    // Package
-
-    tr.appendChild(
-      cell(booking.package_name)
-    );
-
-
-    // Travel date
-
-    tr.appendChild(
-      cell(formatDate(booking.travel_date))
-    );
-
-
-    // People
-
-    tr.appendChild(
-      cell(booking.people)
-    );
-
-
-    // Payment method
-
-    tr.appendChild(
-      cell(booking.payment_method || "Not submitted")
-    );
-
-
-    // Transaction ID
-
-    tr.appendChild(
-      cell(booking.transaction_id || "—")
-    );
-
-
-    // Payment status
-
-    const paymentTd = document.createElement("td");
-
-    paymentTd.appendChild(
-      createPaymentControls(booking)
-    );
-
-    tr.appendChild(paymentTd);
-
-
-    // Booking status
-
-    const statusTd = document.createElement("td");
-
-    const select = document.createElement("select");
-
-    select.className = "status-select";
-
-    [
-      "pending",
-      "confirmed",
-      "cancelled"
-    ].forEach(function (status) {
-
-      const option = document.createElement("option");
-
-      option.value = status;
-      option.textContent =
-        capitalize(status);
-
-      if (booking.status === status) {
-        option.selected = true;
-      }
-
-      select.appendChild(option);
-
-    });
-
-
-    select.addEventListener("change", async function () {
-
-      const newStatus = select.value;
-
-      select.disabled = true;
-
-      try {
-
-        await api("/admin/bookings", {
-
-          method: "PATCH",
-
-          body: JSON.stringify({
-
-            booking_id: booking.booking_id,
-
-            status: newStatus
-
-          })
-
-        });
-
-        booking.status = newStatus;
-
-        updateStats(bookings);
-
-        showMessage(
-          $("loadMessage"),
-          "Booking status updated."
-        );
-
-      } catch (error) {
-
-        alert(
-          error.message ||
-          "Unable to update booking."
-        );
-
-        select.value =
-          booking.status || "pending";
-
-      } finally {
-
-        select.disabled = false;
-
-      }
-
-    });
-
-
-    statusTd.appendChild(select);
-
-    tr.appendChild(statusTd);
-
-
-    // Received / actions
-
-    const actionTd = document.createElement("td");
-
-    const received = document.createElement("div");
-
-    received.className = "small";
-
-    received.textContent =
-      formatDateTime(booking.created_at);
-
-    actionTd.appendChild(received);
-
-
-    const actions = document.createElement("div");
-
-    actions.className = "admin-actions";
-
-
-    // Receipt
-
-    const receiptButton =
-      document.createElement("button");
-
-    receiptButton.type = "button";
-    receiptButton.className = "secondary";
-    receiptButton.textContent = "Receipt";
-
-    receiptButton.addEventListener(
-      "click",
-      function () {
-        openReceipt(booking.booking_id);
-      }
-    );
-
-    actions.appendChild(receiptButton);
-
-
-    // Email receipt
-
-    const emailButton =
-      document.createElement("button");
-
-    emailButton.type = "button";
-    emailButton.className = "secondary";
-    emailButton.textContent = "Email";
-
-    emailButton.disabled =
-      !booking.email;
-
-    emailButton.addEventListener(
-      "click",
-      function () {
-        sendReceiptEmail(
-          booking,
-          emailButton
-        );
-      }
-    );
-
-    actions.appendChild(emailButton);
-
-
-    // WhatsApp
-
-    const whatsappButton =
-      document.createElement("button");
-
-    whatsappButton.type = "button";
-    whatsappButton.className = "secondary";
-    whatsappButton.textContent = "WhatsApp";
-
-    whatsappButton.addEventListener(
-      "click",
-      function () {
-        openWhatsApp(booking);
-      }
-    );
-
-    actions.appendChild(whatsappButton);
-
-
-    actionTd.appendChild(actions);
-
-    tr.appendChild(actionTd);
-
-
-    tbody.appendChild(tr);
-
-  });
+  );
 
 }
 
 
 // =====================================================
-// CREATE TABLE CELL
+// TABLE CELL
 // =====================================================
 
 function cell(value) {
 
-  const td = document.createElement("td");
+  const td =
+    document.createElement("td");
 
   td.textContent =
     value === null ||
@@ -567,12 +809,15 @@ function cell(value) {
 // PAYMENT CONTROLS
 // =====================================================
 
-function createPaymentControls(booking) {
+function createPaymentControls(
+  booking
+) {
 
   const wrapper =
     document.createElement("div");
 
-  wrapper.className = "payment-controls";
+  wrapper.className =
+    "payment-controls";
 
 
   const status =
@@ -584,22 +829,32 @@ function createPaymentControls(booking) {
       "unpaid"
     );
 
-  wrapper.appendChild(status);
+
+  wrapper.appendChild(
+    status
+  );
 
 
   const buttons =
     document.createElement("div");
 
-  buttons.className = "admin-actions";
+  buttons.className =
+    "admin-actions";
 
 
-  // Paid
+  // =================================================
+  // MARK PAID
+  // =================================================
 
   const paid =
     document.createElement("button");
 
-  paid.type = "button";
-  paid.textContent = "Mark paid";
+  paid.type =
+    "button";
+
+  paid.textContent =
+    "Mark paid";
+
 
   paid.addEventListener(
     "click",
@@ -615,17 +870,28 @@ function createPaymentControls(booking) {
     }
   );
 
-  buttons.appendChild(paid);
+
+  buttons.appendChild(
+    paid
+  );
 
 
-  // Rejected
+  // =================================================
+  // REJECT
+  // =================================================
 
   const rejected =
     document.createElement("button");
 
-  rejected.type = "button";
-  rejected.className = "secondary";
-  rejected.textContent = "Reject";
+  rejected.type =
+    "button";
+
+  rejected.className =
+    "secondary";
+
+  rejected.textContent =
+    "Reject";
+
 
   rejected.addEventListener(
     "click",
@@ -641,10 +907,16 @@ function createPaymentControls(booking) {
     }
   );
 
-  buttons.appendChild(rejected);
+
+  buttons.appendChild(
+    rejected
+  );
 
 
-  wrapper.appendChild(buttons);
+  wrapper.appendChild(
+    buttons
+  );
+
 
   return wrapper;
 
@@ -662,39 +934,52 @@ async function updatePayment(
   buttons
 ) {
 
-  buttons.querySelectorAll("button")
-    .forEach(function (button) {
-      button.disabled = true;
-    });
+  buttons
+    .querySelectorAll("button")
+    .forEach(
+      function (button) {
+
+        button.disabled =
+          true;
+
+      }
+    );
+
 
   try {
 
-    await api("/admin/bookings", {
+    await api(
+      "/admin/bookings",
+      {
+        method: "PATCH",
 
-      method: "PATCH",
+        body: JSON.stringify({
 
-      body: JSON.stringify({
+          booking_id:
+            booking.booking_id,
 
-        booking_id:
-          booking.booking_id,
+          payment_status:
+            newStatus
 
-        payment_status:
-          newStatus
+        })
+      }
+    );
 
-      })
-
-    });
 
     booking.payment_status =
       newStatus;
 
-    statusElement.textContent =
-      capitalize(newStatus);
 
-    showMessage(
-      $("loadMessage"),
-      `Payment marked ${newStatus}.`
-    );
+    statusElement.textContent =
+      capitalize(
+        newStatus
+      );
+
+
+    $("loadMessage")
+      .textContent =
+      `Payment marked ${newStatus}.`;
+
 
   } catch (error) {
 
@@ -705,10 +990,16 @@ async function updatePayment(
 
   } finally {
 
-    buttons.querySelectorAll("button")
-      .forEach(function (button) {
-        button.disabled = false;
-      });
+    buttons
+      .querySelectorAll("button")
+      .forEach(
+        function (button) {
+
+          button.disabled =
+            false;
+
+        }
+      );
 
   }
 
@@ -719,25 +1010,35 @@ async function updatePayment(
 // RECEIPT
 // =====================================================
 
-async function openReceipt(bookingId) {
+async function openReceipt(
+  bookingId
+) {
 
   try {
 
-    const data = await api(
-      `/admin/receipt?booking=${encodeURIComponent(bookingId)}`
-    );
+    const data =
+      await api(
+        `/admin/receipt?booking=${encodeURIComponent(
+          bookingId
+        )}`
+      );
+
 
     if (!data.receipt_url) {
+
       throw new Error(
         "Receipt link was not returned."
       );
+
     }
+
 
     window.open(
       data.receipt_url,
       "_blank",
       "noopener,noreferrer"
     );
+
 
   } catch (error) {
 
@@ -752,7 +1053,7 @@ async function openReceipt(bookingId) {
 
 
 // =====================================================
-// SEND RECEIPT EMAIL
+// EMAIL RECEIPT
 // =====================================================
 
 async function sendReceiptEmail(
@@ -767,12 +1068,14 @@ async function sendReceiptEmail(
     );
 
     return;
-
   }
 
 
-  button.disabled = true;
-  button.textContent = "Sending…";
+  button.disabled =
+    true;
+
+  button.textContent =
+    "Sending…";
 
 
   try {
@@ -788,13 +1091,14 @@ async function sendReceiptEmail(
             booking.booking_id
 
         })
-
       }
     );
+
 
     alert(
       `Receipt sent to ${booking.email}`
     );
+
 
   } catch (error) {
 
@@ -803,10 +1107,14 @@ async function sendReceiptEmail(
       "Unable to send receipt email."
     );
 
+
   } finally {
 
-    button.disabled = false;
-    button.textContent = "Email";
+    button.disabled =
+      false;
+
+    button.textContent =
+      "Email";
 
   }
 
@@ -817,11 +1125,18 @@ async function sendReceiptEmail(
 // WHATSAPP
 // =====================================================
 
-function openWhatsApp(booking) {
+function openWhatsApp(
+  booking
+) {
 
   const phone =
-    String(booking.phone || "")
-      .replace(/\D/g, "");
+    String(
+      booking.phone || ""
+    ).replace(
+      /\D/g,
+      ""
+    );
+
 
   if (!phone) {
 
@@ -861,7 +1176,10 @@ Thank you for choosing RHS TOUR & TRAVELS.`;
 
 
   const url =
-    `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    `https://wa.me/${phone}?text=${encodeURIComponent(
+      message
+    )}`;
+
 
   window.open(
     url,
@@ -876,31 +1194,39 @@ Thank you for choosing RHS TOUR & TRAVELS.`;
 // STATS
 // =====================================================
 
-function updateStats(bookings) {
+function updateStats(
+  bookings
+) {
 
   $("total").textContent =
     bookings.length;
 
+
   $("pending").textContent =
     bookings.filter(
-      b => b.status === "pending"
+      b =>
+        b.status === "pending"
     ).length;
+
 
   $("confirmed").textContent =
     bookings.filter(
-      b => b.status === "confirmed"
+      b =>
+        b.status === "confirmed"
     ).length;
+
 
   $("cancelled").textContent =
     bookings.filter(
-      b => b.status === "cancelled"
+      b =>
+        b.status === "cancelled"
     ).length;
 
 }
 
 
 // =====================================================
-// PACKAGE MANAGEMENT
+// LOAD PACKAGES
 // =====================================================
 
 async function loadPackages() {
@@ -908,15 +1234,21 @@ async function loadPackages() {
   const data =
     await api("/packages");
 
+
   const packages =
-    Array.isArray(data.packages)
+    Array.isArray(
+      data.packages
+    )
       ? data.packages
       : [];
+
 
   const tbody =
     $("packageRows");
 
-  tbody.innerHTML = "";
+
+  tbody.innerHTML =
+    "";
 
 
   if (!packages.length) {
@@ -927,7 +1259,8 @@ async function loadPackages() {
     const td =
       document.createElement("td");
 
-    td.colSpan = 4;
+    td.colSpan =
+      4;
 
     td.textContent =
       "No packages yet.";
@@ -941,84 +1274,127 @@ async function loadPackages() {
   }
 
 
-  packages.forEach(function (p) {
+  packages.forEach(
+    function (p) {
 
-    const tr =
-      document.createElement("tr");
-
-
-    const name =
-      document.createElement("td");
-
-    const strong =
-      document.createElement("strong");
-
-    strong.textContent =
-      p.name || p.id;
-
-    name.appendChild(strong);
-
-    const id =
-      document.createElement("div");
-
-    id.className = "small";
-
-    id.textContent =
-      p.id || "";
-
-    name.appendChild(id);
-
-    tr.appendChild(name);
+      const tr =
+        document.createElement("tr");
 
 
-    const price =
-      document.createElement("td");
+      // Package name
 
-    price.textContent =
-      formatPrice(p.price);
-
-    tr.appendChild(price);
+      const name =
+        document.createElement("td");
 
 
-    tr.appendChild(
-      cell(
-        capitalize(
-          p.category || "—"
+      const strong =
+        document.createElement("strong");
+
+      strong.textContent =
+        p.name ||
+        p.id;
+
+
+      name.appendChild(
+        strong
+      );
+
+
+      const id =
+        document.createElement("div");
+
+      id.className =
+        "small";
+
+      id.textContent =
+        p.id || "";
+
+
+      name.appendChild(
+        id
+      );
+
+
+      tr.appendChild(
+        name
+      );
+
+
+      // Price
+
+      const price =
+        document.createElement("td");
+
+      price.textContent =
+        formatPrice(
+          p.price
+        );
+
+
+      tr.appendChild(
+        price
+      );
+
+
+      // Category
+
+      tr.appendChild(
+        cell(
+          capitalize(
+            p.category ||
+            "—"
+          )
         )
-      )
-    );
+      );
 
 
-    const actions =
-      document.createElement("td");
+      // Actions
 
-    const deleteButton =
-      document.createElement("button");
+      const actions =
+        document.createElement("td");
 
-    deleteButton.type = "button";
 
-    deleteButton.className =
-      "secondary";
+      const deleteButton =
+        document.createElement("button");
 
-    deleteButton.textContent =
-      "Delete";
+      deleteButton.type =
+        "button";
 
-    deleteButton.addEventListener(
-      "click",
-      async function () {
+      deleteButton.className =
+        "secondary";
 
-        await deletePackage(p);
+      deleteButton.textContent =
+        "Delete";
 
-      }
-    );
 
-    actions.appendChild(deleteButton);
+      deleteButton.addEventListener(
+        "click",
+        async function () {
 
-    tr.appendChild(actions);
+          await deletePackage(
+            p
+          );
 
-    tbody.appendChild(tr);
+        }
+      );
 
-  });
+
+      actions.appendChild(
+        deleteButton
+      );
+
+
+      tr.appendChild(
+        actions
+      );
+
+
+      tbody.appendChild(
+        tr
+      );
+
+    }
+  );
 
 }
 
@@ -1033,77 +1409,108 @@ $("packageForm").addEventListener(
 
     event.preventDefault();
 
+
     const message =
       $("packageMessage");
+
 
     message.textContent =
       "Saving package…";
 
 
     const packageId =
-      $("packageId").value.trim();
+      $("packageId")
+        .value
+        .trim();
+
 
     const name =
-      $("packageName").value.trim();
+      $("packageName")
+        .value
+        .trim();
+
 
     const category =
-      $("packageCategory").value;
+      $("packageCategory")
+        .value;
+
 
     const price =
-      $("packagePrice").value;
+      $("packagePrice")
+        .value;
+
 
     const oldPrice =
-      $("packageOldPrice").value;
+      $("packageOldPrice")
+        .value;
+
 
     const tag =
-      $("packageTag").value.trim();
+      $("packageTag")
+        .value
+        .trim();
+
 
     const image =
-      $("packageImage").value.trim();
+      $("packageImage")
+        .value
+        .trim();
+
 
     const description =
-      $("packageDescription").value.trim();
+      $("packageDescription")
+        .value
+        .trim();
 
 
     try {
 
-      await api("/admin/packages", {
+      await api(
+        "/admin/packages",
+        {
+          method: "POST",
 
-        method: "POST",
+          body: JSON.stringify({
 
-        body: JSON.stringify({
+            id:
+              packageId,
 
-          id: packageId,
+            name:
+              name,
 
-          name,
+            category:
+              category,
 
-          category,
+            price:
+              price === ""
+                ? null
+                : Number(price),
 
-          price:
-            price === ""
-              ? null
-              : Number(price),
+            oldPrice:
+              oldPrice === ""
+                ? null
+                : Number(oldPrice),
 
-          oldPrice:
-            oldPrice === ""
-              ? null
-              : Number(oldPrice),
+            tag:
+              tag,
 
-          tag,
+            image:
+              image,
 
-          image,
+            description:
+              description
 
-          description
-
-        })
-
-      });
+          })
+        }
+      );
 
 
       message.textContent =
         "Package added successfully.";
 
+
       clearPackageForm();
+
 
       await loadPackages();
 
@@ -1121,7 +1528,7 @@ $("packageForm").addEventListener(
 
 
 // =====================================================
-// CLEAR PACKAGE FORM
+// CLEAR PACKAGE
 // =====================================================
 
 $("packageCancel").addEventListener(
@@ -1134,7 +1541,8 @@ function clearPackageForm() {
 
   $("packageForm").reset();
 
-  $("packageEditId").value = "";
+  $("packageEditId").value =
+    "";
 
   $("packagePriceLabel").value =
     "From";
@@ -1142,7 +1550,8 @@ function clearPackageForm() {
   $("packageSave").textContent =
     "Add Package";
 
-  $("packageMessage").textContent = "";
+  $("packageMessage").textContent =
+    "";
 
 }
 
@@ -1151,27 +1560,38 @@ function clearPackageForm() {
 // DELETE PACKAGE
 // =====================================================
 
-async function deletePackage(packageItem) {
+async function deletePackage(
+  packageItem
+) {
 
   if (
     !confirm(
-      `Delete "${packageItem.name || packageItem.id}"?`
+      `Delete "${
+        packageItem.name ||
+        packageItem.id
+      }"?`
     )
   ) {
+
     return;
+
   }
 
 
   try {
 
     await api(
-      `/admin/packages?id=${encodeURIComponent(packageItem.id)}`,
+      `/admin/packages?id=${encodeURIComponent(
+        packageItem.id
+      )}`,
       {
         method: "DELETE"
       }
     );
 
+
     await loadPackages();
+
 
   } catch (error) {
 
@@ -1186,23 +1606,31 @@ async function deletePackage(packageItem) {
 
 
 // =====================================================
-// GALLERY
+// LOAD GALLERY
 // =====================================================
 
 async function loadGallery() {
 
   const data =
-    await api("/gallery");
+    await api(
+      "/gallery"
+    );
+
 
   const gallery =
-    Array.isArray(data.gallery)
+    Array.isArray(
+      data.gallery
+    )
       ? data.gallery
       : [];
+
 
   const container =
     $("galleryRows");
 
-  container.innerHTML = "";
+
+  container.innerHTML =
+    "";
 
 
   if (!gallery.length) {
@@ -1215,67 +1643,101 @@ async function loadGallery() {
   }
 
 
-  gallery.forEach(function (item) {
+  gallery.forEach(
+    function (item) {
 
-    const card =
-      document.createElement("div");
-
-    card.className =
-      "gallery-admin-item";
-
-
-    const image =
-      document.createElement("img");
-
-    image.src =
-      item.image_url || "";
-
-    image.alt =
-      item.title || "Gallery image";
-
-    image.loading =
-      "lazy";
+      const card =
+        document.createElement(
+          "div"
+        );
 
 
-    const title =
-      document.createElement("p");
-
-    title.textContent =
-      item.title || "Untitled";
+      card.className =
+        "gallery-admin-item";
 
 
-    const deleteButton =
-      document.createElement("button");
-
-    deleteButton.type =
-      "button";
-
-    deleteButton.className =
-      "secondary";
-
-    deleteButton.textContent =
-      "Delete";
+      const image =
+        document.createElement(
+          "img"
+        );
 
 
-    deleteButton.addEventListener(
-      "click",
-      async function () {
-
-        await deleteGallery(item);
-
-      }
-    );
+      image.src =
+        item.image_url ||
+        "";
 
 
-    card.appendChild(image);
+      image.alt =
+        item.title ||
+        "Gallery image";
 
-    card.appendChild(title);
 
-    card.appendChild(deleteButton);
+      image.loading =
+        "lazy";
 
-    container.appendChild(card);
 
-  });
+      const title =
+        document.createElement(
+          "p"
+        );
+
+
+      title.textContent =
+        item.title ||
+        "Untitled";
+
+
+      const deleteButton =
+        document.createElement(
+          "button"
+        );
+
+
+      deleteButton.type =
+        "button";
+
+
+      deleteButton.className =
+        "secondary";
+
+
+      deleteButton.textContent =
+        "Delete";
+
+
+      deleteButton.addEventListener(
+        "click",
+        async function () {
+
+          await deleteGallery(
+            item
+          );
+
+        }
+      );
+
+
+      card.appendChild(
+        image
+      );
+
+
+      card.appendChild(
+        title
+      );
+
+
+      card.appendChild(
+        deleteButton
+      );
+
+
+      container.appendChild(
+        card
+      );
+
+    }
+  );
 
 }
 
@@ -1290,41 +1752,53 @@ $("galleryForm").addEventListener(
 
     event.preventDefault();
 
+
     const message =
       $("galleryMessage");
+
 
     message.textContent =
       "Saving photo…";
 
 
     const imageUrl =
-      $("galleryImage").value.trim();
+      $("galleryImage")
+        .value
+        .trim();
+
 
     const title =
-      $("galleryCaption").value.trim();
+      $("galleryCaption")
+        .value
+        .trim();
 
 
     try {
 
-      await api("/admin/gallery", {
+      await api(
+        "/admin/gallery",
+        {
+          method: "POST",
 
-        method: "POST",
+          body: JSON.stringify({
 
-        body: JSON.stringify({
+            image_url:
+              imageUrl,
 
-          image_url: imageUrl,
+            title:
+              title
 
-          title
-
-        })
-
-      });
+          })
+        }
+      );
 
 
       message.textContent =
         "Photo added successfully.";
 
+
       clearGalleryForm();
+
 
       await loadGallery();
 
@@ -1342,7 +1816,7 @@ $("galleryForm").addEventListener(
 
 
 // =====================================================
-// CLEAR GALLERY FORM
+// CLEAR GALLERY
 // =====================================================
 
 $("galleryCancel").addEventListener(
@@ -1355,41 +1829,54 @@ function clearGalleryForm() {
 
   $("galleryForm").reset();
 
-  $("galleryEditId").value = "";
+  $("galleryEditId").value =
+    "";
 
   $("gallerySave").textContent =
     "Add Photo";
 
-  $("galleryMessage").textContent = "";
+  $("galleryMessage").textContent =
+    "";
 
 }
 
 
 // =====================================================
-// DELETE GALLERY ITEM
+// DELETE GALLERY
 // =====================================================
 
-async function deleteGallery(item) {
+async function deleteGallery(
+  item
+) {
 
   if (
     !confirm(
-      `Delete "${item.title || "this photo"}"?`
+      `Delete "${
+        item.title ||
+        "this photo"
+      }"?`
     )
   ) {
+
     return;
+
   }
 
 
   try {
 
     await api(
-      `/admin/gallery?id=${encodeURIComponent(item.id)}`,
+      `/admin/gallery?id=${encodeURIComponent(
+        item.id
+      )}`,
       {
         method: "DELETE"
       }
     );
 
+
     await loadGallery();
+
 
   } catch (error) {
 
@@ -1409,11 +1896,14 @@ async function deleteGallery(item) {
 
 function capitalize(value) {
 
-  return String(value || "")
-    .charAt(0)
-    .toUpperCase() +
-    String(value || "")
-      .slice(1);
+  const text =
+    String(value || "");
+
+
+  return (
+    text.charAt(0).toUpperCase() +
+    text.slice(1)
+  );
 
 }
 
@@ -1423,6 +1913,7 @@ function formatDate(value) {
   if (!value) {
     return "—";
   }
+
 
   try {
 
@@ -1450,6 +1941,7 @@ function formatDateTime(value) {
   if (!value) {
     return "—";
   }
+
 
   try {
 
@@ -1481,31 +1973,26 @@ function formatPrice(value) {
     value === undefined ||
     value === ""
   ) {
+
     return "—";
+
   }
+
 
   const number =
     Number(value);
 
+
   if (
     Number.isNaN(number)
   ) {
+
     return String(value);
+
   }
+
 
   return `৳${number.toLocaleString("en-BD")}`;
-
-}
-
-
-function showMessage(element, message) {
-
-  if (!element) {
-    return;
-  }
-
-  element.textContent =
-    message || "";
 
 }
 
