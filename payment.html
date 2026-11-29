@@ -1,1 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
+  <title>Payment — RHS TOUR AND TRAVELS</title>
+
+  <meta name="theme-color" content="#0b3b35">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    body {
+      background: #f5f7f6;
+    }
+
+    .payment-page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 40px 18px 70px;
+    }
+
+    .payment-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .payment-header h1 {
+      margin-bottom: 8px;
+    }
+
+    .payment-header p {
+      color: #666;
+    }
+
+    .payment-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+
+    .booking-summary {
+      display: grid;
+      gap: 12px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .summary-row:last-child {
+      border-bottom: 0;
+    }
+
+    .summary-label {
+      color: #777;
+    }
+
+    .summary-value {
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .amount-box {
+      background: #eef8f5;
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    .amount-box small {
+      display: block;
+      color: #666;
+      margin-bottom: 5px;
+    }
+
+    .amount {
+      font-size: 32px;
+      font-weight: 800;
+    }
+
+    .payment-methods {
+      display: grid;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .payment-method {
+      width: 100%;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 14px;
+      padding: 17px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 16px;
+      transition: .2s;
+    }
+
+    .payment-method:hover {
+      border-color: #0b3b35;
+      transform: translateY(-1px);
+    }
+
+    .payment-method strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .payment-method span {
+      color: #777;
+      font-size: 14px;
+    }
+
+    .payment-method.selected {
+      border: 2px solid #0b3b35;
+      background: #f1faf7;
+    }
+
+    .payment-details {
+      display: none;
+      margin-top: 18px;
+      padding: 18px;
+      background: #fafafa;
+      border-radius: 14px;
+    }
+
+    .payment-details.active {
+      display: block;
+    }
+
+    .payment-details h3 {
+      margin-top: 0;
+    }
+
+    .payment-info {
+      line-height: 1.7;
+    }
+
+    .copy-box {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .copy-box input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: white;
+      font-weight: 700;
+    }
+
+    .copy-box button {
+      border: 0;
+      padding: 0 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #0b3b35;
+      color: white;
+    }
+
+    .qr-box {
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    .qr-box img {
+      max-width: 240px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid #ddd;
+    }
+
+    .notice {
+      background: #fff8e6;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 15px;
+      color: #725500;
+      font-size: 14px;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-bottom: 20px;
+      text-decoration: none;
+      color: #0b3b35;
+      font-weight: 700;
+    }
+
+    #paymentStatus {
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 10px;
+      display: none;
+    }
+
+    #paymentStatus.show {
+      display: block;
+    }
+
+    @media (max-width: 600px) {
+      .payment-page {
+        padding-top: 25px;
+      }
+
+      .payment-card {
+        padding: 18px;
+      }
+
+      .summary-row {
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .summary-value {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<main class="payment-page">
+
+  <a href="/" class="back-link">← Back to website</a>
+
+  <div class="payment-header">
+    <h1>Complete Your Payment</h1>
+    <p>RHS TOUR AND TRAVELS</p>
+  </div>
+
+  <section class="payment-card">
+
+    <h2>Booking Summary</h2>
+
+    <div class="booking-summary">
+
+      <div class="summary-row">
+        <span class="summary-label">Booking ID</span>
+        <span class="summary-value" id="bookingId">—</span>
+      </div>
+
+      <div class="summary-row">
+        <span class="summary-label">Package</span>
+        <span class="summary-value" id="packageName">—</span>
+      </div>
+
+      <div class="summary-row">
+        <span class="summary-label">Name</span>
+        <span class="summary-value" id="customerName">—</span>
+      </div>
+
+      <div class="summary-row">
+        <span class="summary-label">Phone</span>
+        <span class="summary-value" id="customerPhone">—</span>
+      </div>
+
+    </div>
+
+    <div class="amount-box">
+      <small>Advance Payment</small>
+      <div class="amount" id="paymentAmount">৳0</div>
+    </div>
+
+  </section>
+
+
+  <section class="payment-card">
+
+    <h2>Choose Payment Method</h2>
+
+    <div class="payment-methods">
+
+      <button class="payment-method" data-method="bkash">
+        <strong>🟣 bKash</strong>
+        <span>Pay using your bKash account</span>
+      </button>
+
+      <button class="payment-method" data-method="nagad">
+        <strong>🟠 Nagad</strong>
+        <span>Pay using your Nagad account</span>
+      </button>
+
+      <button class="payment-method" data-method="bank">
+        <strong>🏦 Bank Payment</strong>
+        <span>Pay directly to our bank account</span>
+      </button>
+
+      <button class="payment-method" data-method="qr">
+        <strong>🇧🇩 Bangla QR</strong>
+        <span>Scan the QR code using a supported banking/payment app</span>
+      </button>
+
+    </div>
+
+
+    <!-- bKash -->
+
+    <div class="payment-details" id="bkashDetails">
+
+      <h3>🟣 bKash Payment</h3>
+
+      <div class="payment-info">
+
+        <p>
+          Send the required amount to our official bKash number.
+        </p>
+
+        <div class="copy-box">
+          <input
+            id="bkashNumber"
+            value="YOUR_BKASH_NUMBER"
+            readonly
+          >
+          <button onclick="copyNumber('bkashNumber')">
+            Copy
+          </button>
+        </div>
+
+        <p>
+          After payment, keep your bKash transaction ID.
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- Nagad -->
+
+    <div class="payment-details" id="nagadDetails">
+
+      <h3>🟠 Nagad Payment</h3>
+
+      <div class="payment-info">
+
+        <p>
+          Send the required amount to our official Nagad number.
+        </p>
+
+        <div class="copy-box">
+          <input
+            id="nagadNumber"
+            value="YOUR_NAGAD_NUMBER"
+            readonly
+          >
+          <button onclick="copyNumber('nagadNumber')">
+            Copy
+          </button>
+        </div>
+
+        <p>
+          After payment, keep your Nagad transaction ID.
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- Bank -->
+
+    <div class="payment-details" id="bankDetails">
+
+      <h3>🏦 Bank Payment</h3>
+
+      <div class="payment-info">
+
+        <p><strong>Bank:</strong> YOUR BANK NAME</p>
+        <p><strong>Account Name:</strong> RHS TOUR AND TRAVELS</p>
+        <p><strong>Account Number:</strong> YOUR ACCOUNT NUMBER</p>
+        <p><strong>Branch:</strong> YOUR BRANCH</p>
+        <p><strong>Routing Number:</strong> YOUR ROUTING NUMBER</p>
+
+        <div class="notice">
+          Please use your booking ID as the payment reference when making the bank payment.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- Bangla QR -->
+
+    <div class="payment-details" id="qrDetails">
+
+      <h3>🇧🇩 Bangla QR</h3>
+
+      <p>
+        Scan the QR code using a supported banking or payment app.
+      </p>
+
+      <div class="qr-box">
+
+        <!-- Replace this with your real Bangla QR image -->
+
+        <img
+          src="https://placehold.co/500x500?text=Bangla+QR"
+          alt="Bangla QR"
+        >
+
+      </div>
+
+      <div class="notice">
+        After payment, keep your transaction ID for verification.
+      </div>
+
+    </div>
+
+
+    <div id="paymentStatus"></div>
+
+  </section>
+
+</main>
+
+
+<script>
+
+  const params = new URLSearchParams(window.location.search);
+
+  const bookingId = params.get("booking") || "";
+  const packageName = params.get("package") || "";
+  const amount = Number(params.get("amount") || 0);
+  const name = params.get("name") || "";
+  const phone = params.get("phone") || "";
+
+
+  document.getElementById("bookingId").textContent =
+    bookingId || "—";
+
+  document.getElementById("packageName").textContent =
+    packageName || "—";
+
+  document.getElementById("customerName").textContent =
+    name || "—";
+
+  document.getElementById("customerPhone").textContent =
+    phone || "—";
+
+  document.getElementById("paymentAmount").textContent =
+    amount
+      ? "৳" + amount.toLocaleString("en-BD")
+      : "Amount to be confirmed";
+
+
+  const methods =
+    document.querySelectorAll(".payment-method");
+
+  const details =
+    document.querySelectorAll(".payment-details");
+
+
+  methods.forEach(button => {
+
+    button.addEventListener("click", () => {
+
+      const method = button.dataset.method;
+
+      methods.forEach(item =>
+        item.classList.remove("selected")
+      );
+
+      details.forEach(item =>
+        item.classList.remove("active")
+      );
+
+      button.classList.add("selected");
+
+      const target =
+        document.getElementById(method + "Details");
+
+      if (target) {
+        target.classList.add("active");
+      }
+
+    });
+
+  });
+
+
+  function copyNumber(id) {
+
+    const input =
+      document.getElementById(id);
+
+    navigator.clipboard.writeText(input.value);
+
+    const oldText =
+      event.target.textContent;
+
+    event.target.textContent = "Copied!";
+
+    setTimeout(() => {
+      event.target.textContent = oldText;
+    }, 1500);
+
+  }
+
+</script>
+
+</body>
+</html>
