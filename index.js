@@ -2,6 +2,9 @@ const encoder = new TextEncoder();
 
 const SESSION_SECONDS = 8 * 60 * 60;
 
+// Receipt links remain valid for 1 year
+const RECEIPT_SECONDS = 365 * 24 * 60 * 60;
+
 
 // =====================================================
 // JSON RESPONSE
@@ -87,7 +90,7 @@ async function sign(value, secret) {
 
 
 // =====================================================
-// CREATE TOKEN
+// CREATE ADMIN TOKEN
 // =====================================================
 
 async function makeToken(env) {
@@ -112,10 +115,130 @@ async function makeToken(env) {
 
 
 // =====================================================
-// CHECK SESSION
+// CREATE RECEIPT TOKEN
 // =====================================================
 
-async function validSession(request, env) {
+async function makeReceiptToken(
+  env,
+  bookingId
+) {
+  const payload = b64(
+    encoder.encode(
+      JSON.stringify({
+        bid: bookingId,
+        exp:
+          Math.floor(Date.now() / 1000) +
+          RECEIPT_SECONDS
+      })
+    )
+  );
+
+  const signature = await sign(
+    "receipt." + payload,
+    env.SESSION_SECRET
+  );
+
+  return payload + "." + signature;
+}
+
+
+// =====================================================
+// VERIFY RECEIPT TOKEN
+// =====================================================
+
+async function verifyReceiptToken(
+  token,
+  env
+) {
+  if (
+    !token ||
+    !env.SESSION_SECRET
+  ) {
+    return null;
+  }
+
+  const parts = token.split(".");
+
+  if (parts.length !== 2) {
+    return null;
+  }
+
+  const payload = parts[0];
+  const signature = parts[1];
+
+  if (!payload || !signature) {
+    return null;
+  }
+
+  const expected =
+    await sign(
+      "receipt." + payload,
+      env.SESSION_SECRET
+    );
+
+  if (
+    signature.length !==
+    expected.length
+  ) {
+    return null;
+  }
+
+  let difference = 0;
+
+  for (
+    let i = 0;
+    i < signature.length;
+    i++
+  ) {
+    difference |=
+      signature.charCodeAt(i) ^
+      expected.charCodeAt(i);
+  }
+
+  if (difference !== 0) {
+    return null;
+  }
+
+  try {
+    const decoded = atob(
+      payload
+        .replace(/-/g, "+")
+        .replace(/_/g, "/")
+    );
+
+    const data =
+      JSON.parse(decoded);
+
+    if (
+      !data.bid ||
+      !data.exp
+    ) {
+      return null;
+    }
+
+    if (
+      data.exp <=
+      Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+
+    return data.bid;
+
+  } catch (error) {
+    return null;
+  }
+}
+
+
+// =====================================================
+// CHECK ADMIN SESSION
+// =====================================================
+
+async function validSession(
+  request,
+  env
+) {
   if (!env.SESSION_SECRET) {
     return false;
   }
@@ -125,7 +248,8 @@ async function validSession(request, env) {
     "rhs_admin"
   );
 
-  const parts = token.split(".");
+  const parts =
+    token.split(".");
 
   if (parts.length !== 2) {
     return false;
@@ -138,12 +262,16 @@ async function validSession(request, env) {
     return false;
   }
 
-  const expected = await sign(
-    payload,
-    env.SESSION_SECRET
-  );
+  const expected =
+    await sign(
+      payload,
+      env.SESSION_SECRET
+    );
 
-  if (signature.length !== expected.length) {
+  if (
+    signature.length !==
+    expected.length
+  ) {
     return false;
   }
 
@@ -170,9 +298,13 @@ async function validSession(request, env) {
         .replace(/_/g, "/")
     );
 
-    const data = JSON.parse(decoded);
+    const data =
+      JSON.parse(decoded);
 
-    if (data.email !== env.ADMIN_EMAIL) {
+    if (
+      data.email !==
+      env.ADMIN_EMAIL
+    ) {
       return false;
     }
 
@@ -226,8 +358,14 @@ async function body(request) {
 // CLEAN INPUT
 // =====================================================
 
-function clean(value, max = 300) {
-  if (typeof value !== "string") {
+function clean(
+  value,
+  max = 300
+) {
+  if (
+    typeof value !==
+    "string"
+  ) {
     return "";
   }
 
@@ -245,13 +383,14 @@ async function handleApi(
   request,
   env
 ) {
-  const url = new URL(
-    request.url
-  );
+  const url =
+    new URL(request.url);
 
-  const path = url.pathname;
+  const path =
+    url.pathname;
 
-  const method = request.method;
+  const method =
+    request.method;
 
 
   // ===================================================
@@ -262,36 +401,57 @@ async function handleApi(
     path === "/api/bookings" &&
     method === "POST"
   ) {
-    const data = await body(
-      request
-    );
+    const data =
+      await body(request);
 
     if (!data) {
       return json({
-        error: "Invalid request."
+        error:
+          "Invalid request."
       }, 400);
     }
 
     const packageId =
-      clean(data.packageId, 60);
+      clean(
+        data.packageId,
+        60
+      );
 
     const packageName =
-      clean(data.packageName, 120);
+      clean(
+        data.packageName,
+        120
+      );
 
     const name =
-      clean(data.name, 120);
+      clean(
+        data.name,
+        120
+      );
 
     const phone =
-      clean(data.phone, 30);
+      clean(
+        data.phone,
+        30
+      );
 
     const date =
-      clean(data.date, 10);
+      clean(
+        data.date,
+        10
+      );
 
     const email =
-      clean(data.email, 160);
+      clean(
+        data.email,
+        160
+      );
 
     const message =
-      clean(data.message, 1000);
+      clean(
+        data.message,
+        1000
+      );
 
     const people =
       Number(data.people);
@@ -351,7 +511,8 @@ async function handleApi(
 
     return json({
       ok: true,
-      bookingId: bookingId
+      bookingId:
+        bookingId
     }, 201);
   }
 
@@ -377,14 +538,22 @@ async function handleApi(
 
 
     const bookingId =
-      clean(data.bookingId, 50);
+      clean(
+        data.bookingId,
+        50
+      );
 
     const paymentMethod =
-      clean(data.paymentMethod, 30)
-        .toLowerCase();
+      clean(
+        data.paymentMethod,
+        30
+      ).toLowerCase();
 
     const transactionId =
-      clean(data.transactionId, 100);
+      clean(
+        data.transactionId,
+        100
+      );
 
 
     const allowedMethods = [
@@ -438,7 +607,8 @@ async function handleApi(
 
 
     if (
-      booking.payment_status === "paid"
+      booking.payment_status ===
+      "paid"
     ) {
       return json({
         error:
@@ -460,7 +630,9 @@ async function handleApi(
       .run();
 
 
-    if (!result.meta.changes) {
+    if (
+      !result.meta.changes
+    ) {
       return json({
         error:
           "Could not save payment confirmation."
@@ -472,6 +644,123 @@ async function handleApi(
       ok: true,
       message:
         "Payment confirmation submitted successfully."
+    });
+  }
+
+
+  // ===================================================
+  // PUBLIC RECEIPT
+  // ===================================================
+
+  if (
+    path === "/api/receipt" &&
+    method === "GET"
+  ) {
+    const token =
+      url.searchParams.get(
+        "token"
+      );
+
+    const bookingId =
+      await verifyReceiptToken(
+        token,
+        env
+      );
+
+
+    if (!bookingId) {
+      return json({
+        error:
+          "This receipt link is invalid or expired."
+      }, 401);
+    }
+
+
+    const booking =
+      await env.DB.prepare(
+        "SELECT booking_id,package_id,package_name,customer_name,phone,travel_date,people,email,message,status,payment_method,transaction_id,payment_status,payment_submitted_at,created_at FROM bookings WHERE booking_id=?"
+      )
+      .bind(
+        bookingId
+      )
+      .first();
+
+
+    if (!booking) {
+      return json({
+        error:
+          "Booking not found."
+      }, 404);
+    }
+
+
+    // Receipt is only available after
+    // both payment and booking confirmation.
+    if (
+      booking.payment_status !==
+      "paid" ||
+      booking.status !==
+      "confirmed"
+    ) {
+      return json({
+        error:
+          "This booking is not confirmed yet."
+      }, 403);
+    }
+
+
+    return json({
+      ok: true,
+
+      receipt: {
+        receiptNumber:
+          booking.booking_id,
+
+        bookingId:
+          booking.booking_id,
+
+        packageId:
+          booking.package_id,
+
+        packageName:
+          booking.package_name,
+
+        customerName:
+          booking.customer_name,
+
+        phone:
+          booking.phone,
+
+        email:
+          booking.email || "",
+
+        travelDate:
+          booking.travel_date,
+
+        people:
+          booking.people,
+
+        message:
+          booking.message || "",
+
+        paymentMethod:
+          booking.payment_method,
+
+        transactionId:
+          booking.transaction_id,
+
+        paymentStatus:
+          booking.payment_status,
+
+        paymentSubmittedAt:
+          booking.payment_submitted_at,
+
+        bookingCreatedAt:
+          booking.created_at,
+
+        bookingStatus:
+          booking.status
+      }
     });
   }
 
@@ -501,11 +790,14 @@ async function handleApi(
 
 
     const email =
-      clean(data?.email, 160)
-        .toLowerCase();
+      clean(
+        data?.email,
+        160
+      ).toLowerCase();
 
     const password =
-      typeof data?.password === "string"
+      typeof data?.password ===
+      "string"
         ? data.password
         : "";
 
@@ -561,7 +853,8 @@ async function handleApi(
 
 
     return json({
-      error: "Please sign in."
+      error:
+        "Please sign in."
     }, 401);
   }
 
@@ -581,7 +874,10 @@ async function handleApi(
       200,
       {
         "set-cookie":
-          sessionCookie("", 0)
+          sessionCookie(
+            "",
+            0
+          )
       }
     );
   }
@@ -658,7 +954,8 @@ async function handleApi(
     // =================================================
 
     if (
-      path === "/api/admin/bookings" &&
+      path ===
+        "/api/admin/bookings" &&
       method === "GET"
     ) {
       const result =
@@ -670,6 +967,102 @@ async function handleApi(
       return json({
         bookings:
           result.results || []
+      });
+    }
+
+
+    // =================================================
+    // GET RECEIPT LINK
+    // =================================================
+
+    if (
+      path.startsWith(
+        "/api/admin/bookings/"
+      ) &&
+      path.endsWith(
+        "/receipt"
+      ) &&
+      method === "GET"
+    ) {
+      const base =
+        "/api/admin/bookings/";
+
+      const bookingId =
+        decodeURIComponent(
+          path.slice(
+            base.length,
+            -"/receipt".length
+          )
+        );
+
+
+      const booking =
+        await env.DB.prepare(
+          "SELECT booking_id,status,payment_status FROM bookings WHERE booking_id=?"
+        )
+        .bind(
+          bookingId
+        )
+        .first();
+
+
+      if (!booking) {
+        return json({
+          error:
+            "Booking not found."
+        }, 404);
+      }
+
+
+      if (
+        booking.payment_status !==
+        "paid"
+      ) {
+        return json({
+          error:
+            "Payment must be marked as paid first."
+        }, 400);
+      }
+
+
+      if (
+        booking.status !==
+        "confirmed"
+      ) {
+        return json({
+          error:
+            "Booking must be confirmed first."
+        }, 400);
+      }
+
+
+      const token =
+        await makeReceiptToken(
+          env,
+          booking.booking_id
+        );
+
+
+      const receiptUrl =
+        new URL(
+          "/receipt.html",
+          request.url
+        );
+
+      receiptUrl.searchParams.set(
+        "token",
+        token
+      );
+
+
+      return json({
+        ok: true,
+
+        receiptUrl:
+          receiptUrl.toString(),
+
+        token:
+          token
       });
     }
 
@@ -708,10 +1101,14 @@ async function handleApi(
 
 
       if (
-        paymentStatus !== "unpaid" &&
-        paymentStatus !== "submitted" &&
-        paymentStatus !== "paid" &&
-        paymentStatus !== "rejected"
+        paymentStatus !==
+          "unpaid" &&
+        paymentStatus !==
+          "submitted" &&
+        paymentStatus !==
+          "paid" &&
+        paymentStatus !==
+          "rejected"
       ) {
         return json({
           error:
@@ -731,7 +1128,9 @@ async function handleApi(
         .run();
 
 
-      if (!result.meta.changes) {
+      if (
+        !result.meta.changes
+      ) {
         return json({
           error:
             "Booking not found."
@@ -756,12 +1155,16 @@ async function handleApi(
       !path.endsWith(
         "/payment"
       ) &&
+      !path.endsWith(
+        "/receipt"
+      ) &&
       method === "PATCH"
     ) {
       const bookingId =
         decodeURIComponent(
           path.slice(
-            "/api/admin/bookings/".length
+            "/api/admin/bookings/"
+              .length
           )
         );
 
@@ -797,7 +1200,9 @@ async function handleApi(
         .run();
 
 
-      if (!result.meta.changes) {
+      if (
+        !result.meta.changes
+      ) {
         return json({
           error:
             "Booking not found."
@@ -816,7 +1221,8 @@ async function handleApi(
     // =================================================
 
     if (
-      path === "/api/admin/packages" &&
+      path ===
+        "/api/admin/packages" &&
       method === "POST"
     ) {
       const data =
@@ -824,26 +1230,46 @@ async function handleApi(
 
 
       const id =
-        clean(data?.id, 60);
+        clean(
+          data?.id,
+          60
+        );
 
       const name =
-        clean(data?.name, 120);
+        clean(
+          data?.name,
+          120
+        );
 
       const category =
-        clean(data?.category, 30);
+        clean(
+          data?.category,
+          30
+        );
 
       const image =
-        clean(data?.image, 1000);
+        clean(
+          data?.image,
+          1000
+        );
 
       const description =
-        clean(data?.description, 1000);
+        clean(
+          data?.description,
+          1000
+        );
 
       const tag =
-        clean(data?.tag, 80);
+        clean(
+          data?.tag,
+          80
+        );
 
       const priceLabel =
-        clean(data?.priceLabel, 40) ||
-        "From";
+        clean(
+          data?.priceLabel,
+          40
+        ) || "From";
 
 
       const price =
@@ -947,7 +1373,8 @@ async function handleApi(
       const id =
         decodeURIComponent(
           path.slice(
-            "/api/admin/packages/".length
+            "/api/admin/packages/"
+              .length
           )
         );
 
@@ -957,23 +1384,40 @@ async function handleApi(
 
 
       const name =
-        clean(data?.name, 120);
+        clean(
+          data?.name,
+          120
+        );
 
       const category =
-        clean(data?.category, 30);
+        clean(
+          data?.category,
+          30
+        );
 
       const image =
-        clean(data?.image, 1000);
+        clean(
+          data?.image,
+          1000
+        );
 
       const description =
-        clean(data?.description, 1000);
+        clean(
+          data?.description,
+          1000
+        );
 
       const tag =
-        clean(data?.tag, 80);
+        clean(
+          data?.tag,
+          80
+        );
 
       const priceLabel =
-        clean(data?.priceLabel, 40) ||
-        "From";
+        clean(
+          data?.priceLabel,
+          40
+        ) || "From";
 
 
       const price =
@@ -1049,7 +1493,9 @@ async function handleApi(
         .run();
 
 
-      if (!result.meta.changes) {
+      if (
+        !result.meta.changes
+      ) {
         return json({
           error:
             "Package not found."
@@ -1076,7 +1522,8 @@ async function handleApi(
       const id =
         decodeURIComponent(
           path.slice(
-            "/api/admin/packages/".length
+            "/api/admin/packages/"
+              .length
           )
         );
 
@@ -1089,7 +1536,9 @@ async function handleApi(
         .run();
 
 
-      if (!result.meta.changes) {
+      if (
+        !result.meta.changes
+      ) {
         return json({
           error:
             "Package not found."
@@ -1108,7 +1557,8 @@ async function handleApi(
     // =================================================
 
     if (
-      path === "/api/admin/gallery" &&
+      path ===
+        "/api/admin/gallery" &&
       method === "POST"
     ) {
       const data =
@@ -1116,13 +1566,22 @@ async function handleApi(
 
 
       const image =
-        clean(data?.image, 1000);
+        clean(
+          data?.image,
+          1000
+        );
 
       const caption =
-        clean(data?.caption, 200);
+        clean(
+          data?.caption,
+          200
+        );
 
 
-      if (!image || !caption) {
+      if (
+        !image ||
+        !caption
+      ) {
         return json({
           error:
             "Image URL and caption are required."
@@ -1163,7 +1622,8 @@ async function handleApi(
       const id =
         Number(
           path.slice(
-            "/api/admin/gallery/".length
+            "/api/admin/gallery/"
+              .length
           )
         );
 
@@ -1173,10 +1633,16 @@ async function handleApi(
 
 
       const image =
-        clean(data?.image, 1000);
+        clean(
+          data?.image,
+          1000
+        );
 
       const caption =
-        clean(data?.caption, 200);
+        clean(
+          data?.caption,
+          200
+        );
 
 
       if (
@@ -1204,7 +1670,9 @@ async function handleApi(
         .run();
 
 
-      if (!result.meta.changes) {
+      if (
+        !result.meta.changes
+      ) {
         return json({
           error:
             "Photo not found."
@@ -1231,7 +1699,8 @@ async function handleApi(
       const id =
         Number(
           path.slice(
-            "/api/admin/gallery/".length
+            "/api/admin/gallery/"
+              .length
           )
         );
 
@@ -1255,7 +1724,9 @@ async function handleApi(
         .run();
 
 
-      if (!result.meta.changes) {
+      if (
+        !result.meta.changes
+      ) {
         return json({
           error:
             "Photo not found."
@@ -1293,7 +1764,10 @@ async function handleApi(
 // =====================================================
 
 export default {
-  async fetch(request, env) {
+  async fetch(
+    request,
+    env
+  ) {
     const url =
       new URL(request.url);
 
