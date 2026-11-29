@@ -2,6 +2,7 @@ const encoder = new TextEncoder();
 
 const SESSION_SECONDS = 8 * 60 * 60;
 
+// Receipt links remain valid for 1 year
 const RECEIPT_SECONDS =
   365 * 24 * 60 * 60;
 
@@ -23,10 +24,7 @@ function json(
 
       headers: {
         "content-type":
-          "application/json; charset=utf-8",
-
-        "cache-control":
-          "no-store",
+          "application/json;charset=UTF-8",
 
         ...headers
       }
@@ -37,85 +35,59 @@ function json(
 
 
 // =====================================================
-// HTML RESPONSE
+// HMAC
 // =====================================================
 
-function html(
-  body,
-  status = 200,
-  headers = {}
+async function hmac(
+  secret,
+  value
 ) {
 
-  return new Response(
-    body,
-    {
-      status,
+  const cleanSecret =
+    String(secret || "").trim();
 
-      headers: {
-        "content-type":
-          "text/html; charset=utf-8",
+  const key =
+    await crypto.subtle.importKey(
+      "raw",
 
-        ...headers
-      }
-    }
-  );
+      encoder.encode(
+        cleanSecret
+      ),
 
-}
+      {
+        name: "HMAC",
+        hash: "SHA-256"
+      },
 
+      false,
 
-// =====================================================
-// CLEAN
-// =====================================================
-
-function clean(
-  value,
-  max = 500
-) {
-
-  if (
-    value === null ||
-    value === undefined
-  ) {
-
-    return "";
-
-  }
-
-  return String(value)
-    .trim()
-    .slice(0, max);
-
-}
-
-
-// =====================================================
-// RANDOM ID
-// =====================================================
-
-function randomId(
-  length = 8
-) {
-
-  const bytes =
-    crypto.getRandomValues(
-      new Uint8Array(length)
+      ["sign"]
     );
 
-  return Array.from(bytes)
+  const signature =
+    await crypto.subtle.sign(
+      "HMAC",
+      key,
+      encoder.encode(value)
+    );
+
+  return Array
+    .from(
+      new Uint8Array(signature)
+    )
     .map(
       byte =>
         byte
           .toString(16)
           .padStart(2, "0")
     )
-    .join("")
-    .slice(0, length);
+    .join("");
 
 }
 
 
 // =====================================================
-// SAFE EQUAL
+// SAFE STRING COMPARISON
 // =====================================================
 
 function safeEqual(
@@ -133,8 +105,7 @@ function safeEqual(
   }
 
   if (
-    a.length !==
-    b.length
+    a.length !== b.length
   ) {
 
     return false;
@@ -161,54 +132,7 @@ function safeEqual(
 
 
 // =====================================================
-// HMAC
-// =====================================================
-
-async function hmac(
-  secret,
-  value
-) {
-
-  const cleanSecret =
-    String(
-      secret || ""
-    ).trim();
-
-  const key =
-    await crypto.subtle.importKey(
-      "raw",
-      encoder.encode(cleanSecret),
-      {
-        name: "HMAC",
-        hash: "SHA-256"
-      },
-      false,
-      ["sign"]
-    );
-
-  const signature =
-    await crypto.subtle.sign(
-      "HMAC",
-      key,
-      encoder.encode(value)
-    );
-
-  return Array.from(
-    new Uint8Array(signature)
-  )
-    .map(
-      byte =>
-        byte
-          .toString(16)
-          .padStart(2, "0")
-    )
-    .join("");
-
-}
-
-
-// =====================================================
-// SESSION TOKEN
+// CREATE SESSION TOKEN
 // =====================================================
 
 async function createSession(
@@ -222,9 +146,7 @@ async function createSession(
     );
 
   const normalizedEmail =
-    String(
-      email || ""
-    )
+    String(email || "")
       .trim()
       .toLowerCase();
 
@@ -245,59 +167,20 @@ async function createSession(
 
 
 // =====================================================
-// GET COOKIE
-// =====================================================
-
-function getCookie(
-  request,
-  name
-) {
-
-  const cookieHeader =
-    request.headers.get(
-      "cookie"
-    );
-
-  if (!cookieHeader) {
-    return "";
-  }
-
-  const cookies =
-    cookieHeader.split(";");
-
-  for (const cookie of cookies) {
-
-    const index =
-      cookie.indexOf("=");
-
-    if (index === -1) {
-      continue;
-    }
-
-    const key =
-      cookie
-        .slice(0, index)
-        .trim();
-
-    if (key !== name) {
-      continue;
-    }
-
-    return decodeURIComponent(
-      cookie
-        .slice(index + 1)
-        .trim()
-    );
-
-  }
-
-  return "";
-
-}
-
-
-// =====================================================
 // VERIFY SESSION TOKEN
+// =====================================================
+//
+// IMPORTANT:
+// Email addresses can contain dots.
+// Example:
+// rhsgaming87@gmail.com
+//
+// Therefore we MUST NOT assume that
+// decoded.split(".") contains exactly 3 parts.
+//
+// The LAST part is the signature.
+// The SECOND-LAST part is the timestamp.
+// Everything before that is the email.
 // =====================================================
 
 async function verifyToken(
@@ -308,7 +191,9 @@ async function verifyToken(
   try {
 
     if (!token) {
+
       return false;
+
     }
 
     const decoded =
@@ -318,21 +203,32 @@ async function verifyToken(
       decoded.split(".");
 
     if (
-      parts.length !== 3
+      parts.length < 3
     ) {
 
       return false;
 
     }
 
-    const email =
-      parts[0];
+    const signature =
+      parts[
+        parts.length - 1
+      ];
 
     const timestamp =
-      Number(parts[1]);
+      Number(
+        parts[
+          parts.length - 2
+        ]
+      );
 
-    const signature =
-      parts[2];
+    const email =
+      parts
+        .slice(
+          0,
+          parts.length - 2
+        )
+        .join(".");
 
     if (
       !email ||
@@ -349,16 +245,17 @@ async function verifyToken(
         Date.now() / 1000
       );
 
-    // Token cannot be from the future.
+    // Token from the future
     if (
-      timestamp > now + 60
+      timestamp >
+      now + 60
     ) {
 
       return false;
 
     }
 
-    // Token expired.
+    // Token expired
     if (
       now - timestamp >
       SESSION_SECONDS
@@ -392,7 +289,113 @@ async function verifyToken(
 
 
 // =====================================================
-// VERIFY SESSION
+// GET TOKEN FROM REQUEST
+// =====================================================
+
+function getBearerToken(
+  request
+) {
+
+  const authorization =
+    request.headers.get(
+      "Authorization"
+    );
+
+  if (
+    !authorization
+  ) {
+
+    return null;
+
+  }
+
+  if (
+    !authorization
+      .startsWith("Bearer ")
+  ) {
+
+    return null;
+
+  }
+
+  return authorization
+    .slice(7)
+    .trim();
+
+}
+
+
+// =====================================================
+// GET COOKIE
+// =====================================================
+
+function getCookie(
+  request,
+  name
+) {
+
+  const cookieHeader =
+    request.headers.get(
+      "Cookie"
+    );
+
+  if (
+    !cookieHeader
+  ) {
+
+    return null;
+
+  }
+
+  const cookies =
+    cookieHeader
+      .split(";")
+      .map(
+        item => item.trim()
+      );
+
+  for (
+    const cookie of cookies
+  ) {
+
+    const index =
+      cookie.indexOf("=");
+
+    if (
+      index === -1
+    ) {
+
+      continue;
+
+    }
+
+    const key =
+      cookie
+        .slice(0, index)
+        .trim();
+
+    const value =
+      cookie
+        .slice(index + 1)
+        .trim();
+
+    if (
+      key === name
+    ) {
+
+      return value;
+
+    }
+
+  }
+
+  return null;
+
+}
+
+
+// =====================================================
+// VERIFY ADMIN SESSION
 // =====================================================
 
 async function verifySession(
@@ -400,38 +403,799 @@ async function verifySession(
   env
 ) {
 
-  try {
+  // First check Authorization header
+  const bearerToken =
+    getBearerToken(
+      request
+    );
 
-    // -------------------------------------------------
-    // FIRST: AUTHORIZATION HEADER
-    // -------------------------------------------------
+  if (
+    bearerToken
+  ) {
 
-    const auth =
-      request.headers.get(
-        "authorization"
+    const valid =
+      await verifyToken(
+        bearerToken,
+        env
       );
 
-    if (auth) {
+    if (
+      valid
+    ) {
 
-      if (
-        auth
-          .toLowerCase()
-          .startsWith("bearer ")
-      ) {
+      return true;
 
-        const token =
-          auth
-            .slice(7)
-            .trim();
+    }
+
+  }
+
+
+  // Then check HttpOnly cookie
+  const cookieToken =
+    getCookie(
+      request,
+      "rhs_admin_session"
+    );
+
+  if (
+    cookieToken
+  ) {
+
+    const valid =
+      await verifyToken(
+        cookieToken,
+        env
+      );
+
+    if (
+      valid
+    ) {
+
+      return true;
+
+    }
+
+  }
+
+  return false;
+
+}
+
+
+// =====================================================
+// ADMIN AUTH RESPONSE
+// =====================================================
+
+function unauthorized() {
+
+  return json(
+    {
+      success: false,
+      error: "Unauthorized"
+    },
+    401
+  );
+
+}
+
+
+// =====================================================
+// MAIN WORKER
+// =====================================================
+
+export default {
+
+  async fetch(
+    request,
+    env
+  ) {
+
+    const url =
+      new URL(request.url);
+
+    const path =
+      url.pathname;
+
+    const method =
+      request.method;
+
+
+    // =================================================
+    // ADMIN LOGIN
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/login" &&
+      method === "POST"
+    ) {
+
+      try {
+
+        const body =
+          await request.json();
+
+        const email =
+          String(
+            body.email || ""
+          )
+            .trim()
+            .toLowerCase();
+
+        const password =
+          String(
+            body.password || ""
+          );
+
+        const adminEmail =
+          String(
+            env.ADMIN_EMAIL || ""
+          )
+            .trim()
+            .toLowerCase();
+
+        const adminPassword =
+          String(
+            env.ADMIN_PASSWORD || ""
+          );
+
 
         if (
-          await verifyToken(
-            token,
-            env
-          )
+          !email ||
+          !password
         ) {
 
-          return true;
+          return json(
+            {
+              success: false,
+              error:
+                "Email and password are required."
+            },
+            400
+          );
+
+        }
+
+
+        if (
+          email !== adminEmail ||
+          password !== adminPassword
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Invalid email or password."
+            },
+            401
+          );
+
+        }
+
+
+        const token =
+          await createSession(
+            env,
+            email
+          );
+
+
+        return json(
+          {
+            success: true,
+            token
+          },
+          200,
+          {
+            "Set-Cookie":
+              [
+                "rhs_admin_session=" +
+                  encodeURIComponent(
+                    token
+                  ),
+
+                "Path=/",
+
+                `Max-Age=${SESSION_SECONDS}`,
+
+                "HttpOnly",
+
+                "Secure",
+
+                "SameSite=Lax"
+              ].join("; ")
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Login failed."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // ADMIN LOGOUT
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/logout" &&
+      method === "POST"
+    ) {
+
+      return json(
+        {
+          success: true
+        },
+        200,
+        {
+          "Set-Cookie":
+            "rhs_admin_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
+        }
+      );
+
+    }
+
+
+    // =================================================
+    // ADMIN ME
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/me" &&
+      method === "GET"
+    ) {
+
+      const authenticated =
+        await verifySession(
+          request,
+          env
+        );
+
+      if (
+        !authenticated
+      ) {
+
+        return unauthorized();
+
+      }
+
+      return json(
+        {
+          success: true,
+          authenticated: true
+        }
+      );
+
+    }
+
+
+    // =================================================
+    // PROTECT ALL ADMIN ROUTES
+    // =================================================
+
+    if (
+      path.startsWith(
+        "/api/admin/"
+      )
+    ) {
+
+      const authenticated =
+        await verifySession(
+          request,
+          env
+        );
+
+      if (
+        !authenticated
+      ) {
+
+        return unauthorized();
+
+      }
+
+    }
+
+
+    // =================================================
+    // CREATE BOOKING
+    // =================================================
+
+    if (
+      path ===
+        "/api/bookings" &&
+      method === "POST"
+    ) {
+
+      try {
+
+        const body =
+          await request.json();
+
+        const bookingId =
+          "RHS-" +
+          Date.now() +
+          "-" +
+          Math.random()
+            .toString(36)
+            .slice(2, 7)
+            .toUpperCase();
+
+        const createdAt =
+          new Date()
+            .toISOString();
+
+        const packageId =
+          String(
+            body.package_id || ""
+          ).trim();
+
+        const packageName =
+          String(
+            body.package_name || ""
+          ).trim();
+
+        const customerName =
+          String(
+            body.customer_name || ""
+          ).trim();
+
+        const phone =
+          String(
+            body.phone || ""
+          ).trim();
+
+        const travelDate =
+          String(
+            body.travel_date || ""
+          ).trim();
+
+        const people =
+          Number(
+            body.people || 0
+          );
+
+        const email =
+          String(
+            body.email || ""
+          ).trim();
+
+        const message =
+          String(
+            body.message || ""
+          ).trim();
+
+
+        if (
+          !packageId ||
+          !packageName ||
+          !customerName ||
+          !phone ||
+          !travelDate ||
+          !people
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Please complete all required booking fields."
+            },
+            400
+          );
+
+        }
+
+
+        await env.DB
+          .prepare(
+            `
+            INSERT INTO bookings
+            (
+              booking_id,
+              package_id,
+              package_name,
+              customer_name,
+              phone,
+              travel_date,
+              people,
+              email,
+              message,
+              status,
+              created_at,
+              payment_method,
+              transaction_id,
+              payment_status,
+              payment_submitted_at
+            )
+            VALUES
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, '', '', 'unpaid', '')
+            `
+          )
+          .bind(
+            bookingId,
+            packageId,
+            packageName,
+            customerName,
+            phone,
+            travelDate,
+            people,
+            email,
+            message,
+            createdAt
+          )
+          .run();
+
+
+        return json(
+          {
+            success: true,
+            booking_id:
+              bookingId
+          },
+          201
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Booking failed."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // GET PACKAGES
+    // =================================================
+
+    if (
+      path ===
+        "/api/packages" &&
+      method === "GET"
+    ) {
+
+      try {
+
+        const result =
+          await env.DB
+            .prepare(
+              `
+              SELECT *
+              FROM packages
+              ORDER BY id DESC
+              `
+            )
+            .all();
+
+        return json(
+          {
+            success: true,
+            packages:
+              result.results || []
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Could not load packages."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // GET GALLERY
+    // =================================================
+
+    if (
+      path ===
+        "/api/gallery" &&
+      method === "GET"
+    ) {
+
+      try {
+
+        const result =
+          await env.DB
+            .prepare(
+              `
+              SELECT *
+              FROM gallery
+              ORDER BY id DESC
+              `
+            )
+            .all();
+
+        return json(
+          {
+            success: true,
+            gallery:
+              result.results || []
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Could not load gallery."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // ADMIN BOOKINGS
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/bookings"
+    ) {
+
+      if (
+        method === "GET"
+      ) {
+
+        try {
+
+          const result =
+            await env.DB
+              .prepare(
+                `
+                SELECT *
+                FROM bookings
+                ORDER BY id DESC
+                `
+              )
+              .all();
+
+          return json(
+            {
+              success: true,
+              bookings:
+                result.results || []
+            }
+          );
+
+        } catch (
+          error
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                error?.message ||
+                "Could not load bookings."
+            },
+            500
+          );
+
+        }
+
+      }
+
+
+      if (
+        method === "PATCH"
+      ) {
+
+        try {
+
+          const body =
+            await request.json();
+
+          const bookingId =
+            String(
+              body.booking_id || ""
+            ).trim();
+
+          if (
+            !bookingId
+          ) {
+
+            return json(
+              {
+                success: false,
+                error:
+                  "Booking ID is required."
+              },
+              400
+            );
+
+          }
+
+
+          const updates = [];
+          const values = [];
+
+
+          if (
+            body.status !== undefined
+          ) {
+
+            updates.push(
+              "status = ?"
+            );
+
+            values.push(
+              String(
+                body.status
+              ).trim()
+            );
+
+          }
+
+
+          if (
+            body.payment_method !== undefined
+          ) {
+
+            updates.push(
+              "payment_method = ?"
+            );
+
+            values.push(
+              String(
+                body.payment_method
+              ).trim()
+            );
+
+          }
+
+
+          if (
+            body.transaction_id !== undefined
+          ) {
+
+            updates.push(
+              "transaction_id = ?"
+            );
+
+            values.push(
+              String(
+                body.transaction_id
+              ).trim()
+            );
+
+          }
+
+
+          if (
+            body.payment_status !== undefined
+          ) {
+
+            updates.push(
+              "payment_status = ?"
+            );
+
+            values.push(
+              String(
+                body.payment_status
+              ).trim()
+            );
+
+          }
+
+
+          if (
+            body.payment_submitted_at !== undefined
+          ) {
+
+            updates.push(
+              "payment_submitted_at = ?"
+            );
+
+            values.push(
+              String(
+                body.payment_submitted_at
+              ).trim()
+            );
+
+          }
+
+
+          if (
+            updates.length === 0
+          ) {
+
+            return json(
+              {
+                success: false,
+                error:
+                  "Nothing to update."
+              },
+              400
+            );
+
+          }
+
+
+          values.push(
+            bookingId
+          );
+
+
+          await env.DB
+            .prepare(
+              `
+              UPDATE bookings
+              SET ${updates.join(", ")}
+              WHERE booking_id = ?
+              `
+            )
+            .bind(
+              ...values
+            )
+            .run();
+
+
+          return json(
+            {
+              success: true
+            }
+          );
+
+        } catch (
+          error
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                error?.message ||
+                "Could not update booking."
+            },
+            500
+          );
 
         }
 
@@ -440,81 +1204,1231 @@ async function verifySession(
     }
 
 
-    // -------------------------------------------------
-    // SECOND: COOKIE
-    // -------------------------------------------------
-
-    const cookieToken =
-      getCookie(
-        request,
-        "rhs_admin_session"
-      );
+    // =================================================
+    // PAYMENT SUBMISSION
+    // =================================================
 
     if (
-      cookieToken
+      path ===
+        "/api/payment/submit" &&
+      method === "POST"
     ) {
 
-      if (
-        await verifyToken(
-          cookieToken,
-          env
-        )
+      try {
+
+        const body =
+          await request.json();
+
+        const bookingId =
+          String(
+            body.booking_id || ""
+          ).trim();
+
+        const paymentMethod =
+          String(
+            body.payment_method || ""
+          ).trim();
+
+        const transactionId =
+          String(
+            body.transaction_id || ""
+          ).trim();
+
+
+        if (
+          !bookingId ||
+          !paymentMethod ||
+          !transactionId
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Please complete all payment fields."
+            },
+            400
+          );
+
+        }
+
+
+        const submittedAt =
+          new Date()
+            .toISOString();
+
+
+        const result =
+          await env.DB
+            .prepare(
+              `
+              UPDATE bookings
+              SET
+                payment_method = ?,
+                transaction_id = ?,
+                payment_status = 'submitted',
+                payment_submitted_at = ?
+              WHERE booking_id = ?
+              `
+            )
+            .bind(
+              paymentMethod,
+              transactionId,
+              submittedAt,
+              bookingId
+            )
+            .run();
+
+
+        if (
+          !result.meta ||
+          result.meta.changes === 0
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Booking not found."
+            },
+            404
+          );
+
+        }
+
+
+        return json(
+          {
+            success: true
+          }
+        );
+
+      } catch (
+        error
       ) {
 
-        return true;
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Payment submission failed."
+          },
+          500
+        );
 
       }
 
     }
 
 
-    return false;
+    // =================================================
+    // ADMIN RECEIPT DATA
+    // =================================================
 
-  } catch {
+    if (
+      path ===
+        "/api/admin/receipt" &&
+      method === "GET"
+    ) {
 
-    return false;
+      try {
+
+        const bookingId =
+          url.searchParams.get(
+            "booking_id"
+          );
+
+
+        if (
+          !bookingId
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Booking ID is required."
+            },
+            400
+          );
+
+        }
+
+
+        const result =
+          await env.DB
+            .prepare(
+              `
+              SELECT *
+              FROM bookings
+              WHERE booking_id = ?
+              LIMIT 1
+              `
+            )
+            .bind(
+              bookingId
+            )
+            .first();
+
+
+        if (
+          !result
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Booking not found."
+            },
+            404
+          );
+
+        }
+
+
+        return json(
+          {
+            success: true,
+            booking: result
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Could not load receipt."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // SEND RECEIPT EMAIL
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/send-receipt-email" &&
+      method === "POST"
+    ) {
+
+      try {
+
+        const body =
+          await request.json();
+
+        const bookingId =
+          String(
+            body.booking_id || ""
+          ).trim();
+
+
+        if (
+          !bookingId
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Booking ID is required."
+            },
+            400
+          );
+
+        }
+
+
+        const booking =
+          await env.DB
+            .prepare(
+              `
+              SELECT *
+              FROM bookings
+              WHERE booking_id = ?
+              LIMIT 1
+              `
+            )
+            .bind(
+              bookingId
+            )
+            .first();
+
+
+        if (
+          !booking
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Booking not found."
+            },
+            404
+          );
+
+        }
+
+
+        if (
+          !booking.email
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Customer email is missing."
+            },
+            400
+          );
+
+        }
+
+
+        if (
+          booking.status !==
+            "confirmed"
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Booking must be confirmed first."
+            },
+            400
+          );
+
+        }
+
+
+        if (
+          booking.payment_status !==
+            "paid"
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Payment must be marked paid first."
+            },
+            400
+          );
+
+        }
+
+
+        const receiptToken =
+          await createReceiptToken(
+            env,
+            bookingId
+          );
+
+
+        const receiptUrl =
+          `${url.origin}/receipt.html?token=${encodeURIComponent(receiptToken)}`;
+
+
+        const apiKey =
+          String(
+            env.BREVO_API_KEY || ""
+          ).trim();
+
+
+        if (
+          !apiKey
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "BREVO_API_KEY is not configured."
+            },
+            500
+          );
+
+        }
+
+
+        if (
+          apiKey.includes("\n") ||
+          apiKey.includes("\r")
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "BREVO_API_KEY contains an invalid line break. Please recreate the Brevo API key."
+            },
+            500
+          );
+
+        }
+
+
+        const emailPayload = {
+
+          sender: {
+            name:
+              "RHS TOUR AND TRAVELS",
+
+            email:
+              "rhsgaming87@gmail.com"
+          },
+
+          to: [
+            {
+              email:
+                booking.email,
+
+              name:
+                booking.customer_name
+            }
+          ],
+
+          subject:
+            `RHS TOUR AND TRAVELS - Payment Receipt ${booking.booking_id}`,
+
+          htmlContent:
+            `
+            <div style="
+              font-family:Arial,sans-serif;
+              max-width:650px;
+              margin:auto;
+              padding:25px;
+              background:#f7f7f7;
+            ">
+
+              <div style="
+                background:#0f766e;
+                color:white;
+                padding:25px;
+                border-radius:12px 12px 0 0;
+                text-align:center;
+              ">
+
+                <h1 style="
+                  margin:0;
+                  font-size:28px;
+                ">
+                  RHS TOUR AND TRAVELS
+                </h1>
+
+                <p style="
+                  margin:8px 0 0;
+                ">
+                  Official Payment Receipt
+                </p>
+
+              </div>
+
+
+              <div style="
+                background:white;
+                padding:25px;
+                border-radius:0 0 12px 12px;
+              ">
+
+                <h2>
+                  Payment Confirmed
+                </h2>
+
+                <p>
+                  Dear
+                  <strong>
+                    ${escapeHtml(
+                      booking.customer_name
+                    )}
+                  </strong>,
+                </p>
+
+                <p>
+                  Your booking payment has been
+                  confirmed successfully.
+                </p>
+
+
+                <table style="
+                  width:100%;
+                  border-collapse:collapse;
+                  margin:20px 0;
+                ">
+
+                  <tr>
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      Booking ID
+                    </td>
+
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                      font-weight:bold;
+                    ">
+                      ${escapeHtml(
+                        booking.booking_id
+                      )}
+                    </td>
+                  </tr>
+
+
+                  <tr>
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      Package
+                    </td>
+
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      ${escapeHtml(
+                        booking.package_name
+                      )}
+                    </td>
+                  </tr>
+
+
+                  <tr>
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      Customer
+                    </td>
+
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      ${escapeHtml(
+                        booking.customer_name
+                      )}
+                    </td>
+                  </tr>
+
+
+                  <tr>
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      Payment Method
+                    </td>
+
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      ${escapeHtml(
+                        booking.payment_method || ""
+                      )}
+                    </td>
+                  </tr>
+
+
+                  <tr>
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      Transaction ID
+                    </td>
+
+                    <td style="
+                      padding:10px;
+                      border-bottom:1px solid #ddd;
+                    ">
+                      ${escapeHtml(
+                        booking.transaction_id || ""
+                      )}
+                    </td>
+                  </tr>
+
+                </table>
+
+
+                <div style="
+                  text-align:center;
+                  margin:30px 0;
+                ">
+
+                  <a
+                    href="${receiptUrl}"
+                    style="
+                      display:inline-block;
+                      background:#0f766e;
+                      color:white;
+                      padding:14px 24px;
+                      border-radius:8px;
+                      text-decoration:none;
+                      font-weight:bold;
+                    "
+                  >
+                    View Your Receipt
+                  </a>
+
+                </div>
+
+
+                <p style="
+                  color:#666;
+                  font-size:13px;
+                ">
+                  This receipt link is valid for
+                  one year.
+                </p>
+
+
+                <p style="
+                  margin-top:30px;
+                ">
+                  Thank you for choosing
+                  <strong>
+                    RHS TOUR AND TRAVELS
+                  </strong>.
+                </p>
+
+              </div>
+
+            </div>
+            `
+        };
+
+
+        const response =
+          await fetch(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+              method: "POST",
+
+              headers: {
+                "accept":
+                  "application/json",
+
+                "api-key":
+                  apiKey,
+
+                "content-type":
+                  "application/json"
+              },
+
+              body:
+                JSON.stringify(
+                  emailPayload
+                )
+            }
+          );
+
+
+        const result =
+          await response.json()
+            .catch(
+              () => ({})
+            );
+
+
+        if (
+          !response.ok
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                result?.message ||
+                "Brevo email sending failed."
+            },
+            500
+          );
+
+        }
+
+
+        return json(
+          {
+            success: true,
+            messageId:
+              result?.messageId ||
+              null,
+            receipt_url:
+              receiptUrl
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Email sending failed."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // PUBLIC RECEIPT
+    // =================================================
+
+    if (
+      path ===
+        "/api/receipt" &&
+      method === "GET"
+    ) {
+
+      try {
+
+        const token =
+          url.searchParams.get(
+            "token"
+          );
+
+
+        if (
+          !token
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Receipt token is required."
+            },
+            400
+          );
+
+        }
+
+
+        const bookingId =
+          await verifyReceiptToken(
+            env,
+            token
+          );
+
+
+        if (
+          !bookingId
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Invalid or expired receipt link."
+            },
+            401
+          );
+
+        }
+
+
+        const booking =
+          await env.DB
+            .prepare(
+              `
+              SELECT *
+              FROM bookings
+              WHERE booking_id = ?
+              LIMIT 1
+              `
+            )
+            .bind(
+              bookingId
+            )
+            .first();
+
+
+        if (
+          !booking
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Booking not found."
+            },
+            404
+          );
+
+        }
+
+
+        if (
+          booking.status !==
+            "confirmed" ||
+          booking.payment_status !==
+            "paid"
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Receipt is not available."
+            },
+            403
+          );
+
+        }
+
+
+        return json(
+          {
+            success: true,
+            booking
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Could not load receipt."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // CREATE PACKAGE
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/packages" &&
+      method === "POST"
+    ) {
+
+      try {
+
+        const body =
+          await request.json();
+
+        const id =
+          String(
+            body.id || ""
+          ).trim();
+
+        const name =
+          String(
+            body.name || ""
+          ).trim();
+
+        const category =
+          String(
+            body.category || ""
+          ).trim();
+
+        const price =
+          String(
+            body.price || ""
+          ).trim();
+
+        const oldPrice =
+          String(
+            body.old_price || ""
+          ).trim();
+
+        const tag =
+          String(
+            body.tag || ""
+          ).trim();
+
+        const priceLabel =
+          String(
+            body.price_label || ""
+          ).trim();
+
+        const image =
+          String(
+            body.image || ""
+          ).trim();
+
+        const description =
+          String(
+            body.description || ""
+          ).trim();
+
+
+        if (
+          !id ||
+          !name ||
+          !price ||
+          !description
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Please complete the required package fields."
+            },
+            400
+          );
+
+        }
+
+
+        await env.DB
+          .prepare(
+            `
+            INSERT OR REPLACE INTO packages
+            (
+              id,
+              name,
+              category,
+              price,
+              old_price,
+              tag,
+              price_label,
+              image,
+              description
+            )
+            VALUES
+            (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `
+          )
+          .bind(
+            id,
+            name,
+            category,
+            price,
+            oldPrice,
+            tag,
+            priceLabel,
+            image,
+            description
+          )
+          .run();
+
+
+        return json(
+          {
+            success: true
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Could not save package."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // DELETE PACKAGE
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/packages" &&
+      method === "DELETE"
+    ) {
+
+      try {
+
+        const body =
+          await request.json();
+
+        const id =
+          String(
+            body.id || ""
+          ).trim();
+
+
+        if (
+          !id
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Package ID is required."
+            },
+            400
+          );
+
+        }
+
+
+        await env.DB
+          .prepare(
+            `
+            DELETE FROM packages
+            WHERE id = ?
+            `
+          )
+          .bind(
+            id
+          )
+          .run();
+
+
+        return json(
+          {
+            success: true
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Could not delete package."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // CREATE GALLERY ITEM
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/gallery" &&
+      method === "POST"
+    ) {
+
+      try {
+
+        const body =
+          await request.json();
+
+        const image =
+          String(
+            body.image || ""
+          ).trim();
+
+        const caption =
+          String(
+            body.caption || ""
+          ).trim();
+
+
+        if (
+          !image
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Image URL is required."
+            },
+            400
+          );
+
+        }
+
+
+        await env.DB
+          .prepare(
+            `
+            INSERT INTO gallery
+            (
+              image,
+              caption
+            )
+            VALUES
+            (?, ?)
+            `
+          )
+          .bind(
+            image,
+            caption
+          )
+          .run();
+
+
+        return json(
+          {
+            success: true
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Could not save gallery item."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // DELETE GALLERY ITEM
+    // =================================================
+
+    if (
+      path ===
+        "/api/admin/gallery" &&
+      method === "DELETE"
+    ) {
+
+      try {
+
+        const body =
+          await request.json();
+
+        const id =
+          Number(
+            body.id
+          );
+
+
+        if (
+          !Number.isFinite(id)
+        ) {
+
+          return json(
+            {
+              success: false,
+              error:
+                "Gallery ID is required."
+            },
+            400
+          );
+
+        }
+
+
+        await env.DB
+          .prepare(
+            `
+            DELETE FROM gallery
+            WHERE id = ?
+            `
+          )
+          .bind(
+            id
+          )
+          .run();
+
+
+        return json(
+          {
+            success: true
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            success: false,
+            error:
+              error?.message ||
+              "Could not delete gallery item."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
+    // STATIC ASSETS
+    // =================================================
+
+    if (
+      env.ASSETS
+    ) {
+
+      return env.ASSETS.fetch(
+        request
+      );
+
+    }
+
+
+    return new Response(
+      "Not Found",
+      {
+        status: 404
+      }
+    );
 
   }
 
-}
-
-
-// =====================================================
-// SESSION COOKIE
-// =====================================================
-
-function sessionCookie(
-  token
-) {
-
-  return [
-    `rhs_admin_session=${encodeURIComponent(token)}`,
-    "Path=/",
-    `Max-Age=${SESSION_SECONDS}`,
-    "HttpOnly",
-    "Secure",
-    "SameSite=Lax"
-  ].join("; ");
-
-}
-
-
-// =====================================================
-// CLEAR SESSION COOKIE
-// =====================================================
-
-function clearSessionCookie() {
-
-  return [
-    "rhs_admin_session=",
-    "Path=/",
-    "Max-Age=0",
-    "HttpOnly",
-    "Secure",
-    "SameSite=Lax"
-  ].join("; ");
-
-}
+};
 
 
 // =====================================================
@@ -526,14 +2440,13 @@ async function createReceiptToken(
   bookingId
 ) {
 
-  const expires =
+  const timestamp =
     Math.floor(
       Date.now() / 1000
-    ) +
-    RECEIPT_SECONDS;
+    );
 
   const payload =
-    `receipt.${bookingId}.${expires}`;
+    `${bookingId}.${timestamp}`;
 
   const signature =
     await hmac(
@@ -566,29 +2479,38 @@ async function verifyReceiptToken(
       decoded.split(".");
 
     if (
-      parts.length !== 4
+      parts.length < 3
     ) {
 
       return null;
 
     }
 
-    const prefix =
-      parts[0];
-
-    const bookingId =
-      parts[1];
-
-    const expires =
-      Number(parts[2]);
 
     const signature =
-      parts[3];
+      parts[
+        parts.length - 1
+      ];
+
+    const timestamp =
+      Number(
+        parts[
+          parts.length - 2
+        ]
+      );
+
+    const bookingId =
+      parts
+        .slice(
+          0,
+          parts.length - 2
+        )
+        .join(".");
+
 
     if (
-      prefix !== "receipt" ||
       !bookingId ||
-      !expires ||
+      !Number.isFinite(timestamp) ||
       !signature
     ) {
 
@@ -596,27 +2518,43 @@ async function verifyReceiptToken(
 
     }
 
+
     const now =
       Math.floor(
         Date.now() / 1000
       );
 
+
     if (
-      now > expires
+      timestamp >
+      now + 60
     ) {
 
       return null;
 
     }
 
+
+    if (
+      now - timestamp >
+      RECEIPT_SECONDS
+    ) {
+
+      return null;
+
+    }
+
+
     const payload =
-      `receipt.${bookingId}.${expires}`;
+      `${bookingId}.${timestamp}`;
+
 
     const expected =
       await hmac(
         env.SESSION_SECRET,
         payload
       );
+
 
     if (
       !safeEqual(
@@ -628,6 +2566,7 @@ async function verifyReceiptToken(
       return null;
 
     }
+
 
     return bookingId;
 
@@ -641,2173 +2580,35 @@ async function verifyReceiptToken(
 
 
 // =====================================================
-// BREVO RECEIPT EMAIL
+// HTML ESCAPE
 // =====================================================
 
-async function sendReceiptEmail(
-  env,
-  booking,
-  receiptUrl
+function escapeHtml(
+  value
 ) {
 
-  const brevoApiKey =
-    String(
-      env.BREVO_API_KEY || ""
-    ).trim();
-
-  if (!brevoApiKey) {
-
-    throw new Error(
-      "BREVO_API_KEY is not configured."
-    );
-
-  }
-
-  if (
-    /[\r\n]/.test(
-      brevoApiKey
+  return String(
+    value ?? ""
+  )
+    .replace(
+      /&/g,
+      "&amp;"
     )
-  ) {
-
-    throw new Error(
-      "BREVO_API_KEY contains an invalid line break. Please recreate the Brevo API key."
+    .replace(
+      /</g,
+      "&lt;"
+    )
+    .replace(
+      />/g,
+      "&gt;"
+    )
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+    .replace(
+      /'/g,
+      "&#039;"
     );
 
-  }
-
-  const customerEmail =
-    String(
-      booking.email || ""
-    ).trim();
-
-  if (!customerEmail) {
-
-    throw new Error(
-      "Customer email address is missing."
-    );
-
-  }
-
-  const customerName =
-    clean(
-      booking.customer_name,
-      120
-    );
-
-  const bookingId =
-    clean(
-      booking.booking_id,
-      100
-    );
-
-  const packageName =
-    clean(
-      booking.package_name,
-      160
-    );
-
-  const travelDate =
-    clean(
-      booking.travel_date,
-      50
-    );
-
-  const people =
-    Number(
-      booking.people
-    ) || 1;
-
-
-  const emailHtml = `
-
-<!doctype html>
-
-<html>
-
-<head>
-
-<meta charset="utf-8">
-
-<meta
-name="viewport"
-content="width=device-width,initial-scale=1"
->
-
-<title>
-RHS TOUR & TRAVELS Receipt
-</title>
-
-</head>
-
-<body
-style="
-margin:0;
-padding:0;
-background:#f4f7f5;
-font-family:Arial,Helvetica,sans-serif;
-color:#172b28;
-"
->
-
-<div
-style="
-max-width:650px;
-margin:30px auto;
-background:#ffffff;
-border-radius:18px;
-overflow:hidden;
-box-shadow:0 10px 35px rgba(0,0,0,.08);
-"
->
-
-<div
-style="
-background:#0b3b35;
-padding:30px 25px;
-text-align:center;
-color:#ffffff;
-"
->
-
-<div
-style="
-font-size:26px;
-font-weight:800;
-"
->
-
-RHS TOUR & TRAVELS
-
-</div>
-
-<div
-style="
-margin-top:8px;
-font-size:13px;
-opacity:.85;
-"
->
-
-Bangladesh Travel & Tours
-
-</div>
-
-</div>
-
-<div
-style="
-padding:30px 25px;
-"
->
-
-<h2
-style="
-margin:0 0 20px;
-color:#0b3b35;
-"
->
-
-Booking Receipt
-
-</h2>
-
-<p>
-
-Dear
-<strong>
-${customerName || "Customer"}
-</strong>,
-
-</p>
-
-<p>
-
-Thank you for choosing
-<strong>RHS TOUR & TRAVELS</strong>.
-
-Your booking has been confirmed.
-
-</p>
-
-<table
-width="100%"
-cellpadding="10"
-style="
-border-collapse:collapse;
-margin-top:20px;
-font-size:14px;
-"
->
-
-<tr>
-
-<td
-style="
-border-bottom:1px solid #eee;
-font-weight:bold;
-"
->
-
-Booking ID
-
-</td>
-
-<td
-style="
-border-bottom:1px solid #eee;
-text-align:right;
-"
->
-
-${bookingId}
-
-</td>
-
-</tr>
-
-<tr>
-
-<td
-style="
-border-bottom:1px solid #eee;
-font-weight:bold;
-"
->
-
-Package
-
-</td>
-
-<td
-style="
-border-bottom:1px solid #eee;
-text-align:right;
-"
->
-
-${packageName}
-
-</td>
-
-</tr>
-
-<tr>
-
-<td
-style="
-border-bottom:1px solid #eee;
-font-weight:bold;
-"
->
-
-Travel Date
-
-</td>
-
-<td
-style="
-border-bottom:1px solid #eee;
-text-align:right;
-"
->
-
-${travelDate}
-
-</td>
-
-</tr>
-
-<tr>
-
-<td
-style="
-border-bottom:1px solid #eee;
-font-weight:bold;
-"
->
-
-Travellers
-
-</td>
-
-<td
-style="
-border-bottom:1px solid #eee;
-text-align:right;
-"
->
-
-${people}
-
-</td>
-
-</tr>
-
-<tr>
-
-<td
-style="
-font-weight:bold;
-"
->
-
-Payment Status
-
-</td>
-
-<td
-style="
-text-align:right;
-font-weight:bold;
-color:#087443;
-"
->
-
-PAID
-
-</td>
-
-</tr>
-
-</table>
-
-<div
-style="
-text-align:center;
-margin:30px 0;
-"
->
-
-<a
-href="${receiptUrl}"
-style="
-display:inline-block;
-background:#0b3b35;
-color:#ffffff;
-text-decoration:none;
-padding:14px 24px;
-border-radius:10px;
-font-weight:bold;
-"
->
-
-View Full Receipt
-
-</a>
-
-</div>
-
-<p
-style="
-font-size:13px;
-line-height:1.6;
-color:#66736f;
-"
->
-
-Please keep this receipt for your records.
-
-If you have any questions,
-please contact RHS TOUR & TRAVELS.
-
-</p>
-
-</div>
-
-<div
-style="
-background:#f7faf8;
-padding:20px;
-text-align:center;
-font-size:12px;
-color:#74817d;
-"
->
-
-© ${new Date().getFullYear()}
-RHS TOUR & TRAVELS
-
-</div>
-
-</div>
-
-</body>
-
-</html>
-
-`;
-
-
-  const response =
-    await fetch(
-      "https://api.brevo.com/v3/smtp/email",
-      {
-
-        method: "POST",
-
-        headers: {
-
-          "accept":
-            "application/json",
-
-          "api-key":
-            brevoApiKey,
-
-          "content-type":
-            "application/json"
-
-        },
-
-        body:
-          JSON.stringify({
-
-            sender: {
-
-              name:
-                "RHS TOUR & TRAVELS",
-
-              email:
-                "rhsgaming87@gmail.com"
-
-            },
-
-            to: [
-
-              {
-
-                email:
-                  customerEmail,
-
-                name:
-                  customerName ||
-                  "Customer"
-
-              }
-
-            ],
-
-            subject:
-              `RHS TOUR & TRAVELS - Booking Receipt ${bookingId}`,
-
-            htmlContent:
-              emailHtml
-
-          })
-
       }
-    );
-
-
-  const responseText =
-    await response.text();
-
-
-  if (!response.ok) {
-
-    throw new Error(
-      `Brevo email failed (${response.status}): ${responseText.slice(0, 500)}`
-    );
-
-  }
-
-  return true;
-
-}
-
-
-// =====================================================
-// WORKER
-// =====================================================
-
-export default {
-
-  async fetch(
-    request,
-    env
-  ) {
-
-    const url =
-      new URL(request.url);
-
-    const path =
-      url.pathname;
-
-    const method =
-      request.method.toUpperCase();
-
-
-    // =================================================
-    // PUBLIC BOOKING
-    // =================================================
-
-    if (
-      path === "/api/bookings" &&
-      method === "POST"
-    ) {
-
-      try {
-
-        const body =
-          await request.json();
-
-        const packageId =
-          clean(
-            body.package_id,
-            100
-          );
-
-        const packageName =
-          clean(
-            body.package_name,
-            160
-          );
-
-        const customerName =
-          clean(
-            body.customer_name,
-            120
-          );
-
-        const phone =
-          clean(
-            body.phone,
-            40
-          );
-
-        const email =
-          clean(
-            body.email,
-            160
-          );
-
-        const travelDate =
-          clean(
-            body.travel_date,
-            30
-          );
-
-        const people =
-          Number(
-            body.people
-          );
-
-        const message =
-          clean(
-            body.message,
-            1000
-          );
-
-
-        if (
-          !packageId ||
-          !packageName ||
-          !customerName ||
-          !phone ||
-          !travelDate ||
-          !Number.isFinite(
-            people
-          ) ||
-          people < 1
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Please complete all required booking fields."
-            },
-            400
-          );
-
-        }
-
-
-        const bookingId =
-          `RHS-${Date.now()
-            .toString(36)
-            .toUpperCase()}-${randomId(5).toUpperCase()}`;
-
-
-        const now =
-          new Date()
-            .toISOString();
-
-
-        await env.DB.prepare(
-          `
-          INSERT INTO bookings
-          (
-            booking_id,
-            package_id,
-            package_name,
-            customer_name,
-            phone,
-            travel_date,
-            people,
-            email,
-            message,
-            status,
-            created_at
-          )
-          VALUES
-          (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `
-        )
-        .bind(
-          bookingId,
-          packageId,
-          packageName,
-          customerName,
-          phone,
-          travelDate,
-          people,
-          email || "",
-          message || "",
-          "pending",
-          now
-        )
-        .run();
-
-
-        return json({
-          ok: true,
-          booking_id:
-            bookingId
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "BOOKING ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not create booking."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // PUBLIC PACKAGES
-    // =================================================
-
-    if (
-      path === "/api/packages" &&
-      method === "GET"
-    ) {
-
-      try {
-
-        const result =
-          await env.DB.prepare(
-            `
-            SELECT
-              id,
-              name,
-              category,
-              price,
-              old_price,
-              tag,
-              image,
-              description
-            FROM packages
-            ORDER BY id DESC
-            `
-          )
-          .all();
-
-
-        return json({
-          ok: true,
-          packages:
-            result.results || []
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "PACKAGES ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              "Could not load packages."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // PUBLIC GALLERY
-    // =================================================
-
-    if (
-      path === "/api/gallery" &&
-      method === "GET"
-    ) {
-
-      try {
-
-        const result =
-          await env.DB.prepare(
-            `
-            SELECT
-              id,
-              image_url,
-              title,
-              created_at
-            FROM gallery
-            ORDER BY id DESC
-            `
-          )
-          .all();
-
-
-        return json({
-          ok: true,
-          gallery:
-            result.results || []
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "GALLERY ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              "Could not load gallery."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN LOGIN
-    // =================================================
-
-    if (
-      path === "/api/admin/login" &&
-      method === "POST"
-    ) {
-
-      try {
-
-        const body =
-          await request.json();
-
-
-        const email =
-          clean(
-            body.email,
-            160
-          );
-
-
-        const password =
-          String(
-            body.password || ""
-          );
-
-
-        if (
-          !env.ADMIN_EMAIL ||
-          !env.ADMIN_PASSWORD ||
-          !env.SESSION_SECRET
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Admin authentication is not configured."
-            },
-            500
-          );
-
-        }
-
-
-        const configuredEmail =
-          String(
-            env.ADMIN_EMAIL
-          )
-            .trim()
-            .toLowerCase();
-
-
-        const validEmail =
-          safeEqual(
-            email.toLowerCase(),
-            configuredEmail
-          );
-
-
-        const configuredPassword =
-          String(
-            env.ADMIN_PASSWORD
-          );
-
-
-        const validPassword =
-          safeEqual(
-            password,
-            configuredPassword
-          );
-
-
-        if (
-          !validEmail ||
-          !validPassword
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Invalid email or password."
-            },
-            401
-          );
-
-        }
-
-
-        const token =
-          await createSession(
-            env,
-            email
-          );
-
-
-        return json(
-          {
-            ok: true,
-            token
-          },
-          200,
-          {
-            "Set-Cookie":
-              sessionCookie(token)
-          }
-        );
-
-
-      } catch (error) {
-
-        console.error(
-          "LOGIN ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Login failed."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN LOGOUT
-    // =================================================
-
-    if (
-      path === "/api/admin/logout" &&
-      method === "POST"
-    ) {
-
-      return json(
-        {
-          ok: true
-        },
-        200,
-        {
-          "Set-Cookie":
-            clearSessionCookie()
-        }
-      );
-
-    }
-
-
-    // =================================================
-    // ADMIN AUTH
-    // =================================================
-
-    const isAdminRoute =
-      path.startsWith(
-        "/api/admin/"
-      );
-
-
-    if (isAdminRoute) {
-
-      const authenticated =
-        await verifySession(
-          request,
-          env
-        );
-
-
-      if (!authenticated) {
-
-        return json(
-          {
-            ok: false,
-            error:
-              "Unauthorized."
-          },
-          401,
-          {
-            "Set-Cookie":
-              clearSessionCookie()
-          }
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN ME
-    // =================================================
-
-    if (
-      path === "/api/admin/me" &&
-      method === "GET"
-    ) {
-
-      return json({
-        ok: true,
-        authenticated: true
-      });
-
-    }
-
-
-    // =================================================
-    // ADMIN BOOKINGS
-    // =================================================
-
-    if (
-      path === "/api/admin/bookings" &&
-      method === "GET"
-    ) {
-
-      try {
-
-        const result =
-          await env.DB.prepare(
-            `
-            SELECT
-              id,
-              booking_id,
-              package_id,
-              customer_name,
-              phone,
-              email,
-              package_name,
-              travel_date,
-              people,
-              message,
-              status,
-              payment_method,
-              transaction_id,
-              payment_status,
-              payment_submitted_at,
-              created_at
-            FROM bookings
-            ORDER BY id DESC
-            `
-          )
-          .all();
-
-
-        return json({
-          ok: true,
-          bookings:
-            result.results || []
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "ADMIN BOOKINGS ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not load bookings."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN UPDATE BOOKING
-    // =================================================
-
-    if (
-      path === "/api/admin/bookings" &&
-      method === "PATCH"
-    ) {
-
-      try {
-
-        const body =
-          await request.json();
-
-
-        const bookingId =
-          clean(
-            body.booking_id,
-            100
-          );
-
-
-        if (!bookingId) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Booking ID is required."
-            },
-            400
-          );
-
-        }
-
-
-        const fields = [];
-
-        const values = [];
-
-
-        if (
-          body.status !== undefined
-        ) {
-
-          fields.push(
-            "status = ?"
-          );
-
-          values.push(
-            clean(
-              body.status,
-              50
-            )
-          );
-
-        }
-
-
-        if (
-          body.payment_status !== undefined
-        ) {
-
-          fields.push(
-            "payment_status = ?"
-          );
-
-          values.push(
-            clean(
-              body.payment_status,
-              50
-            )
-          );
-
-        }
-
-
-        if (
-          body.payment_method !== undefined
-        ) {
-
-          fields.push(
-            "payment_method = ?"
-          );
-
-          values.push(
-            clean(
-              body.payment_method,
-              80
-            )
-          );
-
-        }
-
-
-        if (
-          body.transaction_id !== undefined
-        ) {
-
-          fields.push(
-            "transaction_id = ?"
-          );
-
-          values.push(
-            clean(
-              body.transaction_id,
-              160
-            )
-          );
-
-        }
-
-
-        if (
-          body.payment_submitted_at !== undefined
-        ) {
-
-          fields.push(
-            "payment_submitted_at = ?"
-          );
-
-          values.push(
-            clean(
-              body.payment_submitted_at,
-              60
-            )
-          );
-
-        }
-
-
-        if (
-          fields.length === 0
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "No fields to update."
-            },
-            400
-          );
-
-        }
-
-
-        values.push(
-          bookingId
-        );
-
-
-        await env.DB.prepare(
-          `
-          UPDATE bookings
-          SET ${fields.join(", ")}
-          WHERE booking_id = ?
-          `
-        )
-        .bind(...values)
-        .run();
-
-
-        return json({
-          ok: true
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "UPDATE BOOKING ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not update booking."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // PAYMENT SUBMISSION
-    // =================================================
-
-    if (
-      path === "/api/payment/submit" &&
-      method === "POST"
-    ) {
-
-      try {
-
-        const body =
-          await request.json();
-
-
-        const bookingId =
-          clean(
-            body.booking_id,
-            100
-          );
-
-
-        const paymentMethod =
-          clean(
-            body.payment_method,
-            80
-          );
-
-
-        const transactionId =
-          clean(
-            body.transaction_id,
-            160
-          );
-
-
-        if (
-          !bookingId ||
-          !paymentMethod ||
-          !transactionId
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Please complete all payment fields."
-            },
-            400
-          );
-
-        }
-
-
-        const paymentSubmittedAt =
-          new Date()
-            .toISOString();
-
-
-        await env.DB.prepare(
-          `
-          UPDATE bookings
-          SET
-            payment_method = ?,
-            transaction_id = ?,
-            payment_status = 'submitted',
-            payment_submitted_at = ?
-          WHERE booking_id = ?
-          `
-        )
-        .bind(
-          paymentMethod,
-          transactionId,
-          paymentSubmittedAt,
-          bookingId
-        )
-        .run();
-
-
-        return json({
-          ok: true
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "PAYMENT SUBMIT ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not submit payment."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN RECEIPT
-    // =================================================
-
-    if (
-      path === "/api/admin/receipt" &&
-      method === "GET"
-    ) {
-
-      try {
-
-        const bookingId =
-          clean(
-            url.searchParams.get(
-              "booking"
-            ),
-            100
-          );
-
-
-        if (!bookingId) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Booking ID is required."
-            },
-            400
-          );
-
-        }
-
-
-        const booking =
-          await env.DB.prepare(
-            `
-            SELECT
-              booking_id,
-              customer_name,
-              phone,
-              email,
-              package_name,
-              travel_date,
-              people,
-              status,
-              payment_method,
-              transaction_id,
-              payment_status,
-              payment_submitted_at,
-              created_at
-            FROM bookings
-            WHERE booking_id = ?
-            LIMIT 1
-            `
-          )
-          .bind(
-            bookingId
-          )
-          .first();
-
-
-        if (!booking) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Booking not found."
-            },
-            404
-          );
-
-        }
-
-
-        if (
-          booking.payment_status !==
-            "paid" ||
-          booking.status !==
-            "confirmed"
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Receipt is available only after payment is marked paid and booking is confirmed."
-            },
-            400
-          );
-
-        }
-
-
-        const token =
-          await createReceiptToken(
-            env,
-            bookingId
-          );
-
-
-        const receiptUrl =
-          `${url.origin}/receipt.html?token=${encodeURIComponent(token)}`;
-
-
-        return json({
-          ok: true,
-          receipt_url:
-            receiptUrl
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "ADMIN RECEIPT ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not create receipt link."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // SEND RECEIPT EMAIL
-    // =================================================
-
-    if (
-      path === "/api/admin/send-receipt-email" &&
-      method === "POST"
-    ) {
-
-      try {
-
-        const body =
-          await request.json();
-
-
-        const bookingId =
-          clean(
-            body.booking_id,
-            100
-          );
-
-
-        if (!bookingId) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Booking ID is required."
-            },
-            400
-          );
-
-        }
-
-
-        const booking =
-          await env.DB.prepare(
-            `
-            SELECT
-              booking_id,
-              customer_name,
-              phone,
-              email,
-              package_name,
-              travel_date,
-              people,
-              status,
-              payment_method,
-              transaction_id,
-              payment_status,
-              payment_submitted_at,
-              created_at
-            FROM bookings
-            WHERE booking_id = ?
-            LIMIT 1
-            `
-          )
-          .bind(
-            bookingId
-          )
-          .first();
-
-
-        if (!booking) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Booking not found."
-            },
-            404
-          );
-
-        }
-
-
-        if (!booking.email) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Customer email address is missing."
-            },
-            400
-          );
-
-        }
-
-
-        if (
-          booking.payment_status !==
-            "paid" ||
-          booking.status !==
-            "confirmed"
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Email receipt is available only after payment is marked paid and booking is confirmed."
-            },
-            400
-          );
-
-        }
-
-
-        const token =
-          await createReceiptToken(
-            env,
-            bookingId
-          );
-
-
-        const receiptUrl =
-          `${url.origin}/receipt.html?token=${encodeURIComponent(token)}`;
-
-
-        await sendReceiptEmail(
-          env,
-          booking,
-          receiptUrl
-        );
-
-
-        return json({
-          ok: true,
-          message:
-            "Receipt email sent successfully."
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "SEND RECEIPT EMAIL ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not send receipt email."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // PUBLIC RECEIPT
-    // =================================================
-
-    if (
-      path === "/api/receipt" &&
-      method === "GET"
-    ) {
-
-      try {
-
-        const token =
-          url.searchParams.get(
-            "token"
-          );
-
-
-        if (!token) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Receipt token is missing."
-            },
-            400
-          );
-
-        }
-
-
-        const bookingId =
-          await verifyReceiptToken(
-            env,
-            token
-          );
-
-
-        if (!bookingId) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Invalid or expired receipt link."
-            },
-            401
-          );
-
-        }
-
-
-        const booking =
-          await env.DB.prepare(
-            `
-            SELECT
-              booking_id,
-              customer_name,
-              phone,
-              email,
-              package_name,
-              travel_date,
-              people,
-              status,
-              payment_method,
-              transaction_id,
-              payment_status,
-              payment_submitted_at,
-              created_at
-            FROM bookings
-            WHERE booking_id = ?
-            LIMIT 1
-            `
-          )
-          .bind(
-            bookingId
-          )
-          .first();
-
-
-        if (!booking) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Booking not found."
-            },
-            404
-          );
-
-        }
-
-
-        if (
-          booking.payment_status !==
-            "paid" ||
-          booking.status !==
-            "confirmed"
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Receipt is not available yet."
-            },
-            403
-          );
-
-        }
-
-
-        return json({
-          ok: true,
-          booking
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "PUBLIC RECEIPT ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not load receipt."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN PACKAGE CREATE
-    // =================================================
-
-    if (
-      path === "/api/admin/packages" &&
-      method === "POST"
-    ) {
-
-      try {
-
-        const body =
-          await request.json();
-
-
-        const name =
-          clean(
-            body.name,
-            160
-          );
-
-        const category =
-          clean(
-            body.category,
-            100
-          );
-
-        const price =
-          clean(
-            body.price,
-            80
-          );
-
-        const oldPrice =
-          clean(
-            body.old_price ??
-            body.oldPrice,
-            80
-          );
-
-        const tag =
-          clean(
-            body.tag,
-            80
-          );
-
-        const image =
-          clean(
-            body.image,
-            1000
-          );
-
-        const description =
-          clean(
-            body.description ??
-            body.desc,
-            1000
-          );
-
-
-        if (!name) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Package name is required."
-            },
-            400
-          );
-
-        }
-
-
-        await env.DB.prepare(
-          `
-          INSERT INTO packages
-          (
-            name,
-            category,
-            price,
-            old_price,
-            tag,
-            image,
-            description
-          )
-          VALUES
-          (?, ?, ?, ?, ?, ?, ?)
-          `
-        )
-        .bind(
-          name,
-          category,
-          price,
-          oldPrice,
-          tag,
-          image,
-          description
-        )
-        .run();
-
-
-        return json({
-          ok: true
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "CREATE PACKAGE ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not create package."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN PACKAGE DELETE
-    // =================================================
-
-    if (
-      path === "/api/admin/packages" &&
-      method === "DELETE"
-    ) {
-
-      try {
-
-        const id =
-          Number(
-            url.searchParams.get(
-              "id"
-            )
-          );
-
-
-        if (
-          !Number.isFinite(id)
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Package ID is required."
-            },
-            400
-          );
-
-        }
-
-
-        await env.DB.prepare(
-          `
-          DELETE FROM packages
-          WHERE id = ?
-          `
-        )
-        .bind(id)
-        .run();
-
-
-        return json({
-          ok: true
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "DELETE PACKAGE ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not delete package."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN GALLERY CREATE
-    // =================================================
-
-    if (
-      path === "/api/admin/gallery" &&
-      method === "POST"
-    ) {
-
-      try {
-
-        const body =
-          await request.json();
-
-
-        const imageUrl =
-          clean(
-            body.image_url ||
-            body.image,
-            1000
-          );
-
-
-        const title =
-          clean(
-            body.title,
-            200
-          );
-
-
-        if (!imageUrl) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Image URL is required."
-            },
-            400
-          );
-
-        }
-
-
-        await env.DB.prepare(
-          `
-          INSERT INTO gallery
-          (
-            image_url,
-            title,
-            created_at
-          )
-          VALUES
-          (?, ?, ?)
-          `
-        )
-        .bind(
-          imageUrl,
-          title,
-          new Date()
-            .toISOString()
-        )
-        .run();
-
-
-        return json({
-          ok: true
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "CREATE GALLERY ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not add gallery image."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // ADMIN GALLERY DELETE
-    // =================================================
-
-    if (
-      path === "/api/admin/gallery" &&
-      method === "DELETE"
-    ) {
-
-      try {
-
-        const id =
-          Number(
-            url.searchParams.get(
-              "id"
-            )
-          );
-
-
-        if (
-          !Number.isFinite(id)
-        ) {
-
-          return json(
-            {
-              ok: false,
-              error:
-                "Gallery ID is required."
-            },
-            400
-          );
-
-        }
-
-
-        await env.DB.prepare(
-          `
-          DELETE FROM gallery
-          WHERE id = ?
-          `
-        )
-        .bind(id)
-        .run();
-
-
-        return json({
-          ok: true
-        });
-
-
-      } catch (error) {
-
-        console.error(
-          "DELETE GALLERY ERROR:",
-          error
-        );
-
-        return json(
-          {
-            ok: false,
-            error:
-              error?.message ||
-              "Could not delete gallery image."
-          },
-          500
-        );
-
-      }
-
-    }
-
-
-    // =================================================
-    // STATIC WEBSITE
-    // =================================================
-
-    if (env.ASSETS) {
-
-      return env.ASSETS.fetch(
-        request
-      );
-
-    }
-
-
-    // =================================================
-    // NOT FOUND
-    // =================================================
-
-    return new Response(
-      "Not Found",
-      {
-        status: 404
-      }
-    );
-
-  }
-
-};
