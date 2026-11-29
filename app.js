@@ -326,7 +326,10 @@ async function loadPackages() {
               Number(p.price) || 0,
 
             oldPrice:
-              Number(p.old_price || p.oldPrice) || 0,
+              Number(
+                p.old_price ||
+                p.oldPrice
+              ) || 0,
 
             tag:
               p.tag || "",
@@ -655,10 +658,12 @@ function getSelectedPackage() {
 // PEOPLE COUNT
 // =====================================================
 
-function getPeopleCount(form) {
+function getPeopleCount(formData) {
 
   const value =
-    Number(form.get("people"));
+    Number(
+      formData.get("people")
+    );
 
   if (
     Number.isFinite(value) &&
@@ -684,7 +689,9 @@ function calculateBookingAmounts(
 ) {
 
   const price =
-    Number(selectedPackage?.price) || 0;
+    Number(
+      selectedPackage?.price
+    ) || 0;
 
   const total =
     price * people;
@@ -747,13 +754,17 @@ if (bookingForm) {
 
       try {
 
+        // =============================================
+        // CREATE FORMDATA
+        // =============================================
+
         const f =
           new FormData(form);
 
 
-        // -------------------------------------------------
-        // GET FORM DATA
-        // -------------------------------------------------
+        // =============================================
+        // READ FORM VALUES
+        // =============================================
 
         const customerName =
           String(
@@ -779,8 +790,10 @@ if (bookingForm) {
           ).trim();
 
 
+        // IMPORTANT FIX:
+        // Pass FormData "f", NOT HTML form
         const people =
-          getPeopleCount(form);
+          getPeopleCount(f);
 
 
         const message =
@@ -793,9 +806,9 @@ if (bookingForm) {
           getSelectedPackage();
 
 
-        // -------------------------------------------------
+        // =============================================
         // VALIDATION
-        // -------------------------------------------------
+        // =============================================
 
         if (
           !customerName ||
@@ -812,9 +825,9 @@ if (bookingForm) {
         }
 
 
-        // -------------------------------------------------
+        // =============================================
         // CALCULATE PRICE
-        // -------------------------------------------------
+        // =============================================
 
         const amounts =
           calculateBookingAmounts(
@@ -827,12 +840,9 @@ if (bookingForm) {
           selectedPackage.name;
 
 
-        // -------------------------------------------------
+        // =============================================
         // SAVE BOOKING
-        //
-        // IMPORTANT:
-        // These field names MUST match index.js
-        // -------------------------------------------------
+        // =============================================
 
         const response =
           await fetch(
@@ -841,7 +851,7 @@ if (bookingForm) {
               method: "POST",
 
               headers: {
-                "content-type":
+                "Content-Type":
                   "application/json"
               },
 
@@ -876,6 +886,10 @@ if (bookingForm) {
           await response.json();
 
 
+        // =============================================
+        // CHECK SERVER RESPONSE
+        // =============================================
+
         if (
           !response.ok ||
           !data.ok
@@ -889,10 +903,9 @@ if (bookingForm) {
         }
 
 
-        // -------------------------------------------------
-        // IMPORTANT:
-        // Backend returns booking_id
-        // -------------------------------------------------
+        // =============================================
+        // BACKEND RETURNS booking_id
+        // =============================================
 
         const savedId =
           data.booking_id;
@@ -907,9 +920,9 @@ if (bookingForm) {
         }
 
 
-        // -------------------------------------------------
+        // =============================================
         // WHATSAPP MESSAGE
-        // -------------------------------------------------
+        // =============================================
 
         let whatsappMessage =
 
@@ -928,7 +941,9 @@ if (bookingForm) {
 *Travellers:* ${people}`;
 
 
-        if (amounts.price > 0) {
+        if (
+          amounts.price > 0
+        ) {
 
           whatsappMessage +=
 
@@ -973,9 +988,9 @@ Thank you for choosing RHS TOUR & TRAVELS.`;
 
 
 
-        // -------------------------------------------------
-        // PRICE AVAILABLE
-        // -------------------------------------------------
+        // =============================================
+        // PAYMENT OPTION
+        // =============================================
 
         if (
           amounts.price > 0
@@ -1015,9 +1030,9 @@ Thank you for choosing RHS TOUR & TRAVELS.`;
         }
 
 
-        // -------------------------------------------------
+        // =============================================
         // WHATSAPP
-        // -------------------------------------------------
+        // =============================================
 
         const whatsappUrl =
 
@@ -1033,9 +1048,9 @@ Thank you for choosing RHS TOUR & TRAVELS.`;
         );
 
 
-        // -------------------------------------------------
-        // SUCCESS MESSAGE
-        // -------------------------------------------------
+        // =============================================
+        // SUCCESS
+        // =============================================
 
         alert(
 
@@ -1048,9 +1063,9 @@ Thank you for choosing RHS TOUR & TRAVELS.`;
         );
 
 
-        // -------------------------------------------------
-        // RESET FORM
-        // -------------------------------------------------
+        // =============================================
+        // RESET
+        // =============================================
 
         form.reset();
 
