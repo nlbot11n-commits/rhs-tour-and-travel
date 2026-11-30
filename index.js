@@ -596,6 +596,34 @@ async function sendReceiptEmail(
 
   }
 
+  const fullAmount =
+    Number(
+      booking.full_amount || 0
+    );
+
+  const advanceAmount =
+    Number(
+      booking.advance_amount || 0
+    );
+
+  const cashoutFee =
+    Number(
+      booking.cashout_fee || 0
+    );
+
+  const payableAmount =
+    Number(
+      booking.payable_amount || 0
+    );
+
+  const dueAmount =
+    Math.max(
+      0,
+      fullAmount -
+      advanceAmount
+    );
+
+
   const html = `
 <!doctype html>
 
@@ -645,45 +673,55 @@ ${booking.booking_id}
 </p>
 
 <p>
+<strong>Name:</strong>
+${booking.customer_name || ""}
+</p>
+
+<p>
+<strong>Number:</strong>
+${booking.phone || ""}
+</p>
+
+<p>
 <strong>Package:</strong>
-${booking.package_name}
+${booking.package_name || ""}
 </p>
 
 <p>
 <strong>Travel Date:</strong>
-${booking.travel_date}
+${booking.travel_date || ""}
 </p>
 
 <p>
 <strong>People:</strong>
-${booking.people}
+${booking.people || ""}
 </p>
 
 <hr>
 
 <p>
 <strong>Full Amount:</strong>
-৳${Number(booking.full_amount || 0).toLocaleString("en-BD")}
+৳${fullAmount.toLocaleString("en-BD")}
 </p>
 
 <p>
 <strong>Advance:</strong>
-৳${Number(booking.advance_amount || 0).toLocaleString("en-BD")}
+৳${advanceAmount.toLocaleString("en-BD")}
 </p>
 
 <p>
 <strong>Cash-out Fee:</strong>
-৳${Number(booking.cashout_fee || 0).toLocaleString("en-BD")}
+৳${cashoutFee.toLocaleString("en-BD")}
 </p>
 
 <p>
 <strong>Amount Paid:</strong>
-৳${Number(booking.payable_amount || 0).toLocaleString("en-BD")}
+৳${payableAmount.toLocaleString("en-BD")}
 </p>
 
 <p>
 <strong>Due:</strong>
-৳${Number(booking.full_amount || 0) - Number(booking.advance_amount || 0)}
+৳${dueAmount.toLocaleString("en-BD")}
 </p>
 
 <hr>
@@ -736,6 +774,7 @@ Thank you for choosing RHS TOUR AND TRAVELS.
 </html>
 `;
 
+
   const response =
     await fetch(
       "https://api.brevo.com/v3/smtp/email",
@@ -784,6 +823,7 @@ Thank you for choosing RHS TOUR AND TRAVELS.
           )
       }
     );
+
 
   if (
     !response.ok
@@ -881,6 +921,7 @@ export default {
             body.password || ""
           );
 
+
         if (
           !email ||
           !password
@@ -897,6 +938,7 @@ export default {
           );
 
         }
+
 
         if (
           email !==
@@ -921,11 +963,13 @@ export default {
 
         }
 
+
         const token =
           await makeSessionToken(
             email,
             env
           );
+
 
         return json(
           {
@@ -1001,6 +1045,7 @@ export default {
           env
         );
 
+
       if (!valid) {
 
         return json(
@@ -1014,6 +1059,7 @@ export default {
         );
 
       }
+
 
       return json(
         {
@@ -1040,12 +1086,14 @@ export default {
         const body =
           await request.json();
 
+
         const packageId =
           String(
             body.package_id ||
             body.packageId ||
             ""
           ).trim();
+
 
         const packageName =
           String(
@@ -1054,6 +1102,7 @@ export default {
             ""
           ).trim();
 
+
         const customerName =
           String(
             body.customer_name ||
@@ -1061,17 +1110,20 @@ export default {
             ""
           ).trim();
 
+
         const phone =
           String(
             body.phone ||
             ""
           ).trim();
 
+
         const email =
           String(
             body.email ||
             ""
           ).trim();
+
 
         const travelDate =
           String(
@@ -1080,10 +1132,12 @@ export default {
             ""
           ).trim();
 
+
         const people =
           Number(
             body.people
           );
+
 
         const message =
           String(
@@ -1116,10 +1170,6 @@ export default {
 
         }
 
-
-        // =============================================
-        // GET REAL PACKAGE PRICE FROM D1
-        // =============================================
 
         const packageRow =
           await env.DB
@@ -1198,10 +1248,6 @@ export default {
 
         }
 
-
-        // =============================================
-        // CALCULATE PAYMENT
-        // =============================================
 
         const payment =
           calculatePayment(
@@ -1383,6 +1429,7 @@ export default {
             )
             .all();
 
+
         return json(
           {
             ok: true,
@@ -1439,6 +1486,7 @@ export default {
               `
             )
             .all();
+
 
         return json(
           {
@@ -1614,6 +1662,7 @@ export default {
             "token"
           );
 
+
         const bookingId =
           await verifyReceiptToken(
             receiptToken,
@@ -1707,6 +1756,24 @@ export default {
         }
 
 
+        const fullAmount =
+          Number(
+            result.full_amount || 0
+          );
+
+        const advanceAmount =
+          Number(
+            result.advance_amount || 0
+          );
+
+        const dueAmount =
+          Math.max(
+            0,
+            fullAmount -
+            advanceAmount
+          );
+
+
         return json(
           {
             ok: true,
@@ -1716,24 +1783,14 @@ export default {
               ...result,
 
               due_amount:
-                Number(
-                  result.full_amount || 0
-                ) -
-                Number(
-                  result.advance_amount || 0
-                )
+                dueAmount
             },
 
             receipt: {
               ...result,
 
               due_amount:
-                Number(
-                  result.full_amount || 0
-                ) -
-                Number(
-                  result.advance_amount || 0
-                )
+                dueAmount
             }
           }
         );
@@ -1882,10 +1939,6 @@ export default {
 
         }
 
-
-        // =============================================
-        // RE-CALCULATE FEE ON SERVER
-        // =============================================
 
         const advanceAmount =
           Number(
@@ -2036,6 +2089,235 @@ export default {
 
 
       // ===============================================
+      // ADMIN BOOKING UPDATE
+      // ===============================================
+
+      if (
+        path ===
+          "/api/admin/bookings" &&
+        method === "PATCH"
+      ) {
+
+        try {
+
+          const body =
+            await request.json();
+
+
+          const bookingId =
+            String(
+              body.booking_id ||
+              body.bookingId ||
+              ""
+            ).trim();
+
+
+          if (!bookingId) {
+
+            return json(
+              {
+                ok: false,
+                success: false,
+                error:
+                  "Booking ID is required."
+              },
+              400
+            );
+
+          }
+
+
+          // =========================================
+          // STATUS
+          // =========================================
+
+          if (
+            typeof body.status !==
+              "undefined"
+          ) {
+
+            const status =
+              String(
+                body.status || ""
+              ).trim();
+
+
+            const allowedStatuses = [
+              "pending",
+              "confirmed",
+              "cancelled",
+              "completed"
+            ];
+
+
+            if (
+              !allowedStatuses.includes(
+                status
+              )
+            ) {
+
+              return json(
+                {
+                  ok: false,
+                  success: false,
+                  error:
+                    "Invalid booking status."
+                },
+                400
+              );
+
+            }
+
+
+            await env.DB
+              .prepare(
+                `
+                UPDATE bookings
+                SET status = ?
+                WHERE booking_id = ?
+                `
+              )
+              .bind(
+                status,
+                bookingId
+              )
+              .run();
+
+          }
+
+
+          // =========================================
+          // PAYMENT STATUS
+          // =========================================
+
+          if (
+            typeof body.payment_status !==
+              "undefined" ||
+            typeof body.paymentStatus !==
+              "undefined"
+          ) {
+
+            const paymentStatus =
+              String(
+                body.payment_status ||
+                body.paymentStatus ||
+                ""
+              )
+                .trim()
+                .toLowerCase();
+
+
+            const allowedPaymentStatuses = [
+              "unpaid",
+              "pending",
+              "paid",
+              "rejected"
+            ];
+
+
+            if (
+              !allowedPaymentStatuses.includes(
+                paymentStatus
+              )
+            ) {
+
+              return json(
+                {
+                  ok: false,
+                  success: false,
+                  error:
+                    "Invalid payment status."
+                },
+                400
+              );
+
+            }
+
+
+            await env.DB
+              .prepare(
+                `
+                UPDATE bookings
+                SET payment_status = ?
+                WHERE booking_id = ?
+                `
+              )
+              .bind(
+                paymentStatus,
+                bookingId
+              )
+              .run();
+
+          }
+
+
+          // =========================================
+          // CHECK BOOKING
+          // =========================================
+
+          const booking =
+            await env.DB
+              .prepare(
+                `
+                SELECT
+                  booking_id,
+                  status,
+                  payment_status
+                FROM bookings
+                WHERE booking_id = ?
+                LIMIT 1
+                `
+              )
+              .bind(
+                bookingId
+              )
+              .first();
+
+
+          if (!booking) {
+
+            return json(
+              {
+                ok: false,
+                success: false,
+                error:
+                  "Booking not found."
+              },
+              404
+            );
+
+          }
+
+
+          return json(
+            {
+              ok: true,
+              success: true,
+              booking
+            }
+          );
+
+        } catch (
+          error
+        ) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                error?.message ||
+                "Could not update booking."
+            },
+            500
+          );
+
+        }
+
+      }
+
+
+      // ===============================================
       // ADMIN BOOKINGS
       // ===============================================
 
@@ -2085,6 +2367,7 @@ export default {
             )
               .map(
                 booking => ({
+
                   ...booking,
 
                   due_amount:
@@ -2094,6 +2377,7 @@ export default {
                     Number(
                       booking.advance_amount || 0
                     )
+
                 })
               );
 
