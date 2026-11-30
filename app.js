@@ -22,6 +22,9 @@ const select =
 const bookingForm =
   document.getElementById("bookingForm");
 
+const filters =
+  document.getElementById("filters");
+
 
 // =====================================================
 // DATA
@@ -29,9 +32,11 @@ const bookingForm =
 
 let packages = [];
 
+let currentFilter = "all";
+
 
 // =====================================================
-// LANGUAGE
+// TRANSLATIONS
 // =====================================================
 
 const translations = {
@@ -69,7 +74,7 @@ const translations = {
       "Saving booking...",
 
     selectPackageOption:
-      "Select a package",
+      "Select a tour package",
 
     tourPackage:
       "Tour Package",
@@ -124,7 +129,7 @@ const translations = {
       "বুকিং সংরক্ষণ হচ্ছে...",
 
     selectPackageOption:
-      "একটি প্যাকেজ নির্বাচন করুন",
+      "একটি ট্যুর প্যাকেজ নির্বাচন করুন",
 
     tourPackage:
       "ট্যুর প্যাকেজ",
@@ -149,12 +154,505 @@ const translations = {
 };
 
 
+// =====================================================
+// STATIC LANGUAGE TEXT
+// =====================================================
+
+const staticTranslations = {
+
+  en: {
+
+    "Discover Bangladesh with RHS":
+      "Discover Bangladesh with RHS",
+
+    "Easy booking · Friendly service · Memorable journeys":
+      "Easy booking · Friendly service · Memorable journeys",
+
+    "Home":
+      "Home",
+
+    "Tour Packages":
+      "Tour Packages",
+
+    "About us":
+      "About us",
+
+    "Gallery":
+      "Gallery",
+
+    "Contact":
+      "Contact",
+
+    "Explore trips":
+      "Explore trips",
+
+    "TRAVEL MORE · WORRY LESS":
+      "TRAVEL MORE · WORRY LESS",
+
+    "Find your next":
+      "Find your next",
+
+    "beautiful escape.":
+      "beautiful escape.",
+
+    "Explore packages":
+      "Explore packages",
+
+    "Discover RHS":
+      "Discover RHS",
+
+    "Journeys made memorable":
+      "Journeys made memorable",
+
+    "Thoughtfully planned group tours across Bangladesh":
+      "Thoughtfully planned group tours across Bangladesh",
+
+    "YOUR NEXT STORY STARTS HERE":
+      "YOUR NEXT STORY STARTS HERE",
+
+    "Explore · Experience · Remember":
+      "Explore · Experience · Remember",
+
+    "Where do you want to go?":
+      "Where do you want to go?",
+
+    "Choose a destination and discover your next journey":
+      "Choose a destination and discover your next journey",
+
+    "Find a tour":
+      "Find a tour",
+
+    "HANDPICKED FOR YOU":
+      "HANDPICKED FOR YOU",
+
+    "Explore our":
+      "Explore our",
+
+    "tour packages":
+      "tour packages",
+
+    "Beautiful destinations. Thoughtful planning. Memories waiting to be made.":
+      "Beautiful destinations. Thoughtful planning. Memories waiting to be made.",
+
+    "Need a custom trip?":
+      "Need a custom trip?",
+
+    "All packages":
+      "All packages",
+
+    "Hills & nature":
+      "Hills & nature",
+
+    "Water & beach":
+      "Water & beach",
+
+    "Adventure":
+      "Adventure",
+
+    "Prices and dates may vary by departure. Confirm the latest details with our team before payment.":
+      "Prices and dates may vary by departure. Confirm the latest details with our team before payment.",
+
+    "WHY TRAVEL WITH RHS?":
+      "WHY TRAVEL WITH RHS?",
+
+    "Good trips are about":
+      "Good trips are about",
+
+    "the moments.":
+      "the moments.",
+
+    "We believe travel is more than reaching a destination. It is the people you meet, the views you remember, the stories you tell and the moments you share.":
+      "We believe travel is more than reaching a destination. It is the people you meet, the views you remember, the stories you tell and the moments you share.",
+
+    "Clear package information":
+      "Clear package information",
+
+    "Know the price, itinerary and inclusions before you book.":
+      "Know the price, itinerary and inclusions before you book.",
+
+    "Easy booking assistance":
+      "Easy booking assistance",
+
+    "Talk directly with our team about your travel plans and questions.":
+      "Talk directly with our team about your travel plans and questions.",
+
+    "Group travel experiences":
+      "Group travel experiences",
+
+    "Explore Bangladesh together and make memories worth keeping.":
+      "Explore Bangladesh together and make memories worth keeping.",
+
+    "A GLIMPSE OF BANGLADESH":
+      "A GLIMPSE OF BANGLADESH",
+
+    "Places that make you":
+      "Places that make you",
+
+    "feel alive.":
+      "feel alive.",
+
+    "Get inspired for your next journey.":
+      "Get inspired for your next journey.",
+
+    "Hills & waterfalls":
+      "Hills & waterfalls",
+
+    "Blue horizons":
+      "Blue horizons",
+
+    "Green escapes":
+      "Green escapes",
+
+    "River adventures":
+      "River adventures",
+
+    "LET'S PLAN YOUR NEXT ADVENTURE":
+      "LET'S PLAN YOUR NEXT ADVENTURE",
+
+    "Your seat to a new":
+      "Your seat to a new",
+
+    "experience awaits.":
+      "experience awaits.",
+
+    "Choose your package":
+      "Choose your package",
+
+    "WE'RE HERE TO HELP":
+      "WE'RE HERE TO HELP",
+
+    "Let's talk about":
+      "Let's talk about",
+
+    "your next trip.":
+      "your next trip.",
+
+    "Have a question about a package, payment or departure date? Send us a message and our team can assist you.":
+      "Have a question about a package, payment or departure date? Send us a message and our team can assist you.",
+
+    "WhatsApp":
+      "WhatsApp",
+
+    "Chat with our travel team · 01353895907":
+      "Chat with our travel team · 01353895907",
+
+    "Facebook":
+      "Facebook",
+
+    "Follow RHS TOUR AND TRAVELS":
+      "Follow RHS TOUR AND TRAVELS",
+
+    "Call our team":
+      "Call our team",
+
+    "Email":
+      "Email",
+
+    "Start your booking":
+      "Start your booking",
+
+    "Share your details. No account required.":
+      "Share your details. No account required.",
+
+    "Choose a package":
+      "Choose a package",
+
+    "Your full name":
+      "Your full name",
+
+    "Phone number":
+      "Phone number",
+
+    "Travel date":
+      "Travel date",
+
+    "Travellers":
+      "Travellers",
+
+    "Email address":
+      "Email address",
+
+    "Message":
+      "Message",
+
+    "Advance payment is generally 50% of the package total. Our team will confirm the final amount and payment instructions.":
+      "Advance payment is generally 50% of the package total. Our team will confirm the final amount and payment instructions.",
+
+    "Choose how you want to book":
+      "Choose how you want to book",
+
+    "📱 Book via WhatsApp":
+      "📱 Book via WhatsApp",
+
+    "💳 Pay & Book Online":
+      "💳 Pay & Book Online",
+
+    "WhatsApp booking sends your booking details directly to our team. Online payment takes you to the secure payment information page.":
+      "WhatsApp booking sends your booking details directly to our team.",
+
+    "Explore more. Experience more.":
+      "Explore more. Experience more.",
+
+    "Make memories with RHS.":
+      "Make memories with RHS.",
+
+    "Back to top ↑":
+      "Back to top ↑"
+
+  },
+
+  bn: {
+
+    "Discover Bangladesh with RHS":
+      "RHS-এর সাথে বাংলাদেশ আবিষ্কার করুন",
+
+    "Easy booking · Friendly service · Memorable journeys":
+      "সহজ বুকিং · বন্ধুত্বপূর্ণ সেবা · স্মরণীয় ভ্রমণ",
+
+    "Home":
+      "হোম",
+
+    "Tour Packages":
+      "ট্যুর প্যাকেজ",
+
+    "About us":
+      "আমাদের সম্পর্কে",
+
+    "Gallery":
+      "গ্যালারি",
+
+    "Contact":
+      "যোগাযোগ",
+
+    "Explore trips":
+      "ভ্রমণ দেখুন",
+
+    "TRAVEL MORE · WORRY LESS":
+      "বেশি ভ্রমণ করুন · কম চিন্তা করুন",
+
+    "Find your next":
+      "আপনার পরবর্তী",
+
+    "beautiful escape.":
+      "সুন্দর ভ্রমণ খুঁজে নিন।",
+
+    "Explore packages":
+      "প্যাকেজ দেখুন",
+
+    "Discover RHS":
+      "RHS সম্পর্কে জানুন",
+
+    "Journeys made memorable":
+      "ভ্রমণ হোক স্মরণীয়",
+
+    "Thoughtfully planned group tours across Bangladesh":
+      "বাংলাদেশজুড়ে যত্নসহকারে পরিকল্পিত গ্রুপ ট্যুর",
+
+    "YOUR NEXT STORY STARTS HERE":
+      "আপনার পরবর্তী গল্প শুরু হোক এখানে",
+
+    "Explore · Experience · Remember":
+      "আবিষ্কার করুন · উপভোগ করুন · মনে রাখুন",
+
+    "Where do you want to go?":
+      "আপনি কোথায় যেতে চান?",
+
+    "Choose a destination and discover your next journey":
+      "একটি গন্তব্য বেছে নিয়ে আপনার পরবর্তী ভ্রমণ আবিষ্কার করুন",
+
+    "Find a tour":
+      "ট্যুর খুঁজুন",
+
+    "HANDPICKED FOR YOU":
+      "আপনার জন্য বিশেষভাবে নির্বাচিত",
+
+    "Explore our":
+      "আমাদের",
+
+    "tour packages":
+      "ট্যুর প্যাকেজ দেখুন",
+
+    "Beautiful destinations. Thoughtful planning. Memories waiting to be made.":
+      "সুন্দর গন্তব্য। যত্নসহকারে পরিকল্পনা। অপেক্ষায় রয়েছে অসাধারণ স্মৃতি।",
+
+    "Need a custom trip?":
+      "নিজস্ব ভ্রমণ পরিকল্পনা চান?",
+
+    "All packages":
+      "সব প্যাকেজ",
+
+    "Hills & nature":
+      "পাহাড় ও প্রকৃতি",
+
+    "Water & beach":
+      "জল ও সমুদ্র সৈকত",
+
+    "Adventure":
+      "অ্যাডভেঞ্চার",
+
+    "Prices and dates may vary by departure. Confirm the latest details with our team before payment.":
+      "যাত্রার তারিখ অনুযায়ী মূল্য পরিবর্তিত হতে পারে। পেমেন্টের আগে আমাদের টিমের সাথে সর্বশেষ তথ্য নিশ্চিত করুন।",
+
+    "WHY TRAVEL WITH RHS?":
+      "কেন RHS-এর সাথে ভ্রমণ করবেন?",
+
+    "Good trips are about":
+      "ভালো ভ্রমণ মানে",
+
+    "the moments.":
+      "সুন্দর মুহূর্ত।",
+
+    "We believe travel is more than reaching a destination. It is the people you meet, the views you remember, the stories you tell and the moments you share.":
+      "আমরা বিশ্বাস করি ভ্রমণ শুধু একটি গন্তব্যে পৌঁছানোর বিষয় নয়। এটি হলো নতুন মানুষের সাথে পরিচয়, মনে রাখার মতো দৃশ্য, বলার মতো গল্প এবং একসাথে কাটানো সুন্দর মুহূর্ত।",
+
+    "Clear package information":
+      "প্যাকেজের পরিষ্কার তথ্য",
+
+    "Know the price, itinerary and inclusions before you book.":
+      "বুকিংয়ের আগে মূল্য, ভ্রমণসূচি এবং সুবিধাগুলো জেনে নিন।",
+
+    "Easy booking assistance":
+      "সহজ বুকিং সহায়তা",
+
+    "Talk directly with our team about your travel plans and questions.":
+      "আপনার ভ্রমণ পরিকল্পনা ও প্রশ্ন নিয়ে সরাসরি আমাদের টিমের সাথে কথা বলুন।",
+
+    "Group travel experiences":
+      "গ্রুপ ভ্রমণের অভিজ্ঞতা",
+
+    "Explore Bangladesh together and make memories worth keeping.":
+      "একসাথে বাংলাদেশ ঘুরে দেখুন এবং স্মরণীয় মুহূর্ত তৈরি করুন।",
+
+    "A GLIMPSE OF BANGLADESH":
+      "বাংলাদেশের এক ঝলক",
+
+    "Places that make you":
+      "যেসব স্থান আপনাকে",
+
+    "feel alive.":
+      "প্রাণবন্ত করে তোলে।",
+
+    "Get inspired for your next journey.":
+      "আপনার পরবর্তী ভ্রমণের জন্য অনুপ্রেরণা নিন।",
+
+    "Hills & waterfalls":
+      "পাহাড় ও ঝরনা",
+
+    "Blue horizons":
+      "নীল দিগন্ত",
+
+    "Green escapes":
+      "সবুজের ঠিকানা",
+
+    "River adventures":
+      "নদীর অ্যাডভেঞ্চার",
+
+    "LET'S PLAN YOUR NEXT ADVENTURE":
+      "আপনার পরবর্তী অ্যাডভেঞ্চার পরিকল্পনা করি",
+
+    "Your seat to a new":
+      "নতুন এক",
+
+    "experience awaits.":
+      "অভিজ্ঞতা আপনার অপেক্ষায়।",
+
+    "Choose your package":
+      "আপনার প্যাকেজ বেছে নিন",
+
+    "WE'RE HERE TO HELP":
+      "আমরা সাহায্য করতে প্রস্তুত",
+
+    "Let's talk about":
+      "চলুন কথা বলি",
+
+    "your next trip.":
+      "আপনার পরবর্তী ভ্রমণ নিয়ে।",
+
+    "Have a question about a package, payment or departure date? Send us a message and our team can assist you.":
+      "প্যাকেজ, পেমেন্ট বা যাত্রার তারিখ সম্পর্কে কোনো প্রশ্ন আছে? আমাদের মেসেজ পাঠান, আমাদের টিম আপনাকে সাহায্য করবে।",
+
+    "WhatsApp":
+      "হোয়াটসঅ্যাপ",
+
+    "Chat with our travel team · 01353895907":
+      "আমাদের ট্রাভেল টিমের সাথে চ্যাট করুন · 01353895907",
+
+    "Facebook":
+      "ফেসবুক",
+
+    "Follow RHS TOUR AND TRAVELS":
+      "RHS TOUR AND TRAVELS ফলো করুন",
+
+    "Call our team":
+      "আমাদের টিমকে কল করুন",
+
+    "Email":
+      "ইমেইল",
+
+    "Start your booking":
+      "আপনার বুকিং শুরু করুন",
+
+    "Share your details. No account required.":
+      "আপনার তথ্য দিন। কোনো অ্যাকাউন্টের প্রয়োজন নেই।",
+
+    "Choose a package":
+      "একটি প্যাকেজ নির্বাচন করুন",
+
+    "Your full name":
+      "আপনার পূর্ণ নাম",
+
+    "Phone number":
+      "ফোন নম্বর",
+
+    "Travel date":
+      "ভ্রমণের তারিখ",
+
+    "Travellers":
+      "ভ্রমণকারী",
+
+    "Email address":
+      "ইমেইল ঠিকানা",
+
+    "Message":
+      "বার্তা",
+
+    "Advance payment is generally 50% of the package total. Our team will confirm the final amount and payment instructions.":
+      "সাধারণত প্যাকেজের মোট মূল্যের ৫০% অগ্রিম পেমেন্ট দিতে হয়। আমাদের টিম চূড়ান্ত মূল্য ও পেমেন্টের নির্দেশনা নিশ্চিত করবে।",
+
+    "Choose how you want to book":
+      "আপনি যেভাবে বুক করতে চান তা বেছে নিন",
+
+    "📱 Book via WhatsApp":
+      "📱 হোয়াটসঅ্যাপে বুক করুন",
+
+    "💳 Pay & Book Online":
+      "💳 অনলাইনে পেমেন্ট ও বুকিং করুন",
+
+    "WhatsApp booking sends your booking details directly to our team. Online payment takes you to the secure payment information page.":
+      "হোয়াটসঅ্যাপ বুকিং আপনার বুকিংয়ের তথ্য সরাসরি আমাদের টিমের কাছে পাঠাবে। অনলাইন পেমেন্ট আপনাকে নিরাপদ পেমেন্ট পেজে নিয়ে যাবে।",
+
+    "Explore more. Experience more.":
+      "আরও আবিষ্কার করুন। আরও উপভোগ করুন।",
+
+    "Make memories with RHS.":
+      "RHS-এর সাথে স্মৃতি তৈরি করুন।",
+
+    "Back to top ↑":
+      "উপরে ফিরে যান ↑"
+
+  }
+
+};
+
+
+// =====================================================
+// LANGUAGE
+// =====================================================
+
 function getLanguage() {
 
   const language =
-    localStorage.getItem(
-      "rhsLanguage"
-    );
+    localStorage.getItem("rhsLanguage");
 
   return language === "bn"
     ? "bn"
@@ -189,7 +687,73 @@ function setLanguage(language) {
 
 
 // =====================================================
-// UPDATE STATIC HTML LANGUAGE
+// TRANSLATE TEXT NODES
+// =====================================================
+
+function translateTextNodes() {
+
+  const language =
+    getLanguage();
+
+  const dictionary =
+    staticTranslations[language];
+
+  const walker =
+    document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT
+    );
+
+  const nodes = [];
+
+  let node;
+
+  while (
+    node =
+      walker.nextNode()
+  ) {
+
+    nodes.push(node);
+
+  }
+
+
+  nodes.forEach(
+    textNode => {
+
+      const original =
+        textNode.nodeValue
+          .replace(
+            /\s+/g,
+            " "
+          )
+          .trim();
+
+      if (!original) {
+        return;
+      }
+
+
+      if (
+        dictionary[original]
+      ) {
+
+        textNode.nodeValue =
+          textNode.nodeValue.replace(
+            original,
+            dictionary[original]
+          );
+
+      }
+
+    }
+  );
+
+}
+
+
+// =====================================================
+// UPDATE LANGUAGE
 // =====================================================
 
 function updateLanguage() {
@@ -203,106 +767,83 @@ function updateLanguage() {
       : "en";
 
 
-  // -----------------------------------------------
-  // Normal text
-  // -----------------------------------------------
-
+  // Existing data-* language support
   document
     .querySelectorAll(
       "[data-en]"
     )
-    .forEach(element => {
+    .forEach(
+      element => {
 
-      const value =
-        element.getAttribute(
-          `data-${language}`
-        );
+        const value =
+          element.getAttribute(
+            `data-${language}`
+          );
 
-      if (value !== null) {
+        if (
+          value !== null
+        ) {
 
-        element.textContent =
-          value;
+          element.textContent =
+            value;
+
+        }
 
       }
+    );
 
-    });
-
-
-  // -----------------------------------------------
-  // Placeholder
-  // -----------------------------------------------
 
   document
     .querySelectorAll(
       "[data-placeholder-en]"
     )
-    .forEach(element => {
+    .forEach(
+      element => {
 
-      const value =
-        element.getAttribute(
-          `data-placeholder-${language}`
-        );
+        const value =
+          element.getAttribute(
+            `data-placeholder-${language}`
+          );
 
-      if (value !== null) {
+        if (
+          value !== null
+        ) {
 
-        element.placeholder =
-          value;
+          element.placeholder =
+            value;
+
+        }
 
       }
+    );
 
-    });
-
-
-  // -----------------------------------------------
-  // Title
-  // -----------------------------------------------
 
   document
     .querySelectorAll(
       "[data-title-en]"
     )
-    .forEach(element => {
+    .forEach(
+      element => {
 
-      const value =
-        element.getAttribute(
-          `data-title-${language}`
-        );
+        const value =
+          element.getAttribute(
+            `data-title-${language}`
+          );
 
-      if (value !== null) {
+        if (
+          value !== null
+        ) {
 
-        element.title =
-          value;
+          element.title =
+            value;
 
-      }
-
-    });
-
-
-  // -----------------------------------------------
-  // Aria label
-  // -----------------------------------------------
-
-  document
-    .querySelectorAll(
-      "[data-aria-en]"
-    )
-    .forEach(element => {
-
-      const value =
-        element.getAttribute(
-          `data-aria-${language}`
-        );
-
-      if (value !== null) {
-
-        element.setAttribute(
-          "aria-label",
-          value
-        );
+        }
 
       }
+    );
 
-    });
+
+  translateTextNodes();
 
 }
 
@@ -319,8 +860,11 @@ function createLanguageSwitcher() {
     );
 
   if (existing) {
+
     updateLanguageSwitcher();
+
     return;
+
   }
 
 
@@ -335,9 +879,10 @@ function createLanguageSwitcher() {
   button.type =
     "button";
 
+
   button.addEventListener(
     "click",
-    () => {
+    function () {
 
       const next =
         getLanguage() === "en"
@@ -388,6 +933,7 @@ function updateLanguageSwitcher() {
     return;
   }
 
+
   button.textContent =
     getLanguage() === "bn"
       ? "English"
@@ -397,7 +943,7 @@ function updateLanguageSwitcher() {
 
 
 // =====================================================
-// FACEBOOK LINKS
+// FACEBOOK
 // =====================================================
 
 function setupFacebookLinks() {
@@ -406,24 +952,26 @@ function setupFacebookLinks() {
     .querySelectorAll(
       'a[href*="facebook.com"]'
     )
-    .forEach(link => {
+    .forEach(
+      link => {
 
-      link.href =
-        RHS_FACEBOOK_URL;
+        link.href =
+          RHS_FACEBOOK_URL;
 
-      link.target =
-        "_blank";
+        link.target =
+          "_blank";
 
-      link.rel =
-        "noopener noreferrer";
+        link.rel =
+          "noopener noreferrer";
 
-    });
+      }
+    );
 
 }
 
 
 // =====================================================
-// DATE FIELD
+// DATE
 // =====================================================
 
 function setupDateField() {
@@ -445,7 +993,6 @@ function setupDateField() {
   const year =
     today.getFullYear();
 
-
   const month =
     String(
       today.getMonth() + 1
@@ -453,7 +1000,6 @@ function setupDateField() {
       2,
       "0"
     );
-
 
   const day =
     String(
@@ -471,7 +1017,7 @@ function setupDateField() {
 
 
 // =====================================================
-// NUMBER OF PEOPLE
+// PEOPLE
 // =====================================================
 
 function getPeopleCount(
@@ -554,7 +1100,7 @@ function formatMoney(
 
 
 // =====================================================
-// PACKAGE TEXT
+// PACKAGE NAME
 // =====================================================
 
 function getPackageName(
@@ -585,6 +1131,10 @@ function getPackageName(
 }
 
 
+// =====================================================
+// PACKAGE CATEGORY
+// =====================================================
+
 function getPackageCategory(
   packageItem
 ) {
@@ -610,7 +1160,9 @@ function getPackageCategory(
     ).toLowerCase();
 
 
-  if (language === "bn") {
+  if (
+    language === "bn"
+  ) {
 
     const categoryTranslations = {
 
@@ -619,6 +1171,12 @@ function getPackageCategory(
 
       beach:
         "সমুদ্র সৈকত",
+
+      water:
+        "জল ও সমুদ্র সৈকত",
+
+      hill:
+        "পাহাড় ও প্রকৃতি",
 
       city:
         "শহর ভ্রমণ",
@@ -660,6 +1218,10 @@ function getPackageCategory(
 }
 
 
+// =====================================================
+// DESCRIPTION
+// =====================================================
+
 function getPackageDescription(
   packageItem
 ) {
@@ -686,6 +1248,10 @@ function getPackageDescription(
 
 }
 
+
+// =====================================================
+// TAG
+// =====================================================
 
 function getPackageTag(
   packageItem
@@ -714,6 +1280,66 @@ function getPackageTag(
 
 
 // =====================================================
+// FILTER SETUP
+// =====================================================
+
+function setupPackageFilters() {
+
+  if (!filters) {
+    return;
+  }
+
+
+  filters
+    .querySelectorAll(
+      "[data-filter]"
+    )
+    .forEach(
+      button => {
+
+        button.addEventListener(
+          "click",
+          function () {
+
+            filters
+              .querySelectorAll(
+                "[data-filter]"
+              )
+              .forEach(
+                item => {
+
+                  item.classList.remove(
+                    "active"
+                  );
+
+                }
+              );
+
+
+            button.classList.add(
+              "active"
+            );
+
+
+            currentFilter =
+              String(
+                button.dataset.filter ||
+                "all"
+              ).toLowerCase();
+
+
+            renderPackages();
+
+          }
+        );
+
+      }
+    );
+
+}
+
+
+// =====================================================
 // PACKAGE LOAD
 // =====================================================
 
@@ -729,11 +1355,21 @@ async function loadPackages() {
     }
 
 
+    console.log(
+      "RHS: Loading packages..."
+    );
+
+
     const response =
       await fetch(
         "/api/packages",
         {
-          cache: "no-store"
+          method: "GET",
+          cache: "no-store",
+          headers: {
+            "Accept":
+              "application/json"
+          }
         }
       );
 
@@ -742,9 +1378,26 @@ async function loadPackages() {
       await response.json();
 
 
+    console.log(
+      "RHS: Package API response:",
+      data
+    );
+
+
     if (
-      !response.ok ||
-      !data.ok
+      !response.ok
+    ) {
+
+      throw new Error(
+        data.error ||
+        `Package request failed (${response.status})`
+      );
+
+    }
+
+
+    if (
+      data.ok === false
     ) {
 
       throw new Error(
@@ -763,6 +1416,12 @@ async function loadPackages() {
         : [];
 
 
+    console.log(
+      "RHS: Packages loaded:",
+      packages.length
+    );
+
+
     renderPackages();
 
     populatePackageSelect();
@@ -771,9 +1430,12 @@ async function loadPackages() {
   } catch (error) {
 
     console.error(
-      "PACKAGE LOAD ERROR:",
+      "RHS PACKAGE LOAD ERROR:",
       error
     );
+
+
+    packages = [];
 
 
     if (grid) {
@@ -782,8 +1444,8 @@ async function loadPackages() {
         <div>
           ${
             getLanguage() === "bn"
-              ? "প্যাকেজ লোড করা যায়নি।"
-              : "Could not load packages."
+              ? "প্যাকেজ লোড করা যায়নি। আবার চেষ্টা করুন।"
+              : "Could not load packages. Please try again."
           }
         </div>
       `;
@@ -816,11 +1478,51 @@ function renderPackages() {
     ];
 
 
-  if (!packages.length) {
+  let visiblePackages =
+    packages;
+
+
+  if (
+    currentFilter !== "all"
+  ) {
+
+    visiblePackages =
+      packages.filter(
+        packageItem => {
+
+          const category =
+            String(
+              packageItem.category ||
+              ""
+            ).toLowerCase();
+
+
+          return (
+            category ===
+              currentFilter
+          );
+
+        }
+      );
+
+  }
+
+
+  if (
+    !visiblePackages.length
+  ) {
 
     grid.innerHTML = `
       <div>
-        ${t.noPackages}
+        ${
+          currentFilter === "all"
+            ? t.noPackages
+            : (
+                language === "bn"
+                  ? "এই বিভাগে কোনো প্যাকেজ নেই।"
+                  : "No packages found in this category."
+              )
+        }
       </div>
     `;
 
@@ -830,7 +1532,7 @@ function renderPackages() {
 
 
   grid.innerHTML =
-    packages
+    visiblePackages
       .map(
         packageItem => {
 
@@ -893,6 +1595,7 @@ function renderPackages() {
                         src="${escapeHtml(image)}"
                         alt="${escapeHtml(name)}"
                         loading="lazy"
+                        onerror="this.parentElement.style.display='none'"
                       >
 
                     </div>
@@ -974,54 +1677,56 @@ function renderPackages() {
     .querySelectorAll(
       "[data-package-id]"
     )
-    .forEach(button => {
+    .forEach(
+      button => {
 
-      button.addEventListener(
-        "click",
-        () => {
+        button.addEventListener(
+          "click",
+          function () {
 
-          const id =
-            String(
-              button.dataset.packageId
-            );
-
-
-          if (select) {
-
-            select.value =
-              id;
+            const id =
+              String(
+                button.dataset.packageId
+              );
 
 
-            select.dispatchEvent(
-              new Event(
-                "change",
-                {
-                  bubbles: true
-                }
-              )
-            );
+            if (select) {
+
+              select.value =
+                id;
+
+
+              select.dispatchEvent(
+                new Event(
+                  "change",
+                  {
+                    bubbles: true
+                  }
+                )
+              );
+
+            }
+
+
+            const contact =
+              document.getElementById(
+                "contact"
+              );
+
+
+            if (contact) {
+
+              contact.scrollIntoView({
+                behavior: "smooth"
+              });
+
+            }
 
           }
+        );
 
-
-          const contact =
-            document.getElementById(
-              "contact"
-            );
-
-
-          if (contact) {
-
-            contact.scrollIntoView({
-              behavior: "smooth"
-            });
-
-          }
-
-        }
-      );
-
-    });
+      }
+    );
 
 }
 
@@ -1128,7 +1833,7 @@ if (bookingForm) {
 
   bookingForm.addEventListener(
     "submit",
-    async event => {
+    async function (event) {
 
       event.preventDefault();
 
@@ -1142,10 +1847,6 @@ if (bookingForm) {
           form
         );
 
-
-      // =============================================
-      // SELECTED PACKAGE
-      // =============================================
 
       const packageId =
         String(
@@ -1177,10 +1878,6 @@ if (bookingForm) {
 
       }
 
-
-      // =============================================
-      // FORM DATA
-      // =============================================
 
       const customerName =
         String(
@@ -1251,10 +1948,6 @@ if (bookingForm) {
       }
 
 
-      // =============================================
-      // PRICE
-      // =============================================
-
       const price =
         getPackagePrice(
           selectedPackage
@@ -1273,13 +1966,12 @@ if (bookingForm) {
           : 0;
 
 
-      // =============================================
-      // DISABLE BUTTON
-      // =============================================
-
       const submitButton =
         form.querySelector(
-          'button[type="submit"], input[type="submit"]'
+          'button[type="submit"]:focus'
+        ) ||
+        form.querySelector(
+          'button[type="submit"]'
         );
 
 
@@ -1294,7 +1986,6 @@ if (bookingForm) {
         submitButton.disabled =
           true;
 
-
         submitButton.textContent =
           translations[
             getLanguage()
@@ -1304,10 +1995,6 @@ if (bookingForm) {
 
 
       try {
-
-        // =========================================
-        // CREATE BOOKING
-        // =========================================
 
         const response =
           await fetch(
@@ -1387,10 +2074,6 @@ if (bookingForm) {
         }
 
 
-        // =========================================
-        // WHATSAPP MESSAGE
-        // =========================================
-
         const language =
           getLanguage();
 
@@ -1432,10 +2115,6 @@ if (bookingForm) {
             .join("\n");
 
 
-        // =========================================
-        // PAYMENT PAGE
-        // =========================================
-
         if (
           price > 0
         ) {
@@ -1457,10 +2136,6 @@ if (bookingForm) {
 
         }
 
-
-        // =========================================
-        // NO PRICE
-        // =========================================
 
         const whatsappUrl =
           `https://wa.me/${RHS_WHATSAPP_NUMBER}` +
@@ -1509,7 +2184,6 @@ if (bookingForm) {
           submitButton.disabled =
             false;
 
-
           submitButton.textContent =
             oldText ||
             translations[
@@ -1535,6 +2209,8 @@ createLanguageSwitcher();
 setupFacebookLinks();
 
 setupDateField();
+
+setupPackageFilters();
 
 updateLanguage();
 
