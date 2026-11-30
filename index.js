@@ -288,7 +288,7 @@ function getAdminToken(
 
   const match =
     cookie.match(
-      /rhs_admin_session=([^;]+)/ 
+      /rhs_admin_session=([^;]+)/
     );
 
   if (
@@ -1684,6 +1684,146 @@ export default {
 
 
       // ===============================================
+      // ADMIN PAYMENT STATUS
+      // ===============================================
+
+      const paymentMatch =
+        path.match(
+          /^\/api\/admin\/bookings\/([^/]+)\/payment$/
+        );
+
+
+      if (
+        paymentMatch &&
+        method === "PATCH"
+      ) {
+
+        try {
+
+          const bookingId =
+            decodeURIComponent(
+              paymentMatch[1]
+            );
+
+
+          const body =
+            await request.json();
+
+
+          const paymentStatus =
+            String(
+              body.paymentStatus ||
+              body.payment_status ||
+              ""
+            )
+              .trim()
+              .toLowerCase();
+
+
+          const allowedPaymentStatuses = [
+            "unpaid",
+            "pending",
+            "paid",
+            "rejected"
+          ];
+
+
+          if (
+            !allowedPaymentStatuses.includes(
+              paymentStatus
+            )
+          ) {
+
+            return json(
+              {
+                ok: false,
+                success: false,
+                error:
+                  "Invalid payment status."
+              },
+              400
+            );
+
+          }
+
+
+          const booking =
+            await env.DB
+              .prepare(
+                `
+                SELECT
+                  booking_id
+                FROM bookings
+                WHERE booking_id = ?
+                LIMIT 1
+                `
+              )
+              .bind(
+                bookingId
+              )
+              .first();
+
+
+          if (!booking) {
+
+            return json(
+              {
+                ok: false,
+                success: false,
+                error:
+                  "Booking not found."
+              },
+              404
+            );
+
+          }
+
+
+          await env.DB
+            .prepare(
+              `
+              UPDATE bookings
+              SET payment_status = ?
+              WHERE booking_id = ?
+              `
+            )
+            .bind(
+              paymentStatus,
+              bookingId
+            )
+            .run();
+
+
+          return json(
+            {
+              ok: true,
+              success: true,
+              payment_status:
+                paymentStatus
+            }
+          );
+
+        } catch (
+          error
+        ) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                error?.message ||
+                "Could not update payment status."
+            },
+            500
+          );
+
+        }
+
+      }
+
+
+      // ===============================================
       // ADMIN RECEIPT
       // ===============================================
 
@@ -2185,6 +2325,7 @@ export default {
               packageDeleteMatch[1]
             );
 
+
           await env.DB
             .prepare(
               `
@@ -2241,9 +2382,6 @@ export default {
             await request.json();
 
 
-          // Supports both the current admin.js
-          // names and the older backend names.
-
           const image =
             String(
               body.image_url ||
@@ -2276,10 +2414,6 @@ export default {
 
           }
 
-
-          // IMPORTANT:
-          // gallery.created_at is NOT NULL.
-          // Therefore we MUST provide it.
 
           const createdAt =
             new Date()
