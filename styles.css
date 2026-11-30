@@ -3,25 +3,20 @@
    STYLES.CSS
    ===================================================== */
 
-
-/* =====================================================
-   RESET
-   ===================================================== */
-
 *{
   box-sizing:border-box;
-  margin:0;
-  padding:0;
 }
 
 html{
   scroll-behavior:smooth;
+  scroll-padding-top:90px;
 }
 
 body{
+  margin:0;
+  color:#172b28;
+  background:#f5f8f7;
   font-family:Arial,Helvetica,sans-serif;
-  background:#f5f7f6;
-  color:#17211d;
   line-height:1.6;
 }
 
@@ -51,30 +46,32 @@ textarea{
   position:sticky;
   top:0;
   z-index:1000;
-  background:#ffffff;
-  border-bottom:1px solid #e3e8e5;
-  box-shadow:0 4px 15px rgba(0,0,0,.05);
+  background:rgba(255,255,255,.96);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid #e3ebe8;
+  box-shadow:0 3px 15px rgba(0,0,0,.05);
 }
 
 .nav{
-  max-width:1200px;
-  margin:auto;
+  width:min(1200px,92%);
   min-height:72px;
-  padding:0 20px;
+  margin:auto;
+
   display:flex;
   align-items:center;
   justify-content:space-between;
+
   gap:20px;
 }
 
 .logo{
   font-size:22px;
-  font-weight:800;
+  font-weight:900;
   color:#0b3b35;
 }
 
 .logo span{
-  color:#d69b2d;
+  color:#d49a2a;
 }
 
 .nav-links{
@@ -84,13 +81,13 @@ textarea{
 }
 
 .nav-links a{
-  color:#24332e;
-  font-weight:600;
+  color:#263b36;
+  font-weight:700;
   transition:.2s;
 }
 
 .nav-links a:hover{
-  color:#0b7b68;
+  color:#0b806c;
 }
 
 
@@ -101,50 +98,82 @@ textarea{
 .hero{
   min-height:620px;
 
-  /* NEW HOMEPAGE WALLPAPER */
-  background-image:url('./hero/hero-wallpaper.png');
+  /*
+     ONLINE TRAVEL WALLPAPER
+     No image file or folder is required.
+  */
+
+  background-image:
+    linear-gradient(
+      rgba(0,0,0,.38),
+      rgba(0,0,0,.42)
+    ),
+    url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2200&q=90");
 
   background-size:cover;
-  background-position:center 48%;
+
+  background-position:center center;
+
+  background-repeat:no-repeat;
 
   position:relative;
+
   color:white;
 
   display:flex;
   align-items:center;
 
   padding:80px 10%;
+
   overflow:hidden;
 }
 
 
-/* Dark overlay for better text visibility */
+/* subtle cinematic overlay */
 
-.hero::before{
+.hero::after{
   content:"";
   position:absolute;
   inset:0;
-  background:rgba(0,0,0,.35);
-  z-index:0;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0,0,0,.55),
+      rgba(0,0,0,.12)
+    );
+
+  pointer-events:none;
 }
+
 
 .hero-content{
   position:relative;
-  z-index:1;
+  z-index:2;
+
   max-width:760px;
 }
 
 .hero h1{
-  font-size:clamp(38px,6vw,72px);
+  margin:0 0 20px;
+
+  font-size:clamp(40px,6vw,72px);
+
   line-height:1.05;
-  margin-bottom:20px;
+
   font-weight:900;
+
+  letter-spacing:-1px;
 }
 
 .hero p{
+  margin:0 0 30px;
+
+  max-width:680px;
+
   font-size:20px;
-  max-width:650px;
-  margin-bottom:30px;
+
+  color:#f4f8f7;
 }
 
 .hero-buttons{
@@ -160,10 +189,13 @@ textarea{
 
 .btn{
   display:inline-flex;
+
   align-items:center;
   justify-content:center;
 
-  padding:13px 22px;
+  min-height:46px;
+
+  padding:12px 22px;
 
   border-radius:10px;
 
@@ -171,19 +203,19 @@ textarea{
 
   cursor:pointer;
 
-  font-weight:700;
+  font-weight:800;
 
   transition:.2s;
 }
 
 .btn-primary{
-  background:#0b7b68;
+  background:#0b806c;
   color:white;
 }
 
 .btn-primary:hover{
-  background:#086453;
-  transform:translateY(-1px);
+  background:#086653;
+  transform:translateY(-2px);
 }
 
 .btn-secondary{
@@ -192,17 +224,18 @@ textarea{
 }
 
 .btn-secondary:hover{
-  background:#eef5f2;
+  background:#edf5f2;
+  transform:translateY(-2px);
 }
 
 .btn-outline{
   background:transparent;
-  border-color:#0b7b68;
-  color:#0b7b68;
+  color:#0b806c;
+  border-color:#0b806c;
 }
 
 .btn-outline:hover{
-  background:#0b7b68;
+  background:#0b806c;
   color:white;
 }
 
@@ -226,13 +259,17 @@ section{
 }
 
 .section-title h2{
-  font-size:38px;
+  margin:0 0 10px;
+
   color:#0b3b35;
-  margin-bottom:10px;
+
+  font-size:38px;
 }
 
 .section-title p{
-  color:#66736e;
+  margin:0;
+
+  color:#687771;
 }
 
 
@@ -242,16 +279,22 @@ section{
 
 .filters{
   display:flex;
+
   flex-wrap:wrap;
+
   justify-content:center;
+
   gap:10px;
+
   margin-bottom:30px;
 }
 
 .filter-btn{
-  border:1px solid #cfd8d4;
+  border:1px solid #cfdad6;
+
   background:white;
-  color:#31413b;
+
+  color:#30413b;
 
   padding:10px 18px;
 
@@ -265,13 +308,13 @@ section{
 }
 
 .filter-btn:hover{
-  border-color:#0b7b68;
-  color:#0b7b68;
+  border-color:#0b806c;
+  color:#0b806c;
 }
 
 .filter-btn.active{
-  background:#0b7b68;
-  border-color:#0b7b68;
+  background:#0b806c;
+  border-color:#0b806c;
   color:white;
 }
 
@@ -282,28 +325,38 @@ section{
 
 .package-grid{
   display:grid;
-  grid-template-columns:repeat(3,1fr);
+
+  grid-template-columns:
+    repeat(3,minmax(0,1fr));
+
   gap:24px;
 }
 
 .package-card{
   background:white;
+
   border-radius:18px;
+
   overflow:hidden;
 
-  box-shadow:0 8px 30px rgba(20,50,40,.08);
+  box-shadow:
+    0 8px 30px rgba(20,50,40,.08);
 
   transition:.25s;
 }
 
 .package-card:hover{
   transform:translateY(-5px);
-  box-shadow:0 15px 35px rgba(20,50,40,.14);
+
+  box-shadow:
+    0 15px 35px rgba(20,50,40,.14);
 }
 
 .package-image{
   width:100%;
+
   height:230px;
+
   object-fit:cover;
 }
 
@@ -319,54 +372,66 @@ section{
   border-radius:999px;
 
   background:#e8f4f0;
+
   color:#0b6c5b;
 
   font-size:12px;
+
   font-weight:800;
 
   margin-bottom:10px;
 }
 
 .package-card h3{
+  margin:0 0 8px;
+
   color:#0b3b35;
+
   font-size:24px;
-  margin-bottom:8px;
 }
 
 .package-card p{
-  color:#65716c;
-  margin-bottom:15px;
+  margin:0 0 15px;
+
+  color:#65736d;
 }
 
 .package-price{
   display:flex;
+
   align-items:center;
+
   gap:10px;
+
   margin-bottom:16px;
 }
 
 .package-price .old{
-  color:#9aa39f;
+  color:#9aa5a0;
+
   text-decoration:line-through;
 }
 
 .package-price .current{
-  color:#0b7b68;
+  color:#0b806c;
+
   font-size:24px;
-  font-weight:800;
+
+  font-weight:900;
 }
 
 
 /* =====================================================
-   BOOKING SECTION
+   BOOKING
    ===================================================== */
 
 .booking-section{
-  background:#eef4f1;
+  background:#edf5f2;
 }
 
 .booking-box{
   max-width:800px;
+
   margin:auto;
 
   background:white;
@@ -375,18 +440,24 @@ section{
 
   border-radius:20px;
 
-  box-shadow:0 10px 35px rgba(20,50,40,.08);
+  box-shadow:
+    0 10px 35px rgba(20,50,40,.08);
 }
 
 .booking-form{
   display:grid;
-  grid-template-columns:1fr 1fr;
+
+  grid-template-columns:
+    1fr 1fr;
+
   gap:18px;
 }
 
 .form-group{
   display:flex;
+
   flex-direction:column;
+
   gap:7px;
 }
 
@@ -396,6 +467,7 @@ section{
 
 .form-group label{
   font-weight:700;
+
   color:#263630;
 }
 
@@ -404,7 +476,7 @@ section{
 .form-group textarea{
   width:100%;
 
-  border:1px solid #ccd6d1;
+  border:1px solid #ccd7d2;
 
   border-radius:10px;
 
@@ -422,13 +494,15 @@ section{
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus{
-  border-color:#0b7b68;
+  border-color:#0b806c;
 
-  box-shadow:0 0 0 3px rgba(11,123,104,.10);
+  box-shadow:
+    0 0 0 3px rgba(11,128,108,.10);
 }
 
 .form-group textarea{
   min-height:120px;
+
   resize:vertical;
 }
 
@@ -442,7 +516,7 @@ section{
    ===================================================== */
 
 .gallery-section{
-  background:#ffffff;
+  background:white;
 }
 
 .gallery-grid,
@@ -450,21 +524,30 @@ section{
 .gallery-items,
 .gallery-list{
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+
+  grid-template-columns:
+    repeat(4,minmax(0,1fr));
+
   gap:16px;
 }
 
 .gallery-item{
   position:relative;
+
   overflow:hidden;
+
   border-radius:14px;
-  background:#e9eeeb;
+
+  background:#e9efec;
 }
 
 .gallery-item img{
   width:100%;
+
   height:230px;
+
   object-fit:cover;
+
   transition:.3s;
 }
 
@@ -478,25 +561,31 @@ section{
    ===================================================== */
 
 .about-section{
-  background:#f5f7f6;
+  background:#f5f8f7;
 }
 
 .about-grid{
   display:grid;
+
   grid-template-columns:1fr 1fr;
+
   gap:40px;
+
   align-items:center;
 }
 
 .about-content h2{
   color:#0b3b35;
+
   font-size:38px;
-  margin-bottom:18px;
+
+  margin:0 0 18px;
 }
 
 .about-content p{
   color:#61706a;
-  margin-bottom:15px;
+
+  margin:0 0 15px;
 }
 
 
@@ -505,29 +594,38 @@ section{
    ===================================================== */
 
 .contact-section{
-  background:#ffffff;
+  background:white;
 }
 
 .contact-grid{
   display:grid;
-  grid-template-columns:repeat(3,1fr);
+
+  grid-template-columns:
+    repeat(3,minmax(0,1fr));
+
   gap:22px;
 }
 
 .contact-card{
   background:#f5f8f6;
+
   padding:25px;
+
   border-radius:16px;
+
   text-align:center;
 }
 
 .contact-card h3{
   color:#0b3b35;
-  margin-bottom:8px;
+
+  margin:0 0 8px;
 }
 
 .contact-card p{
   color:#65716c;
+
+  margin:0;
 }
 
 
@@ -537,6 +635,7 @@ section{
 
 footer{
   background:#0b3b35;
+
   color:white;
 
   padding:40px 20px;
@@ -544,10 +643,13 @@ footer{
 
 .footer-inner{
   width:min(1200px,100%);
+
   margin:auto;
 
   display:flex;
+
   justify-content:space-between;
+
   align-items:center;
 
   gap:20px;
@@ -561,6 +663,7 @@ footer p{
 
 .footer-links{
   display:flex;
+
   gap:18px;
 }
 
@@ -581,6 +684,7 @@ footer p{
   position:fixed;
 
   right:18px;
+
   bottom:18px;
 
   z-index:9999;
@@ -591,7 +695,8 @@ footer p{
 
   padding:5px;
 
-  box-shadow:0 5px 20px rgba(0,0,0,.15);
+  box-shadow:
+    0 5px 20px rgba(0,0,0,.15);
 
   display:flex;
 
@@ -613,24 +718,29 @@ footer p{
 }
 
 .language-switcher button.active{
-  background:#0b7b68;
+  background:#0b806c;
+
   color:white;
 }
 
 
 /* =====================================================
-   LOADING / EMPTY STATES
+   LOADING / EMPTY
    ===================================================== */
 
 .loading{
   text-align:center;
+
   padding:40px;
+
   color:#68756f;
 }
 
 .empty-state{
   text-align:center;
+
   padding:40px;
+
   color:#68756f;
 }
 
@@ -642,14 +752,16 @@ footer p{
 @media(max-width:900px){
 
   .package-grid{
-    grid-template-columns:repeat(2,1fr);
+    grid-template-columns:
+      repeat(2,minmax(0,1fr));
   }
 
   .gallery-grid,
   .gallery,
   .gallery-items,
   .gallery-list{
-    grid-template-columns:repeat(2,1fr);
+    grid-template-columns:
+      repeat(2,minmax(0,1fr));
   }
 
   .contact-grid{
@@ -679,8 +791,10 @@ footer p{
 
   .hero{
     min-height:600px;
+
     padding:70px 6%;
-    background-position:center;
+
+    background-position:center center;
   }
 
   .hero h1{
@@ -730,6 +844,7 @@ footer p{
 
   .hero{
     min-height:560px;
+
     padding:60px 20px;
   }
 
@@ -739,6 +854,7 @@ footer p{
 
   .hero-buttons{
     flex-direction:column;
+
     align-items:stretch;
   }
 
@@ -755,33 +871,8 @@ footer p{
 
   .footer-inner{
     flex-direction:column;
+
     text-align:center;
   }
 
 }
-
-⚠️ One important thing
-
-Because you created the "hero" folder, your files must be exactly like this:
-
-RHS TOUR AND TRAVELS/
-│
-├── index.html
-├── styles.css
-├── app.js
-├── index.js
-│
-├── hero/
-│   └── hero-wallpaper.png
-│
-├── admin.html
-├── admin.js
-├── admin.css
-├── payment.html
-└── receipt.html
-
-The important CSS line is:
-
-background-image:url('./hero/hero-wallpaper.png');
-
-Do not change anything else in your project. Then commit/upload the "hero" folder and deploy.
