@@ -44,9 +44,14 @@ async function api(path, options = {}) {
   let data = {};
 
   try {
-    data = await response.json();
+
+    data =
+      await response.json();
+
   } catch {
+
     data = {};
+
   }
 
 
@@ -62,6 +67,7 @@ async function api(path, options = {}) {
       data.error ||
       "Unauthorized."
     );
+
   }
 
 
@@ -72,10 +78,12 @@ async function api(path, options = {}) {
       data.message ||
       `Request failed (${response.status})`
     );
+
   }
 
 
   return data;
+
 }
 
 
@@ -85,9 +93,11 @@ async function api(path, options = {}) {
 
 function showLogin() {
 
-  $("loginPanel").hidden = false;
+  $("loginPanel").hidden =
+    false;
 
-  $("dashboard").hidden = true;
+  $("dashboard").hidden =
+    true;
 
 }
 
@@ -98,9 +108,11 @@ function showLogin() {
 
 function showDashboard() {
 
-  $("loginPanel").hidden = true;
+  $("loginPanel").hidden =
+    true;
 
-  $("dashboard").hidden = false;
+  $("dashboard").hidden =
+    false;
 
 }
 
@@ -142,10 +154,6 @@ $("loginForm").addEventListener(
 
     try {
 
-      // -----------------------------------------------
-      // LOGIN
-      // -----------------------------------------------
-
       const data =
         await api(
           "/admin/login",
@@ -160,10 +168,6 @@ $("loginForm").addEventListener(
         );
 
 
-      // -----------------------------------------------
-      // CHECK TOKEN
-      // -----------------------------------------------
-
       if (
         !data ||
         !data.token
@@ -176,19 +180,11 @@ $("loginForm").addEventListener(
       }
 
 
-      // -----------------------------------------------
-      // SAVE TOKEN
-      // -----------------------------------------------
-
       localStorage.setItem(
         TOKEN_KEY,
         data.token
       );
 
-
-      // -----------------------------------------------
-      // VERIFY TOKEN
-      // -----------------------------------------------
 
       message.textContent =
         "Verifying login…";
@@ -199,21 +195,12 @@ $("loginForm").addEventListener(
       );
 
 
-      // -----------------------------------------------
-      // ONLY NOW SHOW DASHBOARD
-      // -----------------------------------------------
-
       loginForm.reset();
 
       message.textContent =
         "";
 
       showDashboard();
-
-
-      // -----------------------------------------------
-      // LOAD DATA
-      // -----------------------------------------------
 
       await loadAll();
 
@@ -298,12 +285,6 @@ async function checkSession() {
 
 
   try {
-
-    // The current backend does not
-    // have /api/admin/me.
-    //
-    // We verify the token using
-    // the real protected endpoint.
 
     await api(
       "/admin/bookings"
@@ -414,14 +395,15 @@ async function loadBookings() {
     const td =
       document.createElement("td");
 
-    td.colSpan = 10;
+    td.colSpan =
+      10;
 
     td.textContent =
       "No customer enquiries yet.";
 
     tr.appendChild(td);
 
-    tbody.appendChild(tr);
+    tbody.appendChild(td);
 
     return;
 
@@ -435,12 +417,20 @@ async function loadBookings() {
         document.createElement("tr");
 
 
+      // -------------------------------------------------
+      // BOOKING ID
+      // -------------------------------------------------
+
       tr.appendChild(
         cell(
           booking.booking_id
         )
       );
 
+
+      // -------------------------------------------------
+      // CUSTOMER
+      // -------------------------------------------------
 
       const customer =
         document.createElement("td");
@@ -465,12 +455,20 @@ async function loadBookings() {
       );
 
 
+      // -------------------------------------------------
+      // PACKAGE
+      // -------------------------------------------------
+
       tr.appendChild(
         cell(
           booking.package_name
         )
       );
 
+
+      // -------------------------------------------------
+      // TRAVEL DATE
+      // -------------------------------------------------
 
       tr.appendChild(
         cell(
@@ -481,12 +479,20 @@ async function loadBookings() {
       );
 
 
+      // -------------------------------------------------
+      // PEOPLE
+      // -------------------------------------------------
+
       tr.appendChild(
         cell(
           booking.people
         )
       );
 
+
+      // -------------------------------------------------
+      // PAYMENT METHOD
+      // -------------------------------------------------
 
       tr.appendChild(
         cell(
@@ -496,6 +502,10 @@ async function loadBookings() {
       );
 
 
+      // -------------------------------------------------
+      // TRANSACTION ID
+      // -------------------------------------------------
+
       tr.appendChild(
         cell(
           booking.transaction_id ||
@@ -503,6 +513,10 @@ async function loadBookings() {
         )
       );
 
+
+      // -------------------------------------------------
+      // PAYMENT
+      // -------------------------------------------------
 
       const payment =
         document.createElement("td");
@@ -519,6 +533,10 @@ async function loadBookings() {
         payment
       );
 
+
+      // -------------------------------------------------
+      // BOOKING STATUS
+      // -------------------------------------------------
 
       const statusTd =
         document.createElement("td");
@@ -549,8 +567,10 @@ async function loadBookings() {
           if (
             booking.status === value
           ) {
+
             option.selected =
               true;
+
           }
 
           status.appendChild(
@@ -604,6 +624,7 @@ async function loadBookings() {
               error.message
             );
 
+
             status.value =
               booking.status;
 
@@ -628,6 +649,10 @@ async function loadBookings() {
       );
 
 
+      // -------------------------------------------------
+      // ACTIONS
+      // -------------------------------------------------
+
       const actions =
         document.createElement("td");
 
@@ -648,6 +673,10 @@ async function loadBookings() {
       buttons.className =
         "admin-actions";
 
+
+      // -------------------------------------------------
+      // RECEIPT
+      // -------------------------------------------------
 
       const receipt =
         document.createElement("button");
@@ -676,6 +705,10 @@ async function loadBookings() {
         receipt
       );
 
+
+      // -------------------------------------------------
+      // EMAIL RECEIPT
+      // -------------------------------------------------
 
       const email =
         document.createElement("button");
@@ -711,6 +744,10 @@ async function loadBookings() {
         email
       );
 
+
+      // -------------------------------------------------
+      // WHATSAPP
+      // -------------------------------------------------
 
       const whatsapp =
         document.createElement("button");
@@ -889,8 +926,10 @@ async function updatePayment(
     .querySelectorAll("button")
     .forEach(
       button => {
+
         button.disabled =
           true;
+
       }
     );
 
@@ -938,8 +977,10 @@ async function updatePayment(
       .querySelectorAll("button")
       .forEach(
         button => {
+
           button.disabled =
             false;
+
         }
       );
 
@@ -949,7 +990,7 @@ async function updatePayment(
 
 
 // =====================================================
-// RECEIPT
+// OPEN CUSTOMER RECEIPT
 // =====================================================
 
 async function openReceipt(
@@ -960,15 +1001,19 @@ async function openReceipt(
 
     const data =
       await api(
-        `/admin/receipt?booking=${encodeURIComponent(
+        `/admin/bookings/${encodeURIComponent(
           bookingId
-        )}`
+        )}/receipt`
       );
 
 
-    if (!data.receipt_url) {
+    if (
+      !data ||
+      !data.receipt_url
+    ) {
 
       throw new Error(
+        data?.error ||
         "Receipt link not available."
       );
 
@@ -983,8 +1028,15 @@ async function openReceipt(
 
   } catch (error) {
 
+    console.error(
+      "OPEN RECEIPT ERROR:",
+      error
+    );
+
+
     alert(
-      error.message
+      error.message ||
+      "Unable to open receipt."
     );
 
   }
@@ -993,7 +1045,7 @@ async function openReceipt(
 
 
 // =====================================================
-// EMAIL RECEIPT
+// SEND RECEIPT BY EMAIL
 // =====================================================
 
 async function sendReceiptEmail(
@@ -1010,19 +1062,30 @@ async function sendReceiptEmail(
 
   try {
 
-    await api(
-      "/admin/send-receipt-email",
-      {
-        method: "POST",
+    const data =
+      await api(
+        `/admin/bookings/${encodeURIComponent(
+          booking.booking_id
+        )}/email-receipt`,
+        {
+          method: "POST",
 
-        body: JSON.stringify({
+          body: JSON.stringify({})
+        }
+      );
 
-          booking_id:
-            booking.booking_id
 
-        })
-      }
-    );
+    if (
+      data &&
+      data.ok === false
+    ) {
+
+      throw new Error(
+        data.error ||
+        "Receipt email could not be sent."
+      );
+
+    }
 
 
     alert(
@@ -1032,8 +1095,15 @@ async function sendReceiptEmail(
 
   } catch (error) {
 
+    console.error(
+      "SEND RECEIPT EMAIL ERROR:",
+      error
+    );
+
+
     alert(
-      error.message
+      error.message ||
+      "Unable to send receipt email."
     );
 
 
@@ -1725,7 +1795,9 @@ function capitalize(value) {
 function formatDate(value) {
 
   if (!value) {
+
     return "—";
+
   }
 
 
@@ -1753,7 +1825,9 @@ function formatDate(value) {
 function formatDateTime(value) {
 
   if (!value) {
+
     return "—";
+
   }
 
 
