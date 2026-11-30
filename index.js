@@ -166,9 +166,6 @@ async function createSession(
 // IMPORTANT:
 // Email addresses can contain dots.
 //
-// Example:
-// rhsgaming87@gmail.com
-//
 // LAST part       = signature
 // SECOND LAST     = timestamp
 // EVERYTHING else = email
@@ -1015,11 +1012,6 @@ export default {
           .run();
 
 
-        // IMPORTANT:
-        // Return both "ok" and "success"
-        // so old and new frontend code
-        // can both understand the response.
-
         return json(
           {
             ok: true,
@@ -1117,6 +1109,17 @@ export default {
     // =================================================
     // GET GALLERY
     // =================================================
+    //
+    // IMPORTANT:
+    // Return BOTH old database field names
+    // and the frontend-friendly names.
+    //
+    // Database:
+    // image / caption
+    //
+    // Frontend:
+    // image_url / title
+    // =================================================
 
     if (
       path ===
@@ -1130,7 +1133,12 @@ export default {
           await env.DB
             .prepare(
               `
-              SELECT *
+              SELECT
+                id,
+                image,
+                image AS image_url,
+                caption,
+                caption AS title
               FROM gallery
               ORDER BY id DESC
               `
@@ -2539,14 +2547,30 @@ export default {
         const body =
           await request.json();
 
+        // =================================================
+        // GALLERY COMPATIBILITY FIX
+        // =================================================
+        // Admin frontend may send:
+        // image_url / title
+        //
+        // Older code may send:
+        // image / caption
+        //
+        // Support BOTH so nothing else breaks.
+        // =================================================
+
         const image =
           String(
-            body.image || ""
+            body.image_url ||
+            body.image ||
+            ""
           ).trim();
 
         const caption =
           String(
-            body.caption || ""
+            body.title ||
+            body.caption ||
+            ""
           ).trim();
 
 
