@@ -169,7 +169,6 @@ async function createSession(
 // Example:
 // rhsgaming87@gmail.com
 //
-// Therefore we take:
 // LAST part       = signature
 // SECOND LAST     = timestamp
 // EVERYTHING else = email
@@ -455,6 +454,7 @@ function unauthorized() {
 
   return json(
     {
+      ok: false,
       success: false,
       error: "Unauthorized"
     },
@@ -712,6 +712,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Email and password are required."
@@ -729,6 +730,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Invalid email or password."
@@ -748,6 +750,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true,
             token
           },
@@ -779,6 +782,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -804,6 +808,7 @@ export default {
 
       return json(
         {
+          ok: true,
           success: true
         },
         200,
@@ -842,6 +847,7 @@ export default {
 
       return json(
         {
+          ok: true,
           success: true,
           authenticated: true
         }
@@ -944,6 +950,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Please complete all required booking fields."
@@ -1008,8 +1015,14 @@ export default {
           .run();
 
 
+        // IMPORTANT:
+        // Return both "ok" and "success"
+        // so old and new frontend code
+        // can both understand the response.
+
         return json(
           {
+            ok: true,
             success: true,
             booking_id:
               bookingId
@@ -1023,6 +1036,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -1073,6 +1087,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true,
             packages:
               result.results || []
@@ -1085,6 +1100,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -1123,6 +1139,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true,
             gallery:
               result.results || []
@@ -1135,6 +1152,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -1176,6 +1194,7 @@ export default {
 
           return json(
             {
+              ok: true,
               success: true,
               bookings:
                 result.results || []
@@ -1188,6 +1207,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 error?.message ||
@@ -1221,6 +1241,7 @@ export default {
 
             return json(
               {
+                ok: false,
                 success: false,
                 error:
                   "Booking ID is required."
@@ -1326,6 +1347,7 @@ export default {
 
             return json(
               {
+                ok: false,
                 success: false,
                 error:
                   "Nothing to update."
@@ -1357,6 +1379,7 @@ export default {
 
           return json(
             {
+              ok: true,
               success: true
             }
           );
@@ -1367,6 +1390,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 error?.message ||
@@ -1421,6 +1445,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Please complete all payment fields."
@@ -1465,6 +1490,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Booking not found."
@@ -1477,6 +1503,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true
           }
         );
@@ -1487,6 +1514,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -1524,6 +1552,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Booking ID is required."
@@ -1556,6 +1585,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Booking not found."
@@ -1575,6 +1605,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Receipt is only available after confirmation and payment."
@@ -1598,6 +1629,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true,
             booking,
             receipt_url:
@@ -1611,6 +1643,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -1651,6 +1684,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Booking ID is required."
@@ -1683,6 +1717,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Booking not found."
@@ -1699,6 +1734,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Customer email is missing."
@@ -1716,6 +1752,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Booking must be confirmed first."
@@ -1733,6 +1770,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Payment must be marked paid first."
@@ -1766,6 +1804,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "BREVO_API_KEY is not configured."
@@ -1783,6 +1822,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "BREVO_API_KEY contains an invalid line break. Please recreate the Brevo API key."
@@ -2060,6 +2100,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 result?.message ||
@@ -2073,6 +2114,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true,
             messageId:
               result?.messageId ||
@@ -2088,6 +2130,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -2132,6 +2175,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Invalid or expired receipt link."
@@ -2164,6 +2208,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Booking not found."
@@ -2183,6 +2228,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Receipt is not available."
@@ -2195,6 +2241,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true,
             booking
           }
@@ -2206,6 +2253,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -2306,6 +2354,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Please complete all required package fields."
@@ -2315,18 +2364,6 @@ export default {
 
         }
 
-
-        // =================================================
-        // IMPORTANT:
-        // DO NOT use INSERT OR REPLACE here.
-        //
-        // REPLACE deletes the old row and inserts
-        // a new row, which can cause problems with
-        // required fields.
-        //
-        // This UPSERT preserves created_at when
-        // editing an existing package.
-        // =================================================
 
         const createdAt =
           new Date()
@@ -2384,6 +2421,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true
           }
         );
@@ -2394,6 +2432,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -2434,6 +2473,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Package ID is required."
@@ -2459,6 +2499,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true
           }
         );
@@ -2469,6 +2510,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -2514,6 +2556,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Image URL is required."
@@ -2545,6 +2588,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true
           }
         );
@@ -2555,6 +2599,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
@@ -2595,6 +2640,7 @@ export default {
 
           return json(
             {
+              ok: false,
               success: false,
               error:
                 "Gallery ID is required."
@@ -2620,6 +2666,7 @@ export default {
 
         return json(
           {
+            ok: true,
             success: true
           }
         );
@@ -2630,6 +2677,7 @@ export default {
 
         return json(
           {
+            ok: false,
             success: false,
             error:
               error?.message ||
