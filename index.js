@@ -7,6 +7,15 @@ const RECEIPT_SECONDS =
 
 
 // =====================================================
+// PAYMENT SETTINGS
+// =====================================================
+
+const ADVANCE_PERCENT = 40;
+
+const CASHOUT_FEE_PERCENT = 2;
+
+
+// =====================================================
 // JSON RESPONSE
 // =====================================================
 
@@ -71,6 +80,7 @@ async function hmac(
           .padStart(2, "0")
     )
     .join("");
+
 }
 
 
@@ -271,8 +281,9 @@ function getAdminToken(
 
   if (
     authorization &&
-    authorization
-      .startsWith("Bearer ")
+    authorization.startsWith(
+      "Bearer "
+    )
   ) {
 
     return authorization
@@ -461,6 +472,101 @@ async function verifyReceiptToken(
 
 
 // =====================================================
+// CALCULATE PAYMENT
+// =====================================================
+
+function calculatePayment(
+  price,
+  people,
+  paymentMethod = ""
+) {
+
+  const numericPrice =
+    Number(price);
+
+  const numericPeople =
+    Number(people);
+
+  if (
+    !Number.isFinite(
+      numericPrice
+    ) ||
+    !Number.isFinite(
+      numericPeople
+    ) ||
+    numericPrice < 0 ||
+    numericPeople < 1
+  ) {
+
+    return null;
+
+  }
+
+  const fullAmount =
+    Math.round(
+      numericPrice *
+      numericPeople
+    );
+
+  const advanceAmount =
+    Math.round(
+      fullAmount *
+      ADVANCE_PERCENT /
+      100
+    );
+
+  const method =
+    String(
+      paymentMethod || ""
+    )
+      .trim()
+      .toLowerCase();
+
+  let cashoutFee = 0;
+
+  if (
+    method === "bkash" ||
+    method === "nagad"
+  ) {
+
+    cashoutFee =
+      Math.round(
+        advanceAmount *
+        CASHOUT_FEE_PERCENT /
+        100
+      );
+
+  }
+
+  const payableAmount =
+    advanceAmount +
+    cashoutFee;
+
+  const dueAmount =
+    fullAmount -
+    advanceAmount;
+
+  return {
+    full_amount:
+      fullAmount,
+
+    advance_amount:
+      advanceAmount,
+
+    cashout_fee:
+      cashoutFee,
+
+    payable_amount:
+      payableAmount,
+
+    due_amount:
+      dueAmount
+  };
+
+}
+
+
+// =====================================================
 // BREVO RECEIPT EMAIL
 // =====================================================
 
@@ -552,6 +658,35 @@ ${booking.travel_date}
 <strong>People:</strong>
 ${booking.people}
 </p>
+
+<hr>
+
+<p>
+<strong>Full Amount:</strong>
+৳${Number(booking.full_amount || 0).toLocaleString("en-BD")}
+</p>
+
+<p>
+<strong>Advance:</strong>
+৳${Number(booking.advance_amount || 0).toLocaleString("en-BD")}
+</p>
+
+<p>
+<strong>Cash-out Fee:</strong>
+৳${Number(booking.cashout_fee || 0).toLocaleString("en-BD")}
+</p>
+
+<p>
+<strong>Amount Paid:</strong>
+৳${Number(booking.payable_amount || 0).toLocaleString("en-BD")}
+</p>
+
+<p>
+<strong>Due:</strong>
+৳${Number(booking.full_amount || 0) - Number(booking.advance_amount || 0)}
+</p>
+
+<hr>
 
 <p>
 <strong>Payment Method:</strong>
@@ -982,11 +1117,121 @@ export default {
         }
 
 
+        // =============================================
+        // GET REAL PACKAGE PRICE FROM D1
+        // =============================================
+
+        const packageRow =
+          await env.DB
+            .prepare(
+              `
+              SELECT
+                id,
+                name,
+                price,
+                active
+              FROM packages
+              WHERE id = ?
+              LIMIT 1
+              `
+            )
+            .bind(
+              packageId
+            )
+            .first();
+
+
+        if (!packageRow) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "Selected package was not found."
+            },
+            404
+          );
+
+        }
+
+
+        if (
+          Number(
+            packageRow.active
+          ) !== 1
+        ) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "Selected package is not available."
+            },
+            400
+          );
+
+        }
+
+
+        const price =
+          Number(
+            packageRow.price
+          );
+
+
+        if (
+          !Number.isFinite(price) ||
+          price <= 0
+        ) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "This package does not have a valid price."
+            },
+            400
+          );
+
+        }
+
+
+        // =============================================
+        // CALCULATE PAYMENT
+        // =============================================
+
+        const payment =
+          calculatePayment(
+            price,
+            people,
+            ""
+          );
+
+
+        if (!payment) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "Could not calculate booking amount."
+            },
+            400
+          );
+
+        }
+
+
         const bookingId =
           `RHS-${Date.now()}-${Math.random()
             .toString(36)
             .slice(2, 8)
             .toUpperCase()}`;
+
 
         const createdAt =
           new Date()
@@ -1012,16 +1257,21 @@ export default {
               payment_method,
               transaction_id,
               payment_status,
-              payment_submitted_at
+              payment_submitted_at,
+              full_amount,
+              advance_amount,
+              cashout_fee,
+              payable_amount
             )
             VALUES
-            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `
           )
           .bind(
             bookingId,
             packageId,
-            packageName,
+            packageRow.name ||
+              packageName,
             customerName,
             phone,
             travelDate,
@@ -1033,7 +1283,11 @@ export default {
             "",
             "",
             "unpaid",
-            ""
+            "",
+            payment.full_amount,
+            payment.advance_amount,
+            0,
+            payment.advance_amount
           )
           .run();
 
@@ -1042,8 +1296,34 @@ export default {
           {
             ok: true,
             success: true,
+
             booking_id:
-              bookingId
+              bookingId,
+
+            package_name:
+              packageRow.name ||
+              packageName,
+
+            full_amount:
+              payment.full_amount,
+
+            advance_amount:
+              payment.advance_amount,
+
+            cashout_fee:
+              0,
+
+            payable_amount:
+              payment.advance_amount,
+
+            due_amount:
+              payment.due_amount,
+
+            advance_percent:
+              ADVANCE_PERCENT,
+
+            cashout_fee_percent:
+              CASHOUT_FEE_PERCENT
           },
           201
         );
@@ -1190,6 +1470,134 @@ export default {
 
 
     // =================================================
+    // PUBLIC PAYMENT INFORMATION
+    // =================================================
+
+    if (
+      path ===
+        "/api/payment/info" &&
+      method === "GET"
+    ) {
+
+      try {
+
+        const bookingId =
+          String(
+            url.searchParams.get(
+              "booking_id"
+            ) || ""
+          ).trim();
+
+
+        if (!bookingId) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "Booking ID is required."
+            },
+            400
+          );
+
+        }
+
+
+        const booking =
+          await env.DB
+            .prepare(
+              `
+              SELECT
+                booking_id,
+                package_id,
+                package_name,
+                customer_name,
+                phone,
+                travel_date,
+                people,
+                email,
+                status,
+                payment_method,
+                payment_status,
+                full_amount,
+                advance_amount,
+                cashout_fee,
+                payable_amount
+              FROM bookings
+              WHERE booking_id = ?
+              LIMIT 1
+              `
+            )
+            .bind(
+              bookingId
+            )
+            .first();
+
+
+        if (!booking) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "Booking not found."
+            },
+            404
+          );
+
+        }
+
+
+        return json(
+          {
+            ok: true,
+            success: true,
+
+            booking: {
+              ...booking,
+
+              due_amount:
+                Number(
+                  booking.full_amount || 0
+                ) -
+                Number(
+                  booking.advance_amount || 0
+                )
+            },
+
+            settings: {
+              advance_percent:
+                ADVANCE_PERCENT,
+
+              cashout_fee_percent:
+                CASHOUT_FEE_PERCENT
+            }
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            ok: false,
+            success: false,
+            error:
+              error?.message ||
+              "Could not load payment information."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
     // PUBLIC RECEIPT
     // =================================================
 
@@ -1212,6 +1620,7 @@ export default {
             env
           );
 
+
         if (!bookingId) {
 
           return json(
@@ -1225,6 +1634,7 @@ export default {
           );
 
         }
+
 
         const result =
           await env.DB
@@ -1246,7 +1656,11 @@ export default {
                 payment_method,
                 transaction_id,
                 payment_status,
-                payment_submitted_at
+                payment_submitted_at,
+                full_amount,
+                advance_amount,
+                cashout_fee,
+                payable_amount
               FROM bookings
               WHERE booking_id = ?
               LIMIT 1
@@ -1256,6 +1670,7 @@ export default {
               bookingId
             )
             .first();
+
 
         if (!result) {
 
@@ -1270,6 +1685,7 @@ export default {
           );
 
         }
+
 
         if (
           result.status !==
@@ -1290,14 +1706,35 @@ export default {
 
         }
 
+
         return json(
           {
             ok: true,
             success: true,
-            booking:
-              result,
-            receipt:
-              result
+
+            booking: {
+              ...result,
+
+              due_amount:
+                Number(
+                  result.full_amount || 0
+                ) -
+                Number(
+                  result.advance_amount || 0
+                )
+            },
+
+            receipt: {
+              ...result,
+
+              due_amount:
+                Number(
+                  result.full_amount || 0
+                ) -
+                Number(
+                  result.advance_amount || 0
+                )
+            }
           }
         );
 
@@ -1336,6 +1773,7 @@ export default {
         const body =
           await request.json();
 
+
         const bookingId =
           String(
             body.booking_id ||
@@ -1343,12 +1781,16 @@ export default {
             ""
           ).trim();
 
+
         const paymentMethod =
           String(
             body.payment_method ||
             body.paymentMethod ||
             ""
-          ).trim();
+          )
+            .trim()
+            .toLowerCase();
+
 
         const transactionId =
           String(
@@ -1377,13 +1819,44 @@ export default {
         }
 
 
+        const allowedMethods = [
+          "bkash",
+          "nagad",
+          "qr"
+        ];
+
+
+        if (
+          !allowedMethods.includes(
+            paymentMethod
+          )
+        ) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "Invalid payment method."
+            },
+            400
+          );
+
+        }
+
+
         const booking =
           await env.DB
             .prepare(
               `
               SELECT
                 booking_id,
-                payment_status
+                package_id,
+                package_name,
+                people,
+                payment_status,
+                full_amount,
+                advance_amount
               FROM bookings
               WHERE booking_id = ?
               LIMIT 1
@@ -1410,6 +1883,46 @@ export default {
         }
 
 
+        // =============================================
+        // RE-CALCULATE FEE ON SERVER
+        // =============================================
+
+        const advanceAmount =
+          Number(
+            booking.advance_amount || 0
+          );
+
+
+        let cashoutFee = 0;
+
+
+        if (
+          paymentMethod === "bkash" ||
+          paymentMethod === "nagad"
+        ) {
+
+          cashoutFee =
+            Math.round(
+              advanceAmount *
+              CASHOUT_FEE_PERCENT /
+              100
+            );
+
+        }
+
+
+        const payableAmount =
+          advanceAmount +
+          cashoutFee;
+
+
+        const dueAmount =
+          Number(
+            booking.full_amount || 0
+          ) -
+          advanceAmount;
+
+
         const submittedAt =
           new Date()
             .toISOString();
@@ -1423,7 +1936,9 @@ export default {
               payment_method = ?,
               transaction_id = ?,
               payment_status = ?,
-              payment_submitted_at = ?
+              payment_submitted_at = ?,
+              cashout_fee = ?,
+              payable_amount = ?
             WHERE booking_id = ?
             `
           )
@@ -1432,6 +1947,8 @@ export default {
             transactionId,
             "pending",
             submittedAt,
+            cashoutFee,
+            payableAmount,
             bookingId
           )
           .run();
@@ -1441,8 +1958,28 @@ export default {
           {
             ok: true,
             success: true,
+
             message:
-              "Payment confirmation submitted successfully."
+              "Payment confirmation submitted successfully.",
+
+            payment: {
+              full_amount:
+                Number(
+                  booking.full_amount || 0
+                ),
+
+              advance_amount:
+                advanceAmount,
+
+              cashout_fee:
+                cashoutFee,
+
+              payable_amount:
+                payableAmount,
+
+              due_amount:
+                dueAmount
+            }
           }
         );
 
@@ -1481,6 +2018,7 @@ export default {
           request,
           env
         );
+
 
       if (!valid) {
 
@@ -1529,19 +2067,42 @@ export default {
                   payment_method,
                   transaction_id,
                   payment_status,
-                  payment_submitted_at
+                  payment_submitted_at,
+                  full_amount,
+                  advance_amount,
+                  cashout_fee,
+                  payable_amount
                 FROM bookings
                 ORDER BY id DESC
                 `
               )
               .all();
 
+
+          const bookings =
+            (
+              result.results || []
+            )
+              .map(
+                booking => ({
+                  ...booking,
+
+                  due_amount:
+                    Number(
+                      booking.full_amount || 0
+                    ) -
+                    Number(
+                      booking.advance_amount || 0
+                    )
+                })
+              );
+
+
           return json(
             {
               ok: true,
               success: true,
-              bookings:
-                result.results || []
+              bookings
             }
           );
 
@@ -1587,8 +2148,10 @@ export default {
               bookingMatch[1]
             );
 
+
           const body =
             await request.json();
+
 
           const status =
             String(
@@ -1845,6 +2408,7 @@ export default {
               receiptMatch[1]
             );
 
+
           const booking =
             await env.DB
               .prepare(
@@ -1903,6 +2467,7 @@ export default {
               env
             );
 
+
           const receiptUrl =
             `${url.origin}/receipt.html?token=${encodeURIComponent(token)}`;
 
@@ -1957,6 +2522,7 @@ export default {
             decodeURIComponent(
               emailReceiptMatch[1]
             );
+
 
           const booking =
             await env.DB
@@ -2031,6 +2597,7 @@ export default {
               env
             );
 
+
           const receiptUrl =
             `${url.origin}/receipt.html?token=${encodeURIComponent(token)}`;
 
@@ -2092,30 +2659,36 @@ export default {
               body.id || ""
             ).trim();
 
+
           const name =
             String(
               body.name || ""
             ).trim();
+
 
           const category =
             String(
               body.category || ""
             ).trim();
 
+
           const image =
             String(
               body.image || ""
             ).trim();
+
 
           const description =
             String(
               body.description || ""
             ).trim();
 
+
           const tag =
             String(
               body.tag || ""
             ).trim();
+
 
           const priceLabel =
             String(
@@ -2127,6 +2700,7 @@ export default {
 
           const priceRaw =
             body.price;
+
 
           const oldPriceRaw =
             body.oldPrice ??
@@ -2398,9 +2972,7 @@ export default {
             ).trim();
 
 
-          if (
-            !image
-          ) {
+          if (!image) {
 
             return json(
               {
