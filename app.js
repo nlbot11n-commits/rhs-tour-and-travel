@@ -32,6 +32,8 @@ const filters =
 
 let packages = [];
 
+let gallery = [];
+
 let currentFilter = "all";
 
 
@@ -92,7 +94,13 @@ const translations = {
       "Booking Request",
 
     pleaseConfirm:
-      "Please confirm my booking."
+      "Please confirm my booking.",
+
+    noGallery:
+      "No gallery photos available.",
+
+    galleryLoading:
+      "Loading gallery..."
 
   },
 
@@ -147,7 +155,13 @@ const translations = {
       "বুকিং অনুরোধ",
 
     pleaseConfirm:
-      "অনুগ্রহ করে আমার বুকিং নিশ্চিত করুন।"
+      "অনুগ্রহ করে আমার বুকিং নিশ্চিত করুন।",
+
+    noGallery:
+      "কোনো গ্যালারি ছবি পাওয়া যায়নি।",
+
+    galleryLoading:
+      "গ্যালারি লোড হচ্ছে..."
 
   }
 
@@ -388,7 +402,7 @@ const staticTranslations = {
       "💳 Pay & Book Online",
 
     "WhatsApp booking sends your booking details directly to our team. Online payment takes you to the secure payment information page.":
-      "WhatsApp booking sends your booking details directly to our team.",
+      "WhatsApp booking sends your booking details directly to our team. Online payment takes you to the secure payment information page.",
 
     "Explore more. Experience more.":
       "Explore more. Experience more.",
@@ -652,7 +666,9 @@ const staticTranslations = {
 function getLanguage() {
 
   const language =
-    localStorage.getItem("rhsLanguage");
+    localStorage.getItem(
+      "rhsLanguage"
+    );
 
   return language === "bn"
     ? "bn"
@@ -661,13 +677,17 @@ function getLanguage() {
 }
 
 
-function setLanguage(language) {
+function setLanguage(
+  language
+) {
 
   if (
     language !== "en" &&
     language !== "bn"
   ) {
+
     language = "en";
+
   }
 
   localStorage.setItem(
@@ -680,6 +700,8 @@ function setLanguage(language) {
   renderPackages();
 
   populatePackageSelect();
+
+  renderGallery();
 
   updateLanguageSwitcher();
 
@@ -696,7 +718,9 @@ function translateTextNodes() {
     getLanguage();
 
   const dictionary =
-    staticTranslations[language];
+    staticTranslations[
+      language
+    ];
 
   const walker =
     document.createTreeWalker(
@@ -728,6 +752,7 @@ function translateTextNodes() {
             " "
           )
           .trim();
+
 
       if (!original) {
         return;
@@ -761,13 +786,13 @@ function updateLanguage() {
   const language =
     getLanguage();
 
+
   document.documentElement.lang =
     language === "bn"
       ? "bn"
       : "en";
 
 
-  // Existing data-* language support
   document
     .querySelectorAll(
       "[data-en]"
@@ -779,6 +804,7 @@ function updateLanguage() {
           element.getAttribute(
             `data-${language}`
           );
+
 
         if (
           value !== null
@@ -805,6 +831,7 @@ function updateLanguage() {
             `data-placeholder-${language}`
           );
 
+
         if (
           value !== null
         ) {
@@ -829,6 +856,7 @@ function updateLanguage() {
           element.getAttribute(
             `data-title-${language}`
           );
+
 
         if (
           value !== null
@@ -859,6 +887,7 @@ function createLanguageSwitcher() {
       "rhsLanguageSwitcher"
     );
 
+
   if (existing) {
 
     updateLanguageSwitcher();
@@ -872,6 +901,7 @@ function createLanguageSwitcher() {
     document.createElement(
       "button"
     );
+
 
   button.id =
     "rhsLanguageSwitcher";
@@ -889,7 +919,10 @@ function createLanguageSwitcher() {
           ? "bn"
           : "en";
 
-      setLanguage(next);
+
+      setLanguage(
+        next
+      );
 
     }
   );
@@ -928,6 +961,7 @@ function updateLanguageSwitcher() {
     document.getElementById(
       "rhsLanguageSwitcher"
     );
+
 
   if (!button) {
     return;
@@ -981,6 +1015,7 @@ function setupDateField() {
       '[name="date"]'
     );
 
+
   if (!dateInput) {
     return;
   }
@@ -993,6 +1028,7 @@ function setupDateField() {
   const year =
     today.getFullYear();
 
+
   const month =
     String(
       today.getMonth() + 1
@@ -1000,6 +1036,7 @@ function setupDateField() {
       2,
       "0"
     );
+
 
   const day =
     String(
@@ -1791,6 +1828,341 @@ function populatePackageSelect() {
 
 
 // =====================================================
+// GALLERY ELEMENT FINDER
+// =====================================================
+
+function getGalleryContainer() {
+
+  const possibleIds = [
+    "galleryGrid",
+    "gallery",
+    "galleryRows",
+    "photoGallery"
+  ];
+
+
+  for (
+    const id of possibleIds
+  ) {
+
+    const element =
+      document.getElementById(
+        id
+      );
+
+
+    if (element) {
+
+      return element;
+
+    }
+
+  }
+
+
+  const selectors = [
+    ".gallery-grid",
+    ".gallery",
+    ".gallery-items",
+    ".gallery-list"
+  ];
+
+
+  for (
+    const selector of selectors
+  ) {
+
+    const element =
+      document.querySelector(
+        selector
+      );
+
+
+    if (element) {
+
+      return element;
+
+    }
+
+  }
+
+
+  return null;
+
+}
+
+
+// =====================================================
+// LOAD GALLERY
+// =====================================================
+
+async function loadGallery() {
+
+  try {
+
+    const container =
+      getGalleryContainer();
+
+
+    if (!container) {
+
+      console.warn(
+        "RHS: Gallery container was not found in index.html."
+      );
+
+      return;
+
+    }
+
+
+    const language =
+      getLanguage();
+
+
+    container.innerHTML =
+      `<div>${translations[language].galleryLoading}</div>`;
+
+
+    console.log(
+      "RHS: Loading gallery..."
+    );
+
+
+    const response =
+      await fetch(
+        "/api/gallery",
+        {
+          method: "GET",
+          cache: "no-store",
+          headers: {
+            "Accept":
+              "application/json"
+          }
+        }
+      );
+
+
+    const data =
+      await response.json();
+
+
+    console.log(
+      "RHS: Gallery API response:",
+      data
+    );
+
+
+    if (
+      !response.ok
+    ) {
+
+      throw new Error(
+        data.error ||
+        `Gallery request failed (${response.status})`
+      );
+
+    }
+
+
+    if (
+      data.ok === false
+    ) {
+
+      throw new Error(
+        data.error ||
+        "Could not load gallery."
+      );
+
+    }
+
+
+    gallery =
+      Array.isArray(
+        data.gallery
+      )
+        ? data.gallery
+        : [];
+
+
+    console.log(
+      "RHS: Gallery photos loaded:",
+      gallery.length
+    );
+
+
+    renderGallery();
+
+
+  } catch (error) {
+
+    console.error(
+      "RHS GALLERY LOAD ERROR:",
+      error
+    );
+
+
+    const container =
+      getGalleryContainer();
+
+
+    if (container) {
+
+      container.innerHTML = `
+        <div>
+          ${
+            getLanguage() === "bn"
+              ? "গ্যালারি লোড করা যায়নি।"
+              : "Could not load gallery."
+          }
+        </div>
+      `;
+
+    }
+
+  }
+
+}
+
+
+// =====================================================
+// RENDER GALLERY
+// =====================================================
+
+function renderGallery() {
+
+  const container =
+    getGalleryContainer();
+
+
+  if (!container) {
+
+    console.warn(
+      "RHS: Gallery container not found."
+    );
+
+    return;
+
+  }
+
+
+  const language =
+    getLanguage();
+
+
+  if (
+    !gallery.length
+  ) {
+
+    container.innerHTML = `
+      <div>
+        ${translations[language].noGallery}
+      </div>
+    `;
+
+    return;
+
+  }
+
+
+  container.innerHTML =
+    gallery
+      .map(
+        item => {
+
+          const image =
+            item.image_url ||
+            item.image ||
+            "";
+
+
+          const title =
+            item.title ||
+            item.caption ||
+            "RHS TOUR AND TRAVELS";
+
+
+          if (!image) {
+
+            return "";
+
+          }
+
+
+          return `
+            <article class="rhs-gallery-item">
+
+              <a
+                href="${escapeHtml(image)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="rhs-gallery-link"
+              >
+
+                <img
+                  src="${escapeHtml(image)}"
+                  alt="${escapeHtml(title)}"
+                  loading="lazy"
+                  class="rhs-gallery-image"
+                >
+
+              </a>
+
+              ${
+                title
+                  ? `
+                    <div class="rhs-gallery-caption">
+                      ${escapeHtml(title)}
+                    </div>
+                  `
+                  : ""
+              }
+
+            </article>
+          `;
+
+        }
+      )
+      .join("");
+
+
+  // ===================================================
+  // GALLERY IMAGE ERROR HANDLING
+  // ===================================================
+
+  container
+    .querySelectorAll(
+      "img"
+    )
+    .forEach(
+      image => {
+
+        image.addEventListener(
+          "error",
+          function () {
+
+            const item =
+              image.closest(
+                ".rhs-gallery-item"
+              );
+
+
+            if (item) {
+
+              item.style.display =
+                "none";
+
+            }
+
+          }
+        );
+
+      }
+    );
+
+}
+
+
+// =====================================================
 // ESCAPE HTML
 // =====================================================
 
@@ -1910,7 +2282,9 @@ if (bookingForm) {
 
 
       const people =
-        getPeopleCount(f);
+        getPeopleCount(
+          f
+        );
 
 
       if (
@@ -1987,231 +2361,4 @@ if (bookingForm) {
           true;
 
         submitButton.textContent =
-          translations[
-            getLanguage()
-          ].savingBooking;
-
-      }
-
-
-      try {
-
-        const response =
-          await fetch(
-            "/api/bookings",
-            {
-              method: "POST",
-
-              headers: {
-                "content-type":
-                  "application/json"
-              },
-
-              body:
-                JSON.stringify({
-
-                  package_id:
-                    String(
-                      selectedPackage.id
-                    ),
-
-                  package_name:
-                    selectedPackage.name ||
-                    "",
-
-                  customer_name:
-                    customerName,
-
-                  phone:
-                    phone,
-
-                  email:
-                    email,
-
-                  travel_date:
-                    travelDate,
-
-                  people:
-                    people,
-
-                  message:
-                    message
-
-                })
-            }
-          );
-
-
-        const data =
-          await response.json();
-
-
-        if (
-          !response.ok ||
-          !data.ok
-        ) {
-
-          throw new Error(
-            data.error ||
-            translations[
-              getLanguage()
-            ].bookingError
-          );
-
-        }
-
-
-        const savedId =
-          data.booking_id;
-
-
-        if (!savedId) {
-
-          throw new Error(
-            "Booking ID was not returned by the server."
-          );
-
-        }
-
-
-        const language =
-          getLanguage();
-
-
-        const t =
-          translations[
-            language
-          ];
-
-
-        const whatsappMessage =
-          [
-            "RHS TOUR & TRAVELS",
-            "",
-            t.bookingRequest,
-            "",
-            `Booking ID: ${savedId}`,
-            `Package: ${getPackageName(selectedPackage)}`,
-            `Name: ${customerName}`,
-            `Phone: ${phone}`,
-            `Travel Date: ${travelDate}`,
-            `Travellers: ${people}`,
-            email
-              ? `Email: ${email}`
-              : "",
-            message
-              ? `Message: ${message}`
-              : "",
-            price > 0
-              ? `${t.total}: ${formatMoney(total)}`
-              : "",
-            price > 0
-              ? `${t.advance}: ${formatMoney(advance)}`
-              : "",
-            "",
-            t.pleaseConfirm
-          ]
-            .filter(Boolean)
-            .join("\n");
-
-
-        if (
-          price > 0
-        ) {
-
-          const paymentUrl =
-            "/payment.html" +
-            `?booking=${encodeURIComponent(savedId)}` +
-            `&package=${encodeURIComponent(selectedPackage.id)}` +
-            `&amount=${encodeURIComponent(advance)}` +
-            `&name=${encodeURIComponent(customerName)}` +
-            `&phone=${encodeURIComponent(phone)}`;
-
-
-          window.location.href =
-            paymentUrl;
-
-
-          return;
-
-        }
-
-
-        const whatsappUrl =
-          `https://wa.me/${RHS_WHATSAPP_NUMBER}` +
-          `?text=${encodeURIComponent(
-            whatsappMessage
-          )}`;
-
-
-        window.open(
-          whatsappUrl,
-          "_blank",
-          "noopener,noreferrer"
-        );
-
-
-        alert(
-          translations[
-            getLanguage()
-          ].bookingSuccess
-        );
-
-
-        form.reset();
-
-
-      } catch (error) {
-
-        console.error(
-          "BOOKING ERROR:",
-          error
-        );
-
-
-        alert(
-          error?.message ||
-          translations[
-            getLanguage()
-          ].bookingError
-        );
-
-
-      } finally {
-
-        if (submitButton) {
-
-          submitButton.disabled =
-            false;
-
-          submitButton.textContent =
-            oldText ||
-            translations[
-              getLanguage()
-            ].bookNow;
-
-        }
-
-      }
-
-    }
-  );
-
-}
-
-
-// =====================================================
-// STARTUP
-// =====================================================
-
-createLanguageSwitcher();
-
-setupFacebookLinks();
-
-setupDateField();
-
-setupPackageFilters();
-
-updateLanguage();
-
-loadPackages();
+          translations
