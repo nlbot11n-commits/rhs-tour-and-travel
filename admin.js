@@ -20,113 +20,76 @@ const state = {
    ===================================================== */
 
 function showLogin() {
-
   const loginPanel = $("loginPanel");
   const dashboard = $("dashboard");
 
-  if (loginPanel) {
-    loginPanel.hidden = false;
-  }
-
-  if (dashboard) {
-    dashboard.hidden = true;
-  }
+  if (loginPanel) loginPanel.hidden = false;
+  if (dashboard) dashboard.hidden = true;
 }
-
 
 function showDashboard() {
-
   const loginPanel = $("loginPanel");
   const dashboard = $("dashboard");
 
-  if (loginPanel) {
-    loginPanel.hidden = true;
-  }
-
-  if (dashboard) {
-    dashboard.hidden = false;
-  }
+  if (loginPanel) loginPanel.hidden = true;
+  if (dashboard) dashboard.hidden = false;
 }
 
+function setMessage(id, message = "", type = "") {
+  const el = $(id);
 
-function setMessage(id, message, type = "") {
+  if (!el) return;
 
-  const element = $(id);
-
-  if (!element) {
-    return;
-  }
-
-  element.textContent = message;
-
-  element.className =
-    type
-      ? `message ${type}`
-      : "message";
+  el.textContent = message;
+  el.className = type ? `message ${type}` : "message";
 }
-
 
 function escapeHtml(value) {
-
   return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
-
 
 function cell(value) {
-  return escapeHtml(value ?? "");
+  return escapeHtml(value ?? "-");
 }
-
 
 function capitalize(value) {
+  if (!value) return "";
 
-  if (!value) {
-    return "";
-  }
-
-  const text = String(value);
-
-  return (
-    text.charAt(0).toUpperCase() +
-    text.slice(1)
-  );
+  return String(value)
+    .charAt(0)
+    .toUpperCase() + String(value).slice(1);
 }
 
-
 function formatPrice(value) {
-
   if (
     value === null ||
     value === undefined ||
     value === ""
   ) {
-    return "৳0";
+    return "—";
   }
 
   const number = Number(value);
 
-  if (!Number.isFinite(number)) {
-    return "৳0";
+  if (Number.isNaN(number)) {
+    return escapeHtml(value);
   }
 
   return `৳${number.toLocaleString("en-BD")}`;
 }
 
-
 function formatDate(value) {
-
-  if (!value) {
-    return "-";
-  }
+  if (!value) return "-";
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return cell(value);
+    return escapeHtml(value);
   }
 
   return date.toLocaleDateString("en-BD", {
@@ -136,17 +99,13 @@ function formatDate(value) {
   });
 }
 
-
 function formatDateTime(value) {
-
-  if (!value) {
-    return "-";
-  }
+  if (!value) return "-";
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return cell(value);
+    return escapeHtml(value);
   }
 
   return date.toLocaleString("en-BD", {
@@ -158,20 +117,12 @@ function formatDateTime(value) {
   });
 }
 
-
-function encodeId(id) {
-
-  return encodeURIComponent(
-    String(id ?? "")
-  );
+function encodeId(value) {
+  return encodeURIComponent(String(value ?? ""));
 }
 
-
-function decodeId(id) {
-
-  return decodeURIComponent(
-    String(id ?? "")
-  );
+function decodeId(value) {
+  return decodeURIComponent(String(value ?? ""));
 }
 
 
@@ -180,43 +131,26 @@ function decodeId(id) {
    ===================================================== */
 
 async function api(path, options = {}) {
-
   const config = {
     credentials: "include",
     ...options,
     headers: {
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {})
     }
   };
 
-  if (
-    config.body &&
-    typeof config.body !== "string"
-  ) {
-
-    config.headers["Content-Type"] =
-      "application/json";
-
-    config.body =
-      JSON.stringify(config.body);
-  }
-
-  const response =
-    await fetch(`/api${path}`, config);
+  const response = await fetch(`/api${path}`, config);
 
   let data = null;
 
   try {
-
     data = await response.json();
-
   } catch {
-
     data = null;
   }
 
   if (!response.ok) {
-
     const message =
       data?.error ||
       data?.message ||
@@ -233,116 +167,53 @@ async function api(path, options = {}) {
    LOGIN
    ===================================================== */
 
-async function login(event) {
-
-  event.preventDefault();
-
-  const form = $("loginForm");
-
-  if (!form) {
-    return;
-  }
-
-  const emailInput =
-    form.querySelector(
-      'input[name="email"]'
-    );
-
-  const passwordInput =
-    form.querySelector(
-      'input[name="password"]'
-    );
-
-  const email =
-    emailInput?.value.trim() || "";
-
-  const password =
-    passwordInput?.value || "";
-
-  if (!email || !password) {
-
-    setMessage(
-      "loginMessage",
-      "Please enter email and password.",
-      "error"
-    );
-
-    return;
-  }
-
-  setMessage(
-    "loginMessage",
-    "Signing in..."
-  );
+async function login(email, password) {
+  const message = $("loginMessage");
 
   try {
+    if (message) {
+      message.textContent = "Logging in...";
+      message.className = "message";
+    }
 
-    await api(
-      "/admin/login",
-      {
-        method: "POST",
-        body: {
-          email,
-          password
-        }
-      }
-    );
+    await api("/admin/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email,
+        password
+      })
+    });
 
     showDashboard();
+
+    await loadAll();
 
     setMessage(
       "loginMessage",
       ""
     );
 
-    await loadAll();
-
   } catch (error) {
-
     showLogin();
 
     setMessage(
       "loginMessage",
-      error.message ||
-      "Login failed.",
+      error.message || "Login failed.",
       "error"
     );
   }
 }
 
-
-/* =====================================================
-   LOGOUT
-   ===================================================== */
-
 async function logout() {
-
   try {
-
-    await api(
-      "/admin/logout",
-      {
-        method: "POST"
-      }
-    );
-
+    await api("/admin/logout", {
+      method: "POST"
+    });
   } catch {
-    // Session may already be expired.
+    // Ignore logout errors.
   }
 
   showLogin();
-
-  const form =
-    $("loginForm");
-
-  if (form) {
-    form.reset();
-  }
-
-  setMessage(
-    "loginMessage",
-    "You have been logged out."
-  );
 }
 
 
@@ -351,9 +222,7 @@ async function logout() {
    ===================================================== */
 
 async function checkSession() {
-
   try {
-
     await api("/admin/me");
 
     showDashboard();
@@ -361,26 +230,26 @@ async function checkSession() {
     await loadAll();
 
   } catch {
-
     showLogin();
   }
 }
 
 
 /* =====================================================
-   LOAD ALL ADMIN DATA
+   LOAD EVERYTHING
    ===================================================== */
 
 async function loadAll() {
-
-  await Promise.all([
-    loadBookings(),
-    loadDestinations(),
-    loadPackages(),
-    loadGallery()
-  ]);
-
-  updateBookingStats();
+  try {
+    await Promise.all([
+      loadBookings(),
+      loadDestinations(),
+      loadPackages(),
+      loadGallery()
+    ]);
+  } catch (error) {
+    console.error("Load error:", error);
+  }
 }
 
 
@@ -389,110 +258,140 @@ async function loadAll() {
    ===================================================== */
 
 async function loadBookings() {
-
-  const data =
-    await api("/admin/bookings");
-
-  if (Array.isArray(data)) {
-
-    state.bookings = data;
-
-  } else if (
-    Array.isArray(data?.bookings)
-  ) {
+  try {
+    const data = await api("/admin/bookings");
 
     state.bookings =
-      data.bookings;
+      Array.isArray(data)
+        ? data
+        : Array.isArray(data?.bookings)
+          ? data.bookings
+          : [];
 
-  } else {
+    renderBookings();
+    updateStatistics();
+
+  } catch (error) {
+    console.error("Bookings load error:", error);
 
     state.bookings = [];
+
+    renderBookings();
+
+    setMessage(
+      "bookingMessage",
+      error.message || "Unable to load bookings.",
+      "error"
+    );
   }
-
-  renderBookings();
-
-  updateBookingStats();
 }
 
 
 /* =====================================================
-   BOOKING FIELD HELPERS
+   IMPORTANT BOOKING ID HELPER
+   =====================================================
+
+   The Worker admin action endpoints expect the actual
+   booking_id, NOT the database row id.
+
+   Example:
+
+   id         = database row ID
+   booking_id = RHS booking reference
+
+   Therefore booking_id MUST come first.
    ===================================================== */
 
 function getBookingId(booking) {
-
   return (
-    booking?.id ??
     booking?.booking_id ??
     booking?.bookingId ??
+    booking?.id ??
     ""
   );
 }
 
 
-function getBookingReference(booking) {
+/* =====================================================
+   BOOKING REFERENCE
+   ===================================================== */
 
+function getBookingReference(booking) {
   return (
     booking?.reference ??
     booking?.booking_reference ??
     booking?.bookingReference ??
     booking?.ref ??
-    booking?.id ??
     booking?.booking_id ??
+    booking?.bookingId ??
+    booking?.id ??
     "-"
   );
 }
 
 
-function getBookingCustomer(booking) {
+/* =====================================================
+   BOOKING CUSTOMER
+   ===================================================== */
 
+function getBookingCustomer(booking) {
   return (
     booking?.customer_name ??
     booking?.customerName ??
     booking?.name ??
-    booking?.customer ??
     "-"
   );
 }
 
 
-function getBookingPackage(booking) {
+/* =====================================================
+   BOOKING PACKAGE
+   ===================================================== */
 
+function getBookingPackage(booking) {
   return (
     booking?.package_name ??
     booking?.packageName ??
     booking?.package ??
+    booking?.package_id ??
     "-"
   );
 }
 
 
-function getBookingTravelDate(booking) {
+/* =====================================================
+   TRAVEL DATE
+   ===================================================== */
 
+function getBookingTravelDate(booking) {
   return (
     booking?.travel_date ??
     booking?.travelDate ??
-    booking?.date ??
-    ""
+    "-"
   );
 }
 
 
-function getBookingPeople(booking) {
+/* =====================================================
+   PEOPLE
+   ===================================================== */
 
+function getBookingPeople(booking) {
   return (
     booking?.people ??
     booking?.persons ??
-    booking?.number_of_people ??
     booking?.guests ??
-    booking?.passengers ??
-    0
+    booking?.number_of_people ??
+    "-"
   );
 }
 
 
-function getBookingPaymentMethod(booking) {
+/* =====================================================
+   PAYMENT METHOD
+   ===================================================== */
 
+function getBookingPaymentMethod(booking) {
   return (
     booking?.payment_method ??
     booking?.paymentMethod ??
@@ -501,20 +400,24 @@ function getBookingPaymentMethod(booking) {
 }
 
 
-function getBookingTransactionId(booking) {
+/* =====================================================
+   TRANSACTION ID
+   ===================================================== */
 
+function getBookingTransactionId(booking) {
   return (
     booking?.transaction_id ??
     booking?.transactionId ??
-    booking?.trx_id ??
-    booking?.trxId ??
     "-"
   );
 }
 
 
-function getBookingPaymentStatus(booking) {
+/* =====================================================
+   PAYMENT STATUS
+   ===================================================== */
 
+function getBookingPaymentStatus(booking) {
   return (
     booking?.payment_status ??
     booking?.paymentStatus ??
@@ -523,8 +426,11 @@ function getBookingPaymentStatus(booking) {
 }
 
 
-function getBookingStatus(booking) {
+/* =====================================================
+   BOOKING STATUS
+   ===================================================== */
 
+function getBookingStatus(booking) {
   return (
     booking?.status ??
     booking?.booking_status ??
@@ -535,95 +441,74 @@ function getBookingStatus(booking) {
 
 
 /* =====================================================
-   BOOKING AMOUNTS
+   TOTAL AMOUNT
    ===================================================== */
 
 function getBookingTotal(booking) {
-
   return (
     booking?.full_amount ??
     booking?.fullAmount ??
     booking?.total_amount ??
     booking?.totalAmount ??
-    booking?.package_amount ??
-    booking?.packageAmount ??
-    booking?.package_price ??
-    booking?.packagePrice ??
-    booking?.amount ??
+    booking?.total ??
+    booking?.price ??
     0
   );
 }
 
 
-function getBookingReceived(booking) {
+/* =====================================================
+   RECEIVED AMOUNT
+   ===================================================== */
 
+function getBookingReceived(booking) {
   return (
     booking?.advance_amount ??
     booking?.advanceAmount ??
-    booking?.amount_received ??
-    booking?.amountReceived ??
-    booking?.paid_amount ??
-    booking?.paidAmount ??
     booking?.received_amount ??
     booking?.receivedAmount ??
+    booking?.received ??
     0
   );
 }
 
 
+/* =====================================================
+   DUE AMOUNT
+   ===================================================== */
+
 function getBookingDue(booking) {
-
-  const explicitDue =
-    booking?.due_amount ??
-    booking?.dueAmount ??
-    booking?.remaining_amount ??
-    booking?.remainingAmount;
-
   if (
-    explicitDue !== null &&
-    explicitDue !== undefined &&
-    explicitDue !== ""
+    booking?.due_amount !== undefined &&
+    booking?.due_amount !== null
   ) {
-
-    return explicitDue;
+    return booking.due_amount;
   }
 
-
-  const total =
-    Number(
-      getBookingTotal(booking)
-    );
-
-
-  const received =
-    Number(
-      getBookingReceived(booking)
-    );
-
-
   if (
-    Number.isFinite(total) &&
-    Number.isFinite(received)
+    booking?.dueAmount !== undefined &&
+    booking?.dueAmount !== null
   ) {
-
-    return Math.max(
-      0,
-      total - received
-    );
+    return booking.dueAmount;
   }
 
+  const total = Number(getBookingTotal(booking) || 0);
+  const received = Number(getBookingReceived(booking) || 0);
 
-  return 0;
+  return Math.max(0, total - received);
 }
 
 
-function getBookingPhone(booking) {
+/* =====================================================
+   PHONE
+   ===================================================== */
 
+function getBookingPhone(booking) {
   return (
     booking?.phone ??
     booking?.mobile ??
-    booking?.customer_phone ??
-    booking?.customerPhone ??
+    booking?.mobile_number ??
+    booking?.whatsapp ??
     ""
   );
 }
@@ -634,21 +519,15 @@ function getBookingPhone(booking) {
    ===================================================== */
 
 function renderBookings() {
+  const tbody = $("bookingRows");
 
-  const container =
-    $("bookingRows");
-
-  if (!container) {
-    return;
-  }
-
+  if (!tbody) return;
 
   if (!state.bookings.length) {
-
-    container.innerHTML = `
+    tbody.innerHTML = `
       <tr>
-        <td colspan="13">
-          No customer enquiries found.
+        <td colspan="13" class="empty-state">
+          No bookings found.
         </td>
       </tr>
     `;
@@ -656,259 +535,631 @@ function renderBookings() {
     return;
   }
 
+  tbody.innerHTML = state.bookings.map((booking) => {
 
-  container.innerHTML =
-    state.bookings.map(
-      (booking) => {
+    const bookingId = getBookingId(booking);
+    const encodedId = encodeId(bookingId);
+
+    const reference =
+      getBookingReference(booking);
+
+    const customer =
+      getBookingCustomer(booking);
+
+    const packageName =
+      getBookingPackage(booking);
+
+    const travelDate =
+      getBookingTravelDate(booking);
+
+    const people =
+      getBookingPeople(booking);
+
+    const paymentMethod =
+      getBookingPaymentMethod(booking);
+
+    const transactionId =
+      getBookingTransactionId(booking);
+
+    const paymentStatus =
+      String(getBookingPaymentStatus(booking))
+        .toLowerCase();
+
+    const bookingStatus =
+      String(getBookingStatus(booking))
+        .toLowerCase();
+
+    const total =
+      getBookingTotal(booking);
+
+    const received =
+      getBookingReceived(booking);
+
+    const due =
+      getBookingDue(booking);
+
+    return `
+      <tr>
+
+        <td>
+          ${cell(reference)}
+        </td>
+
+        <td>
+          <strong>${cell(customer)}</strong>
+          ${
+            getBookingPhone(booking)
+              ? `<br><small>${cell(getBookingPhone(booking))}</small>`
+              : ""
+          }
+        </td>
+
+        <td>
+          ${cell(packageName)}
+        </td>
+
+        <td>
+          ${cell(formatDate(travelDate))}
+        </td>
+
+        <td>
+          ${cell(people)}
+        </td>
+
+        <td>
+          ${cell(capitalize(paymentMethod))}
+        </td>
+
+        <td>
+          ${cell(transactionId)}
+        </td>
+
+        <td>
+          ${formatPrice(total)}
+        </td>
+
+        <td>
+          ${formatPrice(received)}
+        </td>
+
+        <td>
+          ${formatPrice(due)}
+        </td>
+
+        <td>
+          <select
+            onchange="markPayment('${encodedId}', this.value)"
+          >
+            <option
+              value="unpaid"
+              ${paymentStatus === "unpaid" ? "selected" : ""}
+            >
+              Unpaid
+            </option>
+
+            <option
+              value="paid"
+              ${paymentStatus === "paid" ? "selected" : ""}
+            >
+              Paid
+            </option>
+          </select>
+        </td>
+
+        <td>
+          <select
+            onchange="updateBookingStatus('${encodedId}', this.value)"
+          >
+            <option
+              value="pending"
+              ${bookingStatus === "pending" ? "selected" : ""}
+            >
+              Pending
+            </option>
+
+            <option
+              value="confirmed"
+              ${bookingStatus === "confirmed" ? "selected" : ""}
+            >
+              Confirmed
+            </option>
+
+            <option
+              value="cancelled"
+              ${bookingStatus === "cancelled" ? "selected" : ""}
+            >
+              Cancelled
+            </option>
+          </select>
+        </td>
+
+        <td class="booking-actions">
+
+          <button
+            type="button"
+            onclick="viewReceipt('${encodedId}')"
+          >
+            Receipt
+          </button>
+
+          <button
+            type="button"
+            onclick="sendReceiptEmail('${encodedId}')"
+          >
+            Email
+          </button>
+
+          <button
+            type="button"
+            onclick="sendWhatsApp('${encodedId}')"
+          >
+            WhatsApp
+          </button>
+
+        </td>
+
+      </tr>
+    `;
+  }).join("");
+}
+
+
+/* =====================================================
+   FIND BOOKING
+   ===================================================== */
+
+function findBooking(id) {
+  const decodedId = decodeId(id);
+
+  return state.bookings.find((booking) => {
+
+    const bookingId =
+      String(getBookingId(booking));
+
+    const reference =
+      String(getBookingReference(booking));
+
+    return (
+      bookingId === decodedId ||
+      reference === decodedId
+    );
+  });
+}
+
+
+/* =====================================================
+   UPDATE BOOKING STATUS
+   ===================================================== */
+
+async function updateBookingStatus(id, status) {
+  const bookingId = decodeId(id);
+
+  if (!bookingId) {
+    alert("Booking ID not found.");
+    return;
+  }
+
+  try {
+    await api(
+      `/admin/bookings/${encodeId(bookingId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          status
+        })
+      }
+    );
+
+    await loadBookings();
+
+  } catch (error) {
+    alert(
+      error.message ||
+      "Unable to update booking status."
+    );
+
+    await loadBookings();
+  }
+}
+
+
+/* =====================================================
+   UPDATE PAYMENT STATUS
+   ===================================================== */
+
+async function markPayment(id, status) {
+  const bookingId = decodeId(id);
+
+  if (!bookingId) {
+    alert("Booking ID not found.");
+    return;
+  }
+
+  try {
+    await api(
+      `/admin/bookings/${encodeId(bookingId)}/payment`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          payment_status: status
+        })
+      }
+    );
+
+    await loadBookings();
+
+  } catch (error) {
+    alert(
+      error.message ||
+      "Unable to update payment status."
+    );
+
+    await loadBookings();
+  }
+}
+
+
+/* =====================================================
+   VIEW RECEIPT
+   ===================================================== */
+
+async function viewReceipt(id) {
+  const bookingId = decodeId(id);
+
+  if (!bookingId) {
+    alert("Booking ID not found.");
+    return;
+  }
+
+  try {
+    const data = await api(
+      `/admin/bookings/${encodeId(bookingId)}/receipt`
+    );
+
+    if (data?.receiptUrl) {
+      window.open(
+        data.receiptUrl,
+        "_blank"
+      );
+      return;
+    }
+
+    if (data?.url) {
+      window.open(
+        data.url,
+        "_blank"
+      );
+      return;
+    }
+
+    alert(
+      "Receipt link was not returned."
+    );
+
+  } catch (error) {
+    alert(
+      error.message ||
+      "Unable to generate receipt."
+    );
+  }
+}
+
+
+/* =====================================================
+   SEND RECEIPT EMAIL
+   ===================================================== */
+
+async function sendReceiptEmail(id) {
+  const bookingId = decodeId(id);
+
+  if (!bookingId) {
+    alert("Booking ID not found.");
+    return;
+  }
+
+  const booking = findBooking(id);
+
+  if (!booking) {
+    alert("Booking not found.");
+    return;
+  }
+
+  const customer =
+    getBookingCustomer(booking);
+
+  const confirmed =
+    confirm(
+      `Send receipt email to ${customer}?`
+    );
+
+  if (!confirmed) return;
+
+  try {
+    const data = await api(
+      `/admin/bookings/${encodeId(bookingId)}/email-receipt`,
+      {
+        method: "POST"
+      }
+    );
+
+    alert(
+      data?.message ||
+      "Receipt email sent successfully."
+    );
+
+  } catch (error) {
+    alert(
+      error.message ||
+      "Unable to send receipt email."
+    );
+  }
+}
+
+
+/* =====================================================
+   WHATSAPP
+   ===================================================== */
+
+function sendWhatsApp(id) {
+  const booking =
+    findBooking(id);
+
+  if (!booking) {
+    alert("Booking not found.");
+    return;
+  }
+
+  const phone =
+    getBookingPhone(booking);
+
+  if (!phone) {
+    alert(
+      "Customer phone number not found."
+    );
+
+    return;
+  }
+
+  const customer =
+    getBookingCustomer(booking);
+
+  const reference =
+    getBookingReference(booking);
+
+  const packageName =
+    getBookingPackage(booking);
+
+  const travelDate =
+    getBookingTravelDate(booking);
+
+  const message =
+    `Hello ${customer},\n\n` +
+    `This is RHS Tour and Travels.\n\n` +
+    `Booking Reference: ${reference}\n` +
+    `Package: ${packageName}\n` +
+    `Travel Date: ${formatDate(travelDate)}\n\n` +
+    `Thank you for choosing RHS Tour and Travels.`;
+
+  let cleanPhone =
+    String(phone)
+      .replace(/\D/g, "");
+
+  if (
+    cleanPhone.startsWith("0")
+  ) {
+    cleanPhone =
+      "880" +
+      cleanPhone.slice(1);
+  }
+
+  if (
+    !cleanPhone.startsWith("880")
+  ) {
+    cleanPhone =
+      "880" +
+      cleanPhone;
+  }
+
+  const url =
+    `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+
+  window.open(
+    url,
+    "_blank"
+  );
+}
+
+
+/* =====================================================
+   STATISTICS
+   ===================================================== */
+
+function updateStatistics() {
+  const total =
+    state.bookings.length;
+
+  const pending =
+    state.bookings.filter(
+      (booking) =>
+        String(
+          getBookingStatus(booking)
+        ).toLowerCase() === "pending"
+    ).length;
+
+  const confirmed =
+    state.bookings.filter(
+      (booking) =>
+        String(
+          getBookingStatus(booking)
+        ).toLowerCase() === "confirmed"
+    ).length;
+
+  const cancelled =
+    state.bookings.filter(
+      (booking) =>
+        String(
+          getBookingStatus(booking)
+        ).toLowerCase() === "cancelled"
+    ).length;
+
+  if ($("total")) {
+    $("total").textContent = total;
+  }
+
+  if ($("pending")) {
+    $("pending").textContent = pending;
+  }
+
+  if ($("confirmed")) {
+    $("confirmed").textContent = confirmed;
+  }
+
+  if ($("cancelled")) {
+    $("cancelled").textContent = cancelled;
+  }
+}
+
+
+/* =====================================================
+   DESTINATIONS
+   ===================================================== */
+
+async function loadDestinations() {
+  try {
+    const data =
+      await api("/admin/destinations");
+
+    state.destinations =
+      Array.isArray(data)
+        ? data
+        : Array.isArray(data?.destinations)
+          ? data.destinations
+          : [];
+
+    renderDestinations();
+    populatePackageDestinations();
+
+  } catch (error) {
+    console.error(
+      "Destination load error:",
+      error
+    );
+
+    state.destinations = [];
+
+    renderDestinations();
+    populatePackageDestinations();
+
+    setMessage(
+      "destinationMessage",
+      error.message ||
+      "Unable to load destinations.",
+      "error"
+    );
+  }
+}
+
+
+/* =====================================================
+   RENDER DESTINATIONS
+   ===================================================== */
+
+function renderDestinations() {
+  const tbody =
+    $("destinationRows");
+
+  if (!tbody) return;
+
+  if (!state.destinations.length) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty-state">
+          No destinations found.
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  tbody.innerHTML =
+    state.destinations.map(
+      (destination) => {
 
         const id =
-          getBookingId(booking);
+          destination?.id ?? "";
 
-        const encodedId =
-          encodeId(id);
+        const image =
+          destination?.image ?? "";
 
-        const reference =
-          getBookingReference(booking);
+        const name =
+          destination?.name ?? "";
 
-        const customer =
-          getBookingCustomer(booking);
+        const description =
+          destination?.description ?? "";
 
-        const packageName =
-          getBookingPackage(booking);
-
-        const travelDate =
-          getBookingTravelDate(booking);
-
-        const people =
-          getBookingPeople(booking);
-
-        const paymentMethod =
-          getBookingPaymentMethod(booking);
-
-        const transactionId =
-          getBookingTransactionId(booking);
-
-        const paymentStatus =
-          String(
-            getBookingPaymentStatus(booking)
-          ).toLowerCase();
-
-        const bookingStatus =
-          String(
-            getBookingStatus(booking)
-          ).toLowerCase();
-
-        const total =
-          getBookingTotal(booking);
-
-        const received =
-          getBookingReceived(booking);
-
-        const due =
-          getBookingDue(booking);
-
+        const active =
+          destination?.active ?? 1;
 
         return `
           <tr>
 
-            <!-- REFERENCE -->
-
-            <td>
-              <span class="booking-reference">
-                ${cell(reference)}
-              </span>
-            </td>
-
-
-            <!-- CUSTOMER -->
-
-            <td>
-              ${cell(customer)}
-            </td>
-
-
-            <!-- PACKAGE -->
-
-            <td>
-              ${cell(packageName)}
-            </td>
-
-
-            <!-- TRAVEL DATE -->
-
             <td>
               ${
-                travelDate
-                  ? formatDate(travelDate)
-                  : "-"
+                image
+                  ? `
+                    <img
+                      src="${escapeHtml(image)}"
+                      alt="${escapeHtml(name)}"
+                      style="
+                        width:70px;
+                        height:50px;
+                        object-fit:cover;
+                        border-radius:8px;
+                      "
+                    >
+                  `
+                  : "—"
               }
             </td>
 
-
-            <!-- PEOPLE -->
-
             <td>
-              ${cell(people)}
+              <strong>
+                ${cell(name)}
+              </strong>
             </td>
 
-
-            <!-- PAYMENT METHOD -->
-
             <td>
-              ${cell(paymentMethod)}
+              ${cell(id)}
             </td>
 
-
-            <!-- TRANSACTION ID -->
-
             <td>
-              ${cell(transactionId)}
+              ${cell(description)}
             </td>
 
-
-            <!-- TOTAL -->
-
             <td>
-              <span class="booking-amount">
-                ${formatPrice(total)}
-              </span>
+              ${
+                Number(active) === 1
+                  ? "Active"
+                  : "Inactive"
+              }
             </td>
 
-
-            <!-- RECEIVED -->
-
-            <td>
-              <span class="booking-amount">
-                ${formatPrice(received)}
-              </span>
-            </td>
-
-
-            <!-- DUE -->
-
-            <td>
-              <span class="booking-due">
-                ${formatPrice(due)}
-              </span>
-            </td>
-
-
-            <!-- PAYMENT STATUS -->
-
             <td>
 
-              <select
-                class="booking-payment-select"
-                onchange="markPayment('${encodedId}', this.value)"
+              <button
+                type="button"
+                onclick="editDestination('${encodeId(id)}')"
               >
+                Edit
+              </button>
 
-                <option
-                  value="unpaid"
-                  ${
-                    paymentStatus === "unpaid"
-                      ? "selected"
-                      : ""
-                  }
-                >
-                  Unpaid
-                </option>
-
-                <option
-                  value="paid"
-                  ${
-                    paymentStatus === "paid"
-                      ? "selected"
-                      : ""
-                  }
-                >
-                  Paid
-                </option>
-
-              </select>
-
-            </td>
-
-
-            <!-- BOOKING STATUS -->
-
-            <td>
-
-              <select
-                class="booking-status-select"
-                onchange="updateBookingStatus('${encodedId}', this.value)"
+              <button
+                type="button"
+                onclick="deleteDestination('${encodeId(id)}')"
               >
-
-                <option
-                  value="pending"
-                  ${
-                    bookingStatus === "pending"
-                      ? "selected"
-                      : ""
-                  }
-                >
-                  Pending
-                </option>
-
-                <option
-                  value="confirmed"
-                  ${
-                    bookingStatus === "confirmed"
-                      ? "selected"
-                      : ""
-                  }
-                >
-                  Confirmed
-                </option>
-
-                <option
-                  value="cancelled"
-                  ${
-                    bookingStatus === "cancelled"
-                      ? "selected"
-                      : ""
-                  }
-                >
-                  Cancelled
-                </option>
-
-              </select>
-
-            </td>
-
-
-            <!-- ACTIONS -->
-
-            <td>
-
-              <div class="booking-actions">
-
-                <button
-                  type="button"
-                  class="receipt"
-                  onclick="viewReceipt('${encodedId}')"
-                >
-                  Receipt
-                </button>
-
-
-                <button
-                  type="button"
-                  class="email"
-                  onclick="sendReceiptEmail('${encodedId}')"
-                >
-                  Email
-                </button>
-
-
-                <button
-                  type="button"
-                  class="whatsapp"
-                  onclick="sendWhatsApp('${encodedId}')"
-                >
-                  WhatsApp
-                </button>
-
-              </div>
+                Delete
+              </button>
 
             </td>
 
@@ -920,823 +1171,51 @@ function renderBookings() {
 
 
 /* =====================================================
-   BOOKING STATISTICS
+   POPULATE PACKAGE DESTINATIONS
    ===================================================== */
 
-function updateBookingStats() {
-
-  const total =
-    state.bookings.length;
-
-  let pending = 0;
-  let confirmed = 0;
-  let cancelled = 0;
-
-
-  state.bookings.forEach(
-    (booking) => {
-
-      const status =
-        String(
-          getBookingStatus(booking)
-        ).toLowerCase();
-
-
-      if (status === "pending") {
-        pending++;
-      }
-
-      if (status === "confirmed") {
-        confirmed++;
-      }
-
-      if (
-        status === "cancelled" ||
-        status === "canceled"
-      ) {
-        cancelled++;
-      }
-
-    }
-  );
-
-
-  const totalEl =
-    $("total");
-
-  const pendingEl =
-    $("pending");
-
-  const confirmedEl =
-    $("confirmed");
-
-  const cancelledEl =
-    $("cancelled");
-
-
-  if (totalEl) {
-    totalEl.textContent =
-      total;
-  }
-
-  if (pendingEl) {
-    pendingEl.textContent =
-      pending;
-  }
-
-  if (confirmedEl) {
-    confirmedEl.textContent =
-      confirmed;
-  }
-
-  if (cancelledEl) {
-    cancelledEl.textContent =
-      cancelled;
-  }
-}
-
-
-/* =====================================================
-   FIND BOOKING SAFELY
-   ===================================================== */
-
-function findBooking(id) {
-
-  const target =
-    String(id ?? "");
-
-  return state.bookings.find(
-    (booking) => {
-
-      const bookingId =
-        getBookingId(booking);
-
-      const reference =
-        getBookingReference(booking);
-
-      return (
-        String(bookingId) === target ||
-        String(reference) === target
-      );
-    }
-  );
-}
-
-
-/* =====================================================
-   BOOKING STATUS UPDATE
-   ===================================================== */
-
-async function updateBookingStatus(
-  encodedId,
-  status
-) {
-
-  const id =
-    decodeId(encodedId);
-
-  if (!id) {
-
-    alert(
-      "Booking ID is missing."
-    );
-
-    return;
-  }
-
-
-  if (
-    !confirm(
-      `Change booking status to "${status}"?`
-    )
-  ) {
-
-    await loadBookings();
-
-    return;
-  }
-
-
-  try {
-
-    await api(
-      `/admin/bookings/${encodeURIComponent(id)}`,
-      {
-        method: "PATCH",
-        body: {
-          status
-        }
-      }
-    );
-
-
-    await loadBookings();
-
-    alert(
-      "Booking status updated successfully."
-    );
-
-  } catch (error) {
-
-    await loadBookings();
-
-    alert(
-      error.message ||
-      "Failed to update booking status."
-    );
-  }
-}
-
-
-/* =====================================================
-   PAYMENT STATUS
-   ===================================================== */
-
-async function markPayment(
-  encodedId,
-  status
-) {
-
-  const id =
-    decodeId(encodedId);
-
-  if (!id) {
-
-    alert(
-      "Booking ID is missing."
-    );
-
-    return;
-  }
-
-
-  if (
-    !confirm(
-      `Set payment status to "${status}"?`
-    )
-  ) {
-
-    await loadBookings();
-
-    return;
-  }
-
-
-  try {
-
-    await api(
-      `/admin/bookings/${encodeURIComponent(id)}/payment`,
-      {
-        method: "PATCH",
-        body: {
-          payment_status: status
-        }
-      }
-    );
-
-
-    await loadBookings();
-
-    alert(
-      "Payment status updated successfully."
-    );
-
-  } catch (error) {
-
-    await loadBookings();
-
-    alert(
-      error.message ||
-      "Failed to update payment status."
-    );
-  }
-}
-
-
-/* =====================================================
-   RECEIPT
-   ===================================================== */
-
-async function viewReceipt(
-  encodedId
-) {
-
-  const id =
-    decodeId(encodedId);
-
-  if (!id) {
-
-    alert(
-      "Booking ID is missing."
-    );
-
-    return;
-  }
-
-
-  try {
-
-    const data =
-      await api(
-        `/admin/bookings/${encodeURIComponent(id)}/receipt`
-      );
-
-
-    if (data?.url) {
-
-      window.open(
-        data.url,
-        "_blank",
-        "noopener,noreferrer"
-      );
-
-      return;
-    }
-
-
-    if (data?.receipt_url) {
-
-      window.open(
-        data.receipt_url,
-        "_blank",
-        "noopener,noreferrer"
-      );
-
-      return;
-    }
-
-
-    if (data?.token) {
-
-      const url =
-        `/receipt.html?token=${encodeURIComponent(
-          data.token
-        )}`;
-
-      window.open(
-        url,
-        "_blank",
-        "noopener,noreferrer"
-      );
-
-      return;
-    }
-
-
-    alert(
-      data?.message ||
-      "Receipt generated successfully."
-    );
-
-  } catch (error) {
-
-    alert(
-      error.message ||
-      "Unable to generate receipt."
-    );
-  }
-}
-
-
-/* =====================================================
-   EMAIL RECEIPT
-   ===================================================== */
-
-async function sendReceiptEmail(
-  encodedId
-) {
-
-  const id =
-    decodeId(encodedId);
-
-  if (!id) {
-
-    alert(
-      "Booking ID is missing."
-    );
-
-    return;
-  }
-
-
-  if (
-    !confirm(
-      "Send the receipt to the customer's email?"
-    )
-  ) {
-    return;
-  }
-
-
-  try {
-
-    const data =
-      await api(
-        `/admin/bookings/${encodeURIComponent(id)}/email-receipt`,
-        {
-          method: "POST"
-        }
-      );
-
-
-    alert(
-      data?.message ||
-      "Receipt email sent successfully."
-    );
-
-  } catch (error) {
-
-    alert(
-      error.message ||
-      "Failed to send receipt email."
-    );
-  }
-}
-
-
-/* =====================================================
-   WHATSAPP
-   ===================================================== */
-
-function sendWhatsApp(
-  encodedId
-) {
-
-  const id =
-    decodeId(encodedId);
-
-
-  const booking =
-    findBooking(id);
-
-
-  if (!booking) {
-
-    alert(
-      "Booking not found in the currently loaded bookings."
-    );
-
-    return;
-  }
-
-
-  const phone =
-    getBookingPhone(booking);
-
-
-  if (!phone) {
-
-    alert(
-      "Customer phone number was not found."
-    );
-
-    return;
-  }
-
-
-  const reference =
-    getBookingReference(booking);
-
-  const customer =
-    getBookingCustomer(booking);
-
-  const packageName =
-    getBookingPackage(booking);
-
-  const travelDate =
-    getBookingTravelDate(booking);
-
-  const total =
-    getBookingTotal(booking);
-
-  const received =
-    getBookingReceived(booking);
-
-  const due =
-    getBookingDue(booking);
-
-
-  const message =
-    `Hello ${customer},\n\n` +
-    `This is RHS Tour and Travels.\n\n` +
-    `Booking Reference: ${reference}\n` +
-    `Package: ${packageName}\n` +
-    (
-      travelDate
-        ? `Travel Date: ${formatDate(travelDate)}\n`
-        : ""
-    ) +
-    `Total Amount: ${formatPrice(total)}\n` +
-    `Received: ${formatPrice(received)}\n` +
-    `Due: ${formatPrice(due)}\n\n` +
-    `Thank you for choosing RHS Tour and Travels.`;
-
-
-  let cleanPhone =
-    String(phone)
-      .replace(/[^\d]/g, "");
-
-
-  if (
-    cleanPhone.startsWith("01") &&
-    cleanPhone.length === 11
-  ) {
-
-    cleanPhone =
-      "88" + cleanPhone;
-  }
-
-
-  window.open(
-    `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`,
-    "_blank",
-    "noopener,noreferrer"
-  );
-}
-
-
-/* =====================================================
-   DESTINATIONS
-   ===================================================== */
-
-async function loadDestinations() {
-
-  try {
-
-    const data =
-      await api(
-        "/admin/destinations"
-      );
-
-
-    if (Array.isArray(data)) {
-
-      state.destinations =
-        data;
-
-    } else if (
-      Array.isArray(
-        data?.destinations
-      )
-    ) {
-
-      state.destinations =
-        data.destinations;
-
-    } else {
-
-      state.destinations =
-        [];
-    }
-
-
-    renderDestinations();
-
-    populateDestinationSelectors();
-
-  } catch (error) {
-
-    console.error(
-      "Destination loading failed:",
-      error
-    );
-
-    state.destinations = [];
-
-    renderDestinations();
-
-    populateDestinationSelectors();
-  }
-}
-
-
-/* =====================================================
-   DESTINATION NAME
-   ===================================================== */
-
-function getDestinationName(
-  destinationId
-) {
-
-  if (
-    destinationId === null ||
-    destinationId === undefined ||
-    destinationId === ""
-  ) {
-
-    return "Unassigned";
-  }
-
-
-  const destination =
-    state.destinations.find(
-      (item) =>
-        String(item.id) ===
-        String(destinationId)
-    );
-
-
-  return (
-    destination?.name ||
-    "Unassigned"
-  );
-}
-
-
-/* =====================================================
-   DESTINATION RENDER
-   ===================================================== */
-
-function renderDestinations() {
-
-  const container =
-    $("destinationRows");
-
-  if (!container) {
-    return;
-  }
-
-
-  if (!state.destinations.length) {
-
-    container.innerHTML = `
-      <div class="empty-state">
-        No destinations found.
-      </div>
-    `;
-
-    return;
-  }
-
-
-  container.innerHTML =
-    state.destinations.map(
-      (destination) => {
-
-        const id =
-          destination.id ?? "";
-
-        const name =
-          destination.name ?? "";
-
-        const description =
-          destination.description ?? "";
-
-        const image =
-          destination.image ?? "";
-
-        const active =
-          Number(destination.active) === 1 ||
-          destination.active === true;
-
-
-        return `
-          <article class="destination-card">
-
-            ${
-              image
-                ? `
-                  <img
-                    src="${escapeHtml(image)}"
-                    alt="${escapeHtml(name)}"
-                    loading="lazy"
-                  >
-                `
-                : `
-                  <div
-                    style="
-                      width:90px;
-                      height:65px;
-                      border-radius:9px;
-                      background:#eef4f1;
-                    "
-                  ></div>
-                `
-            }
-
-
-            <div>
-
-              <h3>
-                ${cell(name)}
-              </h3>
-
-
-              <span class="destination-code">
-                ${cell(id)}
-              </span>
-
-
-              ${
-                description
-                  ? `
-                    <p>
-                      ${cell(description)}
-                    </p>
-                  `
-                  : ""
-              }
-
-
-              <small>
-                ${active ? "Active" : "Inactive"}
-              </small>
-
-            </div>
-
-
-            <div class="destination-actions">
-
-              <button
-                type="button"
-                onclick="editDestination('${encodeId(id)}')"
-              >
-                Edit
-              </button>
-
-
-              <button
-                type="button"
-                onclick="deleteDestination('${encodeId(id)}')"
-              >
-                Delete
-              </button>
-
-            </div>
-
-          </article>
-        `;
-      }
-    ).join("");
-}
-
-
-/* =====================================================
-   DESTINATION SELECTORS
-   ===================================================== */
-
-function populateDestinationSelectors() {
-
-  populatePackageDestinationSelectors();
-
-  populateGalleryDestinationSelectors();
-}
-
-
-/* =====================================================
-   PACKAGE DESTINATION SELECTOR
-   ===================================================== */
-
-function populatePackageDestinationSelectors() {
-
+function populatePackageDestinations() {
   const select =
     $("packageDestination");
 
-  if (!select) {
-    return;
-  }
-
+  if (!select) return;
 
   const current =
-    select.value || "";
-
+    select.value;
 
   select.innerHTML = `
     <option value="">
       Select destination
     </option>
-
-    ${
-      state.destinations.map(
-        (destination) => `
-          <option
-            value="${escapeHtml(destination.id)}"
-          >
-            ${escapeHtml(destination.name)}
-          </option>
-        `
-      ).join("")
-    }
   `;
 
+  state.destinations.forEach(
+    (destination) => {
 
-  if (
-    current &&
-    state.destinations.some(
-      (destination) =>
-        String(destination.id) ===
-        String(current)
-    )
-  ) {
+      const option =
+        document.createElement("option");
 
-    select.value =
-      current;
+      option.value =
+        destination.id;
+
+      option.textContent =
+        destination.name;
+
+      select.appendChild(option);
+    }
+  );
+
+  if (current) {
+    select.value = current;
   }
 }
 
 
 /* =====================================================
-   GALLERY DESTINATION SELECTOR
-   ===================================================== */
-
-function populateGalleryDestinationSelectors() {
-
-  const select =
-    $("galleryDestination");
-
-  if (!select) {
-    return;
-  }
-
-
-  const current =
-    select.value || "";
-
-
-  select.innerHTML = `
-    <option value="">
-      Select destination
-    </option>
-
-    ${
-      state.destinations.map(
-        (destination) => `
-          <option
-            value="${escapeHtml(destination.id)}"
-          >
-            ${escapeHtml(destination.name)}
-          </option>
-        `
-      ).join("")
-    }
-  `;
-
-
-  if (
-    current &&
-    state.destinations.some(
-      (destination) =>
-        String(destination.id) ===
-        String(current)
-    )
-  ) {
-
-    select.value =
-      current;
-  }
-}
-
-
-/* =====================================================
-   DESTINATION FORM RESET
+   DESTINATION FORM
    ===================================================== */
 
 function resetDestinationForm() {
-
-  state.editingDestination =
-    false;
-
-
   const form =
     $("destinationForm");
 
@@ -1744,31 +1223,20 @@ function resetDestinationForm() {
     form.reset();
   }
 
-
-  const editId =
-    $("destinationEditId");
-
-  if (editId) {
-    editId.value = "";
+  if ($("destinationEditId")) {
+    $("destinationEditId").value = "";
   }
 
+  state.editingDestination = false;
 
-  const idInput =
-    $("destinationId");
-
-  if (idInput) {
-    idInput.disabled = false;
+  if ($("destinationSave")) {
+    $("destinationSave").textContent =
+      "Save Destination";
   }
 
-
-  const save =
-    $("destinationSave");
-
-  if (save) {
-    save.textContent =
-      "Add Destination";
+  if ($("destinationCancel")) {
+    $("destinationCancel").hidden = true;
   }
-
 
   setMessage(
     "destinationMessage",
@@ -1781,91 +1249,59 @@ function resetDestinationForm() {
    EDIT DESTINATION
    ===================================================== */
 
-function editDestination(
-  encodedId
-) {
-
-  const id =
-    decodeId(encodedId);
-
-
+function editDestination(id) {
   const destination =
     state.destinations.find(
       (item) =>
         String(item.id) ===
-        String(id)
+        String(decodeId(id))
     );
-
 
   if (!destination) {
-
-    alert(
-      "Destination not found."
-    );
-
+    alert("Destination not found.");
     return;
   }
 
-
-  state.editingDestination =
-    true;
-
-
   if ($("destinationEditId")) {
-
     $("destinationEditId").value =
       destination.id ?? "";
   }
 
-
   if ($("destinationId")) {
-
     $("destinationId").value =
       destination.id ?? "";
-
-    $("destinationId").disabled =
-      true;
   }
 
-
   if ($("destinationName")) {
-
     $("destinationName").value =
       destination.name ?? "";
   }
 
-
   if ($("destinationImage")) {
-
     $("destinationImage").value =
       destination.image ?? "";
   }
 
-
   if ($("destinationDescription")) {
-
     $("destinationDescription").value =
       destination.description ?? "";
   }
 
+  state.editingDestination = true;
 
   if ($("destinationSave")) {
-
     $("destinationSave").textContent =
       "Update Destination";
   }
 
-
-  const section =
-    $("destination-management");
-
-  if (section) {
-
-    section.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
+  if ($("destinationCancel")) {
+    $("destinationCancel").hidden = false;
   }
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
 
@@ -1873,101 +1309,51 @@ function editDestination(
    SAVE DESTINATION
    ===================================================== */
 
-async function saveDestination(
-  event
-) {
-
+async function saveDestination(event) {
   event.preventDefault();
 
-
-  const editId =
-    $("destinationEditId")
-      ?.value
-      .trim() || "";
-
-
-  const destinationId =
-    $("destinationId")
-      ?.value
-      .trim() || "";
-
+  const id =
+    $("destinationEditId")?.value ||
+    $("destinationId")?.value ||
+    "";
 
   const name =
-    $("destinationName")
-      ?.value
-      .trim() || "";
-
+    $("destinationName")?.value.trim() ||
+    "";
 
   const image =
-    $("destinationImage")
-      ?.value
-      .trim() || "";
-
+    $("destinationImage")?.value.trim() ||
+    "";
 
   const description =
-    $("destinationDescription")
-      ?.value
-      .trim() || "";
+    $("destinationDescription")?.value.trim() ||
+    "";
 
-
-  const id =
-    editId ||
-    destinationId;
-
-
-  if (!id) {
-
+  if (!id || !name) {
     setMessage(
       "destinationMessage",
-      "Destination ID is required.",
+      "Destination ID and name are required.",
       "error"
     );
 
     return;
   }
-
-
-  if (!name) {
-
-    setMessage(
-      "destinationMessage",
-      "Destination name is required.",
-      "error"
-    );
-
-    return;
-  }
-
-
-  setMessage(
-    "destinationMessage",
-    "Saving destination..."
-  );
-
 
   try {
+    if ($("destinationSave")) {
+      $("destinationSave").disabled = true;
+    }
 
-    await api(
-      "/admin/destinations",
-      {
-        method: "POST",
-
-        body: {
-          id,
-          name,
-          description,
-          image,
-          active: 1
-        }
-      }
-    );
-
-
-    resetDestinationForm();
-
-
-    await loadDestinations();
-
+    await api("/admin/destinations", {
+      method: "POST",
+      body: JSON.stringify({
+        id,
+        name,
+        image,
+        description,
+        active: 1
+      })
+    });
 
     setMessage(
       "destinationMessage",
@@ -1975,14 +1361,22 @@ async function saveDestination(
       "success"
     );
 
-  } catch (error) {
+    resetDestinationForm();
 
+    await loadDestinations();
+
+  } catch (error) {
     setMessage(
       "destinationMessage",
       error.message ||
-      "Failed to save destination.",
+      "Unable to save destination.",
       "error"
     );
+
+  } finally {
+    if ($("destinationSave")) {
+      $("destinationSave").disabled = false;
+    }
   }
 }
 
@@ -1991,63 +1385,45 @@ async function saveDestination(
    DELETE DESTINATION
    ===================================================== */
 
-async function deleteDestination(
-  encodedId
-) {
-
-  const id =
-    decodeId(encodedId);
-
+async function deleteDestination(id) {
+  const destinationId =
+    decodeId(id);
 
   const destination =
     state.destinations.find(
       (item) =>
         String(item.id) ===
-        String(id)
+        String(destinationId)
     );
-
 
   const name =
     destination?.name ||
-    id;
-
+    destinationId;
 
   if (
     !confirm(
-      `Delete "${name}"?\n\n` +
-      `Packages and gallery photos linked to this destination may become unassigned.`
+      `Delete destination "${name}"?`
     )
   ) {
     return;
   }
 
-
   try {
-
     await api(
-      `/admin/destinations/${encodeURIComponent(id)}`,
+      `/admin/destinations/${encodeId(destinationId)}`,
       {
         method: "DELETE"
       }
     );
 
-
     await loadDestinations();
-
     await loadPackages();
-
     await loadGallery();
 
-
-    alert(
-      "Destination deleted successfully."
-    );
-
   } catch (error) {
-
     alert(
       error.message ||
-      "Failed to delete destination."
+      "Unable to delete destination."
     );
   }
 }
@@ -2058,33 +1434,36 @@ async function deleteDestination(
    ===================================================== */
 
 async function loadPackages() {
-
-  const data =
-    await api("/packages");
-
-
-  if (Array.isArray(data)) {
+  try {
+    const data =
+      await api("/admin/packages");
 
     state.packages =
-      data;
+      Array.isArray(data)
+        ? data
+        : Array.isArray(data?.packages)
+          ? data.packages
+          : [];
 
-  } else if (
-    Array.isArray(data?.packages)
-  ) {
+    renderPackages();
 
-    state.packages =
-      data.packages;
+  } catch (error) {
+    console.error(
+      "Package load error:",
+      error
+    );
 
-  } else {
+    state.packages = [];
 
-    state.packages =
-      [];
+    renderPackages();
+
+    setMessage(
+      "packageMessage",
+      error.message ||
+      "Unable to load packages.",
+      "error"
+    );
   }
-
-
-  renderPackages();
-
-  populatePackageDestinationSelectors();
 }
 
 
@@ -2093,20 +1472,15 @@ async function loadPackages() {
    ===================================================== */
 
 function renderPackages() {
-
-  const container =
+  const tbody =
     $("packageRows");
 
-  if (!container) {
-    return;
-  }
-
+  if (!tbody) return;
 
   if (!state.packages.length) {
-
-    container.innerHTML = `
+    tbody.innerHTML = `
       <tr>
-        <td colspan="5">
+        <td colspan="10" class="empty-state">
           No packages found.
         </td>
       </tr>
@@ -2115,81 +1489,111 @@ function renderPackages() {
     return;
   }
 
-
-  container.innerHTML =
+  tbody.innerHTML =
     state.packages.map(
       (pkg) => {
 
         const id =
-          pkg.id ?? "";
+          pkg?.id ?? "";
 
         const destinationId =
-          pkg.destination_id ??
-          pkg.destinationId ??
+          pkg?.destination_id ??
+          pkg?.destinationId ??
           "";
 
-
-        const destinationName =
-          getDestinationName(
-            destinationId
+        const destination =
+          state.destinations.find(
+            (item) =>
+              String(item.id) ===
+              String(destinationId)
           );
 
+        const image =
+          pkg?.image ?? "";
 
         return `
           <tr>
 
             <td>
+              ${
+                image
+                  ? `
+                    <img
+                      src="${escapeHtml(image)}"
+                      alt="${escapeHtml(pkg?.name || "")}"
+                      style="
+                        width:70px;
+                        height:50px;
+                        object-fit:cover;
+                        border-radius:8px;
+                      "
+                    >
+                  `
+                  : "—"
+              }
+            </td>
 
+            <td>
               <strong>
-                ${cell(id)}
+                ${cell(pkg?.id)}
               </strong>
-
-              <br>
-
-              ${cell(pkg.name)}
-
             </td>
 
+            <td>
+              ${
+                destination
+                  ? `
+                    <span class="destination-badge">
+                      ${cell(destination.name)}
+                    </span>
+                  `
+                  : "—"
+              }
+            </td>
+
+            <td>
+              ${cell(pkg?.name)}
+            </td>
+
+            <td>
+              ${cell(pkg?.category)}
+            </td>
+
+            <td>
+              ${formatPrice(pkg?.price)}
+            </td>
+
+            <td>
+              ${formatPrice(pkg?.old_price)}
+            </td>
+
+            <td>
+              ${cell(pkg?.tag)}
+            </td>
+
+            <td>
+              ${
+                Number(pkg?.active ?? 1) === 1
+                  ? "Active"
+                  : "Inactive"
+              }
+            </td>
 
             <td>
 
-              <span class="package-destination">
-                ${cell(destinationName)}
-              </span>
+              <button
+                type="button"
+                onclick="editPackage('${encodeId(id)}')"
+              >
+                Edit
+              </button>
 
-            </td>
-
-
-            <td>
-              ${formatPrice(pkg.price)}
-            </td>
-
-
-            <td>
-              ${cell(pkg.category)}
-            </td>
-
-
-            <td>
-
-              <div class="admin-actions">
-
-                <button
-                  type="button"
-                  onclick="editPackage('${encodeId(id)}')"
-                >
-                  Edit
-                </button>
-
-
-                <button
-                  type="button"
-                  onclick="deletePackage('${encodeId(id)}')"
-                >
-                  Delete
-                </button>
-
-              </div>
+              <button
+                type="button"
+                onclick="deletePackage('${encodeId(id)}')"
+              >
+                Delete
+              </button>
 
             </td>
 
@@ -2201,155 +1605,10 @@ function renderPackages() {
 
 
 /* =====================================================
-   EDIT PACKAGE
-   ===================================================== */
-
-function editPackage(
-  encodedId
-) {
-
-  const id =
-    decodeId(encodedId);
-
-
-  const pkg =
-    state.packages.find(
-      (item) =>
-        String(item.id) ===
-        String(id)
-    );
-
-
-  if (!pkg) {
-
-    alert(
-      "Package not found."
-    );
-
-    return;
-  }
-
-
-  state.editingPackage =
-    true;
-
-
-  if ($("packageEditId")) {
-
-    $("packageEditId").value =
-      pkg.id ?? "";
-  }
-
-
-  if ($("packageId")) {
-
-    $("packageId").value =
-      pkg.id ?? "";
-
-    $("packageId").disabled =
-      true;
-  }
-
-
-  if ($("packageName")) {
-
-    $("packageName").value =
-      pkg.name ?? "";
-  }
-
-
-  if ($("packageCategory")) {
-
-    $("packageCategory").value =
-      pkg.category ?? "";
-  }
-
-
-  if ($("packagePrice")) {
-
-    $("packagePrice").value =
-      pkg.price ?? "";
-  }
-
-
-  if ($("packageOldPrice")) {
-
-    $("packageOldPrice").value =
-      pkg.old_price ??
-      pkg.oldPrice ??
-      "";
-  }
-
-
-  if ($("packageTag")) {
-
-    $("packageTag").value =
-      pkg.tag ?? "";
-  }
-
-
-  if ($("packagePriceLabel")) {
-
-    $("packagePriceLabel").value =
-      pkg.price_label ??
-      pkg.priceLabel ??
-      "From";
-  }
-
-
-  if ($("packageImage")) {
-
-    $("packageImage").value =
-      pkg.image ?? "";
-  }
-
-
-  if ($("packageDescription")) {
-
-    $("packageDescription").value =
-      pkg.description ?? "";
-  }
-
-
-  if ($("packageDestination")) {
-
-    $("packageDestination").value =
-      pkg.destination_id ??
-      pkg.destinationId ??
-      "";
-  }
-
-
-  if ($("packageSave")) {
-
-    $("packageSave").textContent =
-      "Update Package";
-  }
-
-
-  const section =
-    $("package-editing");
-
-  if (section) {
-
-    section.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-  }
-}
-
-
-/* =====================================================
    RESET PACKAGE FORM
    ===================================================== */
 
 function resetPackageForm() {
-
-  state.editingPackage =
-    false;
-
-
   const form =
     $("packageForm");
 
@@ -2357,34 +1616,20 @@ function resetPackageForm() {
     form.reset();
   }
 
-
   if ($("packageEditId")) {
-
-    $("packageEditId").value =
-      "";
+    $("packageEditId").value = "";
   }
 
-
-  if ($("packageId")) {
-
-    $("packageId").disabled =
-      false;
-  }
-
+  state.editingPackage = false;
 
   if ($("packageSave")) {
-
     $("packageSave").textContent =
-      "Add Package";
+      "Save Package";
   }
 
-
-  if ($("packagePriceLabel")) {
-
-    $("packagePriceLabel").value =
-      "From";
+  if ($("packageCancel")) {
+    $("packageCancel").hidden = true;
   }
-
 
   setMessage(
     "packageMessage",
@@ -2394,111 +1639,157 @@ function resetPackageForm() {
 
 
 /* =====================================================
+   EDIT PACKAGE
+   ===================================================== */
+
+function editPackage(id) {
+  const packageId =
+    decodeId(id);
+
+  const pkg =
+    state.packages.find(
+      (item) =>
+        String(item.id) ===
+        String(packageId)
+    );
+
+  if (!pkg) {
+    alert("Package not found.");
+    return;
+  }
+
+  if ($("packageEditId")) {
+    $("packageEditId").value =
+      pkg.id ?? "";
+  }
+
+  if ($("packageDestination")) {
+    $("packageDestination").value =
+      pkg.destination_id ??
+      pkg.destinationId ??
+      "";
+  }
+
+  if ($("packageId")) {
+    $("packageId").value =
+      pkg.id ?? "";
+  }
+
+  if ($("packageName")) {
+    $("packageName").value =
+      pkg.name ?? "";
+  }
+
+  if ($("packageCategory")) {
+    $("packageCategory").value =
+      pkg.category ?? "";
+  }
+
+  if ($("packagePrice")) {
+    $("packagePrice").value =
+      pkg.price ?? "";
+  }
+
+  if ($("packageOldPrice")) {
+    $("packageOldPrice").value =
+      pkg.old_price ?? "";
+  }
+
+  if ($("packageTag")) {
+    $("packageTag").value =
+      pkg.tag ?? "";
+  }
+
+  if ($("packagePriceLabel")) {
+    $("packagePriceLabel").value =
+      pkg.price_label ?? "From";
+  }
+
+  if ($("packageImage")) {
+    $("packageImage").value =
+      pkg.image ?? "";
+  }
+
+  if ($("packageDescription")) {
+    $("packageDescription").value =
+      pkg.description ?? "";
+  }
+
+  state.editingPackage = true;
+
+  if ($("packageSave")) {
+    $("packageSave").textContent =
+      "Update Package";
+  }
+
+  if ($("packageCancel")) {
+    $("packageCancel").hidden = false;
+  }
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
+
+
+/* =====================================================
    SAVE PACKAGE
    ===================================================== */
 
-async function savePackage(
-  event
-) {
-
+async function savePackage(event) {
   event.preventDefault();
 
-
-  const editId =
-    $("packageEditId")
-      ?.value
-      .trim() || "";
-
-
-  const packageId =
-    $("packageId")
-      ?.value
-      .trim() || "";
-
-
   const id =
-    editId ||
-    packageId;
-
-
-  const name =
-    $("packageName")
-      ?.value
-      .trim() || "";
-
-
-  const category =
-    $("packageCategory")
-      ?.value
-      .trim() || "";
-
-
-  const priceValue =
-    $("packagePrice")
-      ?.value || "";
-
-
-  const oldPriceValue =
-    $("packageOldPrice")
-      ?.value || "";
-
-
-  const tag =
-    $("packageTag")
-      ?.value
-      .trim() || "";
-
-
-  const priceLabel =
-    $("packagePriceLabel")
-      ?.value
-      .trim() ||
-    "From";
-
-
-  const image =
-    $("packageImage")
-      ?.value
-      .trim() || "";
-
-
-  const description =
-    $("packageDescription")
-      ?.value
-      .trim() || "";
-
+    $("packageEditId")?.value ||
+    $("packageId")?.value.trim() ||
+    "";
 
   const destinationId =
-    $("packageDestination")
-      ?.value || "";
+    $("packageDestination")?.value ||
+    "";
 
+  const name =
+    $("packageName")?.value.trim() ||
+    "";
 
-  if (!id) {
+  const category =
+    $("packageCategory")?.value.trim() ||
+    "";
 
+  const price =
+    $("packagePrice")?.value || "";
+
+  const oldPrice =
+    $("packageOldPrice")?.value || "";
+
+  const tag =
+    $("packageTag")?.value.trim() ||
+    "";
+
+  const priceLabel =
+    $("packagePriceLabel")?.value.trim() ||
+    "From";
+
+  const image =
+    $("packageImage")?.value.trim() ||
+    "";
+
+  const description =
+    $("packageDescription")?.value.trim() ||
+    "";
+
+  if (!id || !name) {
     setMessage(
       "packageMessage",
-      "Package ID / Code is required.",
+      "Package ID and name are required.",
       "error"
     );
 
     return;
   }
-
-
-  if (!name) {
-
-    setMessage(
-      "packageMessage",
-      "Package name is required.",
-      "error"
-    );
-
-    return;
-  }
-
 
   if (!destinationId) {
-
     setMessage(
       "packageMessage",
       "Please select a destination.",
@@ -2508,108 +1799,33 @@ async function savePackage(
     return;
   }
 
-
-  if (!image) {
-
-    setMessage(
-      "packageMessage",
-      "Package image URL is required.",
-      "error"
-    );
-
-    return;
-  }
-
-
-  if (!description) {
-
-    setMessage(
-      "packageMessage",
-      "Package description is required.",
-      "error"
-    );
-
-    return;
-  }
-
-
-  const price =
-    priceValue === ""
-      ? null
-      : Number(priceValue);
-
-
-  const oldPrice =
-    oldPriceValue === ""
-      ? null
-      : Number(oldPriceValue);
-
-
-  if (
-    price !== null &&
-    !Number.isFinite(price)
-  ) {
-
-    setMessage(
-      "packageMessage",
-      "Please enter a valid price.",
-      "error"
-    );
-
-    return;
-  }
-
-
-  if (
-    oldPrice !== null &&
-    !Number.isFinite(oldPrice)
-  ) {
-
-    setMessage(
-      "packageMessage",
-      "Please enter a valid old price.",
-      "error"
-    );
-
-    return;
-  }
-
-
-  setMessage(
-    "packageMessage",
-    "Saving package..."
-  );
-
-
   try {
+    if ($("packageSave")) {
+      $("packageSave").disabled = true;
+    }
 
-    await api(
-      "/admin/packages",
-      {
-        method: "POST",
-
-        body: {
-          id,
-          name,
-          category,
-          price,
-          oldPrice,
-          tag,
-          image,
-          description,
-          priceLabel,
-          destination_id:
-            destinationId
-        }
-      }
-    );
-
-
-    resetPackageForm();
-
-
-    await loadPackages();
-
+    await api("/admin/packages", {
+      method: "POST",
+      body: JSON.stringify({
+        id,
+        name,
+        category,
+        price:
+          price === ""
+            ? null
+            : Number(price),
+        old_price:
+          oldPrice === ""
+            ? null
+            : Number(oldPrice),
+        tag,
+        image,
+        description,
+        price_label: priceLabel,
+        active: 1,
+        destination_id: destinationId
+      })
+    });
 
     setMessage(
       "packageMessage",
@@ -2617,14 +1833,22 @@ async function savePackage(
       "success"
     );
 
-  } catch (error) {
+    resetPackageForm();
 
+    await loadPackages();
+
+  } catch (error) {
     setMessage(
       "packageMessage",
       error.message ||
-      "Failed to save package.",
+      "Unable to save package.",
       "error"
     );
+
+  } finally {
+    if ($("packageSave")) {
+      $("packageSave").disabled = false;
+    }
   }
 }
 
@@ -2633,26 +1857,20 @@ async function savePackage(
    DELETE PACKAGE
    ===================================================== */
 
-async function deletePackage(
-  encodedId
-) {
-
-  const id =
-    decodeId(encodedId);
-
+async function deletePackage(id) {
+  const packageId =
+    decodeId(id);
 
   const pkg =
     state.packages.find(
       (item) =>
         String(item.id) ===
-        String(id)
+        String(packageId)
     );
-
 
   const name =
     pkg?.name ||
-    id;
-
+    packageId;
 
   if (
     !confirm(
@@ -2662,29 +1880,20 @@ async function deletePackage(
     return;
   }
 
-
   try {
-
     await api(
-      `/admin/packages/${encodeURIComponent(id)}`,
+      `/admin/packages/${encodeId(packageId)}`,
       {
         method: "DELETE"
       }
     );
 
-
     await loadPackages();
 
-
-    alert(
-      "Package deleted successfully."
-    );
-
   } catch (error) {
-
     alert(
       error.message ||
-      "Failed to delete package."
+      "Unable to delete package."
     );
   }
 }
@@ -2695,33 +1904,36 @@ async function deletePackage(
    ===================================================== */
 
 async function loadGallery() {
-
-  const data =
-    await api("/gallery");
-
-
-  if (Array.isArray(data)) {
+  try {
+    const data =
+      await api("/admin/gallery");
 
     state.gallery =
-      data;
+      Array.isArray(data)
+        ? data
+        : Array.isArray(data?.gallery)
+          ? data.gallery
+          : [];
 
-  } else if (
-    Array.isArray(data?.gallery)
-  ) {
+    renderGallery();
 
-    state.gallery =
-      data.gallery;
+  } catch (error) {
+    console.error(
+      "Gallery load error:",
+      error
+    );
 
-  } else {
+    state.gallery = [];
 
-    state.gallery =
-      [];
+    renderGallery();
+
+    setMessage(
+      "galleryMessage",
+      error.message ||
+      "Unable to load gallery.",
+      "error"
+    );
   }
-
-
-  renderGallery();
-
-  populateGalleryDestinationSelectors();
 }
 
 
@@ -2730,90 +1942,99 @@ async function loadGallery() {
    ===================================================== */
 
 function renderGallery() {
-
-  const container =
+  const tbody =
     $("galleryRows");
 
-  if (!container) {
-    return;
-  }
-
+  if (!tbody) return;
 
   if (!state.gallery.length) {
-
-    container.innerHTML = `
-      <div class="empty-state">
-        No gallery photos found.
-      </div>
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty-state">
+          No gallery photos found.
+        </td>
+      </tr>
     `;
 
     return;
   }
 
-
-  container.innerHTML =
+  tbody.innerHTML =
     state.gallery.map(
       (photo) => {
 
         const id =
-          photo.id ?? "";
-
-
-        const image =
-          photo.image ??
-          photo.image_url ??
-          "";
-
-
-        const caption =
-          photo.caption ??
-          photo.title ??
-          "";
-
+          photo?.id ?? "";
 
         const destinationId =
-          photo.destination_id ??
-          photo.destinationId ??
+          photo?.destination_id ??
+          photo?.destinationId ??
           "";
 
-
-        const destinationName =
-          getDestinationName(
-            destinationId
+        const destination =
+          state.destinations.find(
+            (item) =>
+              String(item.id) ===
+              String(destinationId)
           );
 
+        const image =
+          photo?.image ??
+          photo?.image_url ??
+          "";
+
+        const caption =
+          photo?.caption ??
+          photo?.title ??
+          "";
 
         return `
-          <div class="gallery-admin-item">
+          <tr>
 
-            <img
-              src="${escapeHtml(image)}"
-              alt="${escapeHtml(caption)}"
-              class="admin-gallery-image"
-              loading="lazy"
-            >
+            <td>
+              ${
+                image
+                  ? `
+                    <img
+                      src="${escapeHtml(image)}"
+                      alt="${escapeHtml(caption)}"
+                      style="
+                        width:90px;
+                        height:60px;
+                        object-fit:cover;
+                        border-radius:8px;
+                      "
+                    >
+                  `
+                  : "—"
+              }
+            </td>
 
+            <td>
+              ${
+                destination
+                  ? `
+                    <span class="destination-badge">
+                      ${cell(destination.name)}
+                    </span>
+                  `
+                  : "—"
+              }
+            </td>
 
-            <div class="gallery-admin-info">
+            <td>
+              ${cell(caption)}
+            </td>
 
-              <strong>
-                ${cell(
-                  caption ||
-                  "Untitled"
-                )}
-              </strong>
+            <td>
+              ${cell(id)}
+            </td>
 
+            <td>
+              ${cell(image)}
+            </td>
 
-              <span class="gallery-destination">
-                ${cell(
-                  destinationName
-                )}
-              </span>
-
-            </div>
-
-
-            <div class="admin-actions">
+            <td>
 
               <button
                 type="button"
@@ -2822,9 +2043,9 @@ function renderGallery() {
                 Delete
               </button>
 
-            </div>
+            </td>
 
-          </div>
+          </tr>
         `;
       }
     ).join("");
@@ -2832,47 +2053,76 @@ function renderGallery() {
 
 
 /* =====================================================
-   ADD GALLERY PHOTO
+   GALLERY DESTINATION SELECT
    ===================================================== */
 
-async function addGallery(
-  event
-) {
+function populateGalleryDestinations() {
+  const select =
+    $("galleryDestination");
 
+  if (!select) return;
+
+  const current =
+    select.value;
+
+  select.innerHTML = `
+    <option value="">
+      Select destination
+    </option>
+  `;
+
+  state.destinations.forEach(
+    (destination) => {
+
+      const option =
+        document.createElement("option");
+
+      option.value =
+        destination.id;
+
+      option.textContent =
+        destination.name;
+
+      select.appendChild(option);
+    }
+  );
+
+  if (current) {
+    select.value = current;
+  }
+}
+
+
+/* =====================================================
+   SAVE GALLERY
+   ===================================================== */
+
+async function saveGallery(event) {
   event.preventDefault();
 
-
   const destinationId =
-    $("galleryDestination")
-      ?.value || "";
-
+    $("galleryDestination")?.value ||
+    "";
 
   const image =
-    $("galleryImage")
-      ?.value
-      .trim() || "";
-
+    $("galleryImage")?.value.trim() ||
+    "";
 
   const caption =
-    $("galleryCaption")
-      ?.value
-      .trim() || "";
-
+    $("galleryCaption")?.value.trim() ||
+    "";
 
   if (!destinationId) {
-
     setMessage(
       "galleryMessage",
-      "Please select a destination / album.",
+      "Please select a destination.",
       "error"
     );
 
     return;
   }
 
-
   if (!image) {
-
     setMessage(
       "galleryMessage",
       "Image URL is required.",
@@ -2882,67 +2132,44 @@ async function addGallery(
     return;
   }
 
-
-  if (!caption) {
-
-    setMessage(
-      "galleryMessage",
-      "Caption is required.",
-      "error"
-    );
-
-    return;
-  }
-
-
-  setMessage(
-    "galleryMessage",
-    "Adding photo..."
-  );
-
-
   try {
-
-    await api(
-      "/admin/gallery",
-      {
-        method: "POST",
-
-        body: {
-          image,
-          caption,
-          destination_id:
-            destinationId
-        }
-      }
-    );
-
-
-    const form =
-      $("galleryForm");
-
-    if (form) {
-      form.reset();
+    if ($("gallerySave")) {
+      $("gallerySave").disabled = true;
     }
 
-
-    await loadGallery();
-
+    await api("/admin/gallery", {
+      method: "POST",
+      body: JSON.stringify({
+        destination_id: destinationId,
+        image,
+        caption
+      })
+    });
 
     setMessage(
       "galleryMessage",
-      "Photo added successfully.",
+      "Gallery photo added successfully.",
       "success"
     );
 
-  } catch (error) {
+    if ($("galleryForm")) {
+      $("galleryForm").reset();
+    }
 
+    await loadGallery();
+
+  } catch (error) {
     setMessage(
       "galleryMessage",
       error.message ||
-      "Failed to add photo.",
+      "Unable to add gallery photo.",
       "error"
     );
+
+  } finally {
+    if ($("gallerySave")) {
+      $("gallerySave").disabled = false;
+    }
   }
 }
 
@@ -2951,13 +2178,9 @@ async function addGallery(
    DELETE GALLERY PHOTO
    ===================================================== */
 
-async function deleteGallery(
-  encodedId
-) {
-
-  const id =
-    decodeId(encodedId);
-
+async function deleteGallery(id) {
+  const galleryId =
+    decodeId(id);
 
   if (
     !confirm(
@@ -2967,65 +2190,21 @@ async function deleteGallery(
     return;
   }
 
-
   try {
-
     await api(
-      `/admin/gallery/${encodeURIComponent(id)}`,
+      `/admin/gallery/${encodeId(galleryId)}`,
       {
         method: "DELETE"
       }
     );
 
-
     await loadGallery();
 
-
-    alert(
-      "Photo deleted successfully."
-    );
-
   } catch (error) {
-
     alert(
       error.message ||
-      "Failed to delete gallery photo."
+      "Unable to delete gallery photo."
     );
-  }
-}
-
-
-/* =====================================================
-   REFRESH
-   ===================================================== */
-
-async function refreshAll() {
-
-  const button =
-    $("refresh");
-
-
-  if (button) {
-    button.disabled = true;
-  }
-
-
-  try {
-
-    await loadAll();
-
-  } catch (error) {
-
-    console.error(
-      "Refresh failed:",
-      error
-    );
-
-  } finally {
-
-    if (button) {
-      button.disabled = false;
-    }
   }
 }
 
@@ -3036,6 +2215,10 @@ async function refreshAll() {
 
 function setupEvents() {
 
+  /* -----------------------------
+     LOGIN
+     ----------------------------- */
+
   const loginForm =
     $("loginForm");
 
@@ -3043,16 +2226,40 @@ function setupEvents() {
 
     loginForm.addEventListener(
       "submit",
-      login
+      async (event) => {
+
+        event.preventDefault();
+
+        const formData =
+          new FormData(loginForm);
+
+        const email =
+          String(
+            formData.get("email") || ""
+          ).trim();
+
+        const password =
+          String(
+            formData.get("password") || ""
+          );
+
+        await login(
+          email,
+          password
+        );
+      }
     );
   }
 
+
+  /* -----------------------------
+     LOGOUT
+     ----------------------------- */
 
   const logoutButton =
     $("logout");
 
   if (logoutButton) {
-
     logoutButton.addEventListener(
       "click",
       logout
@@ -3060,23 +2267,29 @@ function setupEvents() {
   }
 
 
+  /* -----------------------------
+     REFRESH
+     ----------------------------- */
+
   const refreshButton =
     $("refresh");
 
   if (refreshButton) {
-
     refreshButton.addEventListener(
       "click",
-      refreshAll
+      loadAll
     );
   }
 
+
+  /* -----------------------------
+     DESTINATION FORM
+     ----------------------------- */
 
   const destinationForm =
     $("destinationForm");
 
   if (destinationForm) {
-
     destinationForm.addEventListener(
       "submit",
       saveDestination
@@ -3084,11 +2297,14 @@ function setupEvents() {
   }
 
 
+  /* -----------------------------
+     DESTINATION CANCEL
+     ----------------------------- */
+
   const destinationCancel =
     $("destinationCancel");
 
   if (destinationCancel) {
-
     destinationCancel.addEventListener(
       "click",
       resetDestinationForm
@@ -3096,11 +2312,14 @@ function setupEvents() {
   }
 
 
+  /* -----------------------------
+     PACKAGE FORM
+     ----------------------------- */
+
   const packageForm =
     $("packageForm");
 
   if (packageForm) {
-
     packageForm.addEventListener(
       "submit",
       savePackage
@@ -3108,11 +2327,14 @@ function setupEvents() {
   }
 
 
+  /* -----------------------------
+     PACKAGE CANCEL
+     ----------------------------- */
+
   const packageCancel =
     $("packageCancel");
 
   if (packageCancel) {
-
     packageCancel.addEventListener(
       "click",
       resetPackageForm
@@ -3120,17 +2342,24 @@ function setupEvents() {
   }
 
 
+  /* -----------------------------
+     GALLERY FORM
+     ----------------------------- */
+
   const galleryForm =
     $("galleryForm");
 
   if (galleryForm) {
-
     galleryForm.addEventListener(
       "submit",
-      addGallery
+      saveGallery
     );
   }
 
+
+  /* -----------------------------
+     GALLERY CANCEL
+     ----------------------------- */
 
   const galleryCancel =
     $("galleryCancel");
@@ -3139,20 +2368,27 @@ function setupEvents() {
 
     galleryCancel.addEventListener(
       "click",
-      function(){
+      () => {
 
-        if (galleryForm) {
-          galleryForm.reset();
+        if ($("galleryForm")) {
+          $("galleryForm").reset();
         }
 
         setMessage(
           "galleryMessage",
           ""
         );
-
       }
     );
   }
+
+
+  /* -----------------------------
+     PACKAGE DESTINATION SELECT
+     ----------------------------- */
+
+  populatePackageDestinations();
+  populateGalleryDestinations();
 }
 
 
@@ -3192,7 +2428,7 @@ window.deleteGallery =
 
 
 /* =====================================================
-   START ADMIN APP
+   START
    ===================================================== */
 
 showLogin();
