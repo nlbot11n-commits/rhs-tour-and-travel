@@ -289,17 +289,6 @@ async function loadBookings() {
 
 /* =====================================================
    IMPORTANT BOOKING ID HELPER
-   =====================================================
-
-   The Worker admin action endpoints expect the actual
-   booking_id, NOT the database row id.
-
-   Example:
-
-   id         = database row ID
-   booking_id = RHS booking reference
-
-   Therefore booking_id MUST come first.
    ===================================================== */
 
 function getBookingId(booking) {
@@ -1037,7 +1026,18 @@ async function loadDestinations() {
           : [];
 
     renderDestinations();
+
     populatePackageDestinations();
+
+    populateGalleryDestinations();
+
+    /*
+     * Destinations and packages/gallery are loaded
+     * at the same time. Re-render them after destinations
+     * arrive so destination names appear correctly.
+     */
+    renderPackages();
+    renderGallery();
 
   } catch (error) {
     console.error(
@@ -1048,7 +1048,10 @@ async function loadDestinations() {
     state.destinations = [];
 
     renderDestinations();
+
     populatePackageDestinations();
+
+    populateGalleryDestinations();
 
     setMessage(
       "destinationMessage",
@@ -1435,8 +1438,12 @@ async function deleteDestination(id) {
 
 async function loadPackages() {
   try {
+    /*
+     * Packages are publicly readable.
+     * The admin endpoint is for POST/DELETE actions.
+     */
     const data =
-      await api("/admin/packages");
+      await api("/packages");
 
     state.packages =
       Array.isArray(data)
@@ -1905,8 +1912,12 @@ async function deletePackage(id) {
 
 async function loadGallery() {
   try {
+    /*
+     * Gallery photos are publicly readable.
+     * The admin endpoint is for POST/DELETE actions.
+     */
     const data =
-      await api("/admin/gallery");
+      await api("/gallery");
 
     state.gallery =
       Array.isArray(data)
@@ -2384,7 +2395,7 @@ function setupEvents() {
 
 
   /* -----------------------------
-     PACKAGE DESTINATION SELECT
+     INITIAL DESTINATION SELECTS
      ----------------------------- */
 
   populatePackageDestinations();
