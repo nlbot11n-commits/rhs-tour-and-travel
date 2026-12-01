@@ -20,6 +20,7 @@ const state = {
    ===================================================== */
 
 function showLogin() {
+
   const loginPanel = $("loginPanel");
   const dashboard = $("dashboard");
 
@@ -34,6 +35,7 @@ function showLogin() {
 
 
 function showDashboard() {
+
   const loginPanel = $("loginPanel");
   const dashboard = $("dashboard");
 
@@ -48,6 +50,7 @@ function showDashboard() {
 
 
 function setMessage(id, message, type = "") {
+
   const element = $(id);
 
   if (!element) {
@@ -64,6 +67,7 @@ function setMessage(id, message, type = "") {
 
 
 function escapeHtml(value) {
+
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -79,6 +83,7 @@ function cell(value) {
 
 
 function capitalize(value) {
+
   if (!value) {
     return "";
   }
@@ -93,6 +98,7 @@ function capitalize(value) {
 
 
 function formatPrice(value) {
+
   if (
     value === null ||
     value === undefined ||
@@ -112,6 +118,7 @@ function formatPrice(value) {
 
 
 function formatDate(value) {
+
   if (!value) {
     return "-";
   }
@@ -131,6 +138,7 @@ function formatDate(value) {
 
 
 function formatDateTime(value) {
+
   if (!value) {
     return "-";
   }
@@ -152,6 +160,7 @@ function formatDateTime(value) {
 
 
 function encodeId(id) {
+
   return encodeURIComponent(
     String(id ?? "")
   );
@@ -159,6 +168,7 @@ function encodeId(id) {
 
 
 function decodeId(id) {
+
   return decodeURIComponent(
     String(id ?? "")
   );
@@ -183,6 +193,7 @@ async function api(path, options = {}) {
     config.body &&
     typeof config.body !== "string"
   ) {
+
     config.headers["Content-Type"] =
       "application/json";
 
@@ -196,8 +207,11 @@ async function api(path, options = {}) {
   let data = null;
 
   try {
+
     data = await response.json();
+
   } catch {
+
     data = null;
   }
 
@@ -379,14 +393,6 @@ async function loadBookings() {
   const data =
     await api("/admin/bookings");
 
-  /*
-   * Worker may return either:
-   *   [...]
-   *
-   * or:
-   *   { bookings: [...] }
-   */
-
   if (Array.isArray(data)) {
 
     state.bookings = data;
@@ -528,9 +534,32 @@ function getBookingStatus(booking) {
 }
 
 
+/* =====================================================
+   BOOKING AMOUNTS
+   ===================================================== */
+
+function getBookingTotal(booking) {
+
+  return (
+    booking?.full_amount ??
+    booking?.fullAmount ??
+    booking?.total_amount ??
+    booking?.totalAmount ??
+    booking?.package_amount ??
+    booking?.packageAmount ??
+    booking?.package_price ??
+    booking?.packagePrice ??
+    booking?.amount ??
+    0
+  );
+}
+
+
 function getBookingReceived(booking) {
 
   return (
+    booking?.advance_amount ??
+    booking?.advanceAmount ??
     booking?.amount_received ??
     booking?.amountReceived ??
     booking?.paid_amount ??
@@ -539,6 +568,52 @@ function getBookingReceived(booking) {
     booking?.receivedAmount ??
     0
   );
+}
+
+
+function getBookingDue(booking) {
+
+  const explicitDue =
+    booking?.due_amount ??
+    booking?.dueAmount ??
+    booking?.remaining_amount ??
+    booking?.remainingAmount;
+
+  if (
+    explicitDue !== null &&
+    explicitDue !== undefined &&
+    explicitDue !== ""
+  ) {
+
+    return explicitDue;
+  }
+
+
+  const total =
+    Number(
+      getBookingTotal(booking)
+    );
+
+
+  const received =
+    Number(
+      getBookingReceived(booking)
+    );
+
+
+  if (
+    Number.isFinite(total) &&
+    Number.isFinite(received)
+  ) {
+
+    return Math.max(
+      0,
+      total - received
+    );
+  }
+
+
+  return 0;
 }
 
 
@@ -567,11 +642,12 @@ function renderBookings() {
     return;
   }
 
+
   if (!state.bookings.length) {
 
     container.innerHTML = `
       <tr>
-        <td colspan="10">
+        <td colspan="13">
           No customer enquiries found.
         </td>
       </tr>
@@ -587,6 +663,9 @@ function renderBookings() {
 
         const id =
           getBookingId(booking);
+
+        const encodedId =
+          encodeId(id);
 
         const reference =
           getBookingReference(booking);
@@ -610,29 +689,52 @@ function renderBookings() {
           getBookingTransactionId(booking);
 
         const paymentStatus =
-          getBookingPaymentStatus(booking);
+          String(
+            getBookingPaymentStatus(booking)
+          ).toLowerCase();
 
         const bookingStatus =
-          getBookingStatus(booking);
+          String(
+            getBookingStatus(booking)
+          ).toLowerCase();
+
+        const total =
+          getBookingTotal(booking);
 
         const received =
           getBookingReceived(booking);
+
+        const due =
+          getBookingDue(booking);
 
 
         return `
           <tr>
 
+            <!-- REFERENCE -->
+
             <td>
-              ${cell(reference)}
+              <span class="booking-reference">
+                ${cell(reference)}
+              </span>
             </td>
+
+
+            <!-- CUSTOMER -->
 
             <td>
               ${cell(customer)}
             </td>
 
+
+            <!-- PACKAGE -->
+
             <td>
               ${cell(packageName)}
             </td>
+
+
+            <!-- TRAVEL DATE -->
 
             <td>
               ${
@@ -642,32 +744,172 @@ function renderBookings() {
               }
             </td>
 
+
+            <!-- PEOPLE -->
+
             <td>
               ${cell(people)}
             </td>
+
+
+            <!-- PAYMENT METHOD -->
 
             <td>
               ${cell(paymentMethod)}
             </td>
 
+
+            <!-- TRANSACTION ID -->
+
             <td>
               ${cell(transactionId)}
             </td>
 
-            <td>
-              ${cell(
-                capitalize(paymentStatus)
-              )}
-            </td>
+
+            <!-- TOTAL -->
 
             <td>
-              ${cell(
-                capitalize(bookingStatus)
-              )}
+              <span class="booking-amount">
+                ${formatPrice(total)}
+              </span>
             </td>
 
+
+            <!-- RECEIVED -->
+
             <td>
-              ${formatPrice(received)}
+              <span class="booking-amount">
+                ${formatPrice(received)}
+              </span>
+            </td>
+
+
+            <!-- DUE -->
+
+            <td>
+              <span class="booking-due">
+                ${formatPrice(due)}
+              </span>
+            </td>
+
+
+            <!-- PAYMENT STATUS -->
+
+            <td>
+
+              <select
+                class="booking-payment-select"
+                onchange="markPayment('${encodedId}', this.value)"
+              >
+
+                <option
+                  value="unpaid"
+                  ${
+                    paymentStatus === "unpaid"
+                      ? "selected"
+                      : ""
+                  }
+                >
+                  Unpaid
+                </option>
+
+                <option
+                  value="paid"
+                  ${
+                    paymentStatus === "paid"
+                      ? "selected"
+                      : ""
+                  }
+                >
+                  Paid
+                </option>
+
+              </select>
+
+            </td>
+
+
+            <!-- BOOKING STATUS -->
+
+            <td>
+
+              <select
+                class="booking-status-select"
+                onchange="updateBookingStatus('${encodedId}', this.value)"
+              >
+
+                <option
+                  value="pending"
+                  ${
+                    bookingStatus === "pending"
+                      ? "selected"
+                      : ""
+                  }
+                >
+                  Pending
+                </option>
+
+                <option
+                  value="confirmed"
+                  ${
+                    bookingStatus === "confirmed"
+                      ? "selected"
+                      : ""
+                  }
+                >
+                  Confirmed
+                </option>
+
+                <option
+                  value="cancelled"
+                  ${
+                    bookingStatus === "cancelled"
+                      ? "selected"
+                      : ""
+                  }
+                >
+                  Cancelled
+                </option>
+
+              </select>
+
+            </td>
+
+
+            <!-- ACTIONS -->
+
+            <td>
+
+              <div class="booking-actions">
+
+                <button
+                  type="button"
+                  class="receipt"
+                  onclick="viewReceipt('${encodedId}')"
+                >
+                  Receipt
+                </button>
+
+
+                <button
+                  type="button"
+                  class="email"
+                  onclick="sendReceiptEmail('${encodedId}')"
+                >
+                  Email
+                </button>
+
+
+                <button
+                  type="button"
+                  class="whatsapp"
+                  onclick="sendWhatsApp('${encodedId}')"
+                >
+                  WhatsApp
+                </button>
+
+              </div>
+
             </td>
 
           </tr>
@@ -794,7 +1036,11 @@ async function updateBookingStatus(
     decodeId(encodedId);
 
   if (!id) {
-    alert("Booking ID is missing.");
+
+    alert(
+      "Booking ID is missing."
+    );
+
     return;
   }
 
@@ -804,6 +1050,9 @@ async function updateBookingStatus(
       `Change booking status to "${status}"?`
     )
   ) {
+
+    await loadBookings();
+
     return;
   }
 
@@ -829,6 +1078,8 @@ async function updateBookingStatus(
 
   } catch (error) {
 
+    await loadBookings();
+
     alert(
       error.message ||
       "Failed to update booking status."
@@ -850,7 +1101,11 @@ async function markPayment(
     decodeId(encodedId);
 
   if (!id) {
-    alert("Booking ID is missing.");
+
+    alert(
+      "Booking ID is missing."
+    );
+
     return;
   }
 
@@ -860,6 +1115,9 @@ async function markPayment(
       `Set payment status to "${status}"?`
     )
   ) {
+
+    await loadBookings();
+
     return;
   }
 
@@ -885,6 +1143,8 @@ async function markPayment(
 
   } catch (error) {
 
+    await loadBookings();
+
     alert(
       error.message ||
       "Failed to update payment status."
@@ -905,7 +1165,11 @@ async function viewReceipt(
     decodeId(encodedId);
 
   if (!id) {
-    alert("Booking ID is missing.");
+
+    alert(
+      "Booking ID is missing."
+    );
+
     return;
   }
 
@@ -986,7 +1250,11 @@ async function sendReceiptEmail(
     decodeId(encodedId);
 
   if (!id) {
-    alert("Booking ID is missing.");
+
+    alert(
+      "Booking ID is missing."
+    );
+
     return;
   }
 
@@ -1038,15 +1306,6 @@ function sendWhatsApp(
     decodeId(encodedId);
 
 
-  /*
-   * IMPORTANT:
-   * Search using both the real database ID
-   * and booking reference.
-   *
-   * This prevents the previous
-   * "Booking not found" problem.
-   */
-
   const booking =
     findBooking(id);
 
@@ -1087,6 +1346,15 @@ function sendWhatsApp(
   const travelDate =
     getBookingTravelDate(booking);
 
+  const total =
+    getBookingTotal(booking);
+
+  const received =
+    getBookingReceived(booking);
+
+  const due =
+    getBookingDue(booking);
+
 
   const message =
     `Hello ${customer},\n\n` +
@@ -1098,21 +1366,16 @@ function sendWhatsApp(
         ? `Travel Date: ${formatDate(travelDate)}\n`
         : ""
     ) +
-    `\nThank you for choosing RHS Tour and Travels.`;
+    `Total Amount: ${formatPrice(total)}\n` +
+    `Received: ${formatPrice(received)}\n` +
+    `Due: ${formatPrice(due)}\n\n` +
+    `Thank you for choosing RHS Tour and Travels.`;
 
 
   let cleanPhone =
     String(phone)
       .replace(/[^\d]/g, "");
 
-
-  /*
-   * Bangladesh numbers sometimes arrive as:
-   * 017XXXXXXXX
-   *
-   * WhatsApp needs:
-   * 88017XXXXXXXX
-   */
 
   if (
     cleanPhone.startsWith("01") &&
@@ -1200,6 +1463,7 @@ function getDestinationName(
     destinationId === undefined ||
     destinationId === ""
   ) {
+
     return "Unassigned";
   }
 
@@ -1548,19 +1812,17 @@ function editDestination(
 
 
   if ($("destinationEditId")) {
+
     $("destinationEditId").value =
       destination.id ?? "";
   }
 
 
   if ($("destinationId")) {
+
     $("destinationId").value =
       destination.id ?? "";
 
-    /*
-     * ID is the primary key.
-     * Do not allow changing it while editing.
-     */
     $("destinationId").disabled =
       true;
   }
