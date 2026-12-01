@@ -123,6 +123,7 @@
       white-space:nowrap;
     }
 
+
     /* =================================================
        MENU NAVIGATION
        ================================================= */
@@ -134,6 +135,7 @@
     #gallery-editor{
       scroll-margin-top:24px;
     }
+
 
     /* =================================================
        DESTINATION MANAGEMENT
@@ -219,6 +221,96 @@
       text-align:center;
     }
 
+
+    /* =================================================
+       BOOKING TABLE
+       ================================================= */
+
+    .booking-table-wrap{
+      overflow-x:auto;
+      -webkit-overflow-scrolling:touch;
+      width:100%;
+    }
+
+    .booking-table-wrap table{
+      min-width:1450px;
+    }
+
+    .booking-table-wrap th,
+    .booking-table-wrap td{
+      vertical-align:middle;
+      white-space:nowrap;
+    }
+
+    .booking-reference{
+      font-weight:800;
+      color:#0b5b48;
+    }
+
+    .booking-amount{
+      font-weight:800;
+      color:#173d34;
+    }
+
+    .booking-due{
+      font-weight:800;
+    }
+
+    .booking-status-select,
+    .booking-payment-select{
+      min-width:105px;
+      padding:7px 8px;
+      border:1px solid #d6e2dc;
+      border-radius:8px;
+      background:#fff;
+      color:#24483d;
+      font-size:12px;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    .booking-actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+      min-width:245px;
+    }
+
+    .booking-actions button{
+      padding:7px 9px;
+      border:1px solid #d6e2dc;
+      border-radius:8px;
+      background:#fff;
+      color:#24483d;
+      font-size:11px;
+      font-weight:800;
+      cursor:pointer;
+    }
+
+    .booking-actions button:hover{
+      background:#eef5f1;
+      color:#0b5b48;
+    }
+
+    .booking-actions button.receipt{
+      background:#f5f8f6;
+    }
+
+    .booking-actions button.email{
+      background:#f8f7f2;
+    }
+
+    .booking-actions button.whatsapp{
+      background:#f1f8f3;
+    }
+
+    .booking-table-note{
+      margin:10px 0 0;
+      color:#7b8983;
+      font-size:11px;
+    }
+
+
     /* =================================================
        MOBILE
        ================================================= */
@@ -254,6 +346,15 @@
       .destination-actions{
         grid-column:1 / -1;
         justify-content:flex-start;
+      }
+
+      .booking-table-wrap{
+        margin-left:-2px;
+        margin-right:-2px;
+      }
+
+      .booking-table-note{
+        display:block;
       }
 
     }
@@ -355,10 +456,6 @@
     id="dashboard"
     hidden
   >
-
-    <!-- ===================================================
-         DASHBOARD TOP
-         =================================================== -->
 
     <div class="dashboard-top">
 
@@ -749,7 +846,7 @@
       ></p>
 
 
-      <div class="table-wrap">
+      <div class="table-wrap booking-table-wrap">
 
         <table>
 
@@ -764,9 +861,12 @@
               <th>People</th>
               <th>Payment</th>
               <th>Transaction ID</th>
+              <th>Total</th>
+              <th>Received</th>
+              <th>Due</th>
               <th>Payment Status</th>
               <th>Booking Status</th>
-              <th>Received</th>
+              <th>Actions</th>
 
             </tr>
 
@@ -777,7 +877,7 @@
 
             <tr>
 
-              <td colspan="10">
+              <td colspan="13">
                 Loading…
               </td>
 
@@ -788,6 +888,11 @@
         </table>
 
       </div>
+
+
+      <p class="booking-table-note">
+        On a phone, swipe the booking table left or right to see all columns.
+      </p>
 
     </section>
 
@@ -946,8 +1051,6 @@
 
       </div>
 
-
-      <!-- NEW PACKAGE FORM -->
 
       <div id="new-package">
 
@@ -1133,8 +1236,6 @@
       </div>
 
 
-      <!-- EXISTING PACKAGES -->
-
       <div class="table-wrap">
 
         <table>
@@ -1310,10 +1411,6 @@
 
 
 <script>
-  /* =====================================================
-     ADMIN MENU NAVIGATION
-     Close the 3-dot menu after selecting an item.
-     ===================================================== */
 
   const adminMenu =
     document.querySelector(".admin-menu");
@@ -1334,7 +1431,8 @@
       );
 
     });
+
 </script>
 
 </body>
-</html>
+            </html>
