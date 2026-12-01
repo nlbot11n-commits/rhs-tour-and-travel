@@ -1,43 +1,37 @@
-<!doctype html>
-<html lang="en">
-<head>
+<!doctype html><html lang="en">
+<head>  <meta charset="utf-8"><meta
+name="viewport"
+content="width=device-width, initial-scale=1"
 
-  <meta charset="utf-8">
+«»
 
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1"
-  >
+<meta
+name="theme-color"
+content="#0b3b35"
 
-  <meta
-    name="theme-color"
-    content="#0b3b35"
-  >
+«»
 
-  <meta
-    name="description"
-    content="Explore the RHS TOUR AND TRAVELS travel gallery."
-  >
+<meta
+name="description"
+content="Explore the RHS TOUR AND TRAVELS travel gallery and discover beautiful destinations across Bangladesh."
 
-  <title>Gallery | RHS TOUR AND TRAVELS</title>
+«»
 
-  <link
+  <title>Gallery | RHS TOUR AND TRAVELS</title>  <link
     rel="preconnect"
     href="https://fonts.googleapis.com"
-  >
-
-  <link
+  >  <link
     rel="preconnect"
     href="https://fonts.googleapis.com"
     crossorigin
-  >
-
-  <link
+  >  <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
     rel="stylesheet"
-  >
+  >  <style>
 
-  <style>
+    /* =====================================================
+       RESET
+    ====================================================== */
 
     *{
       box-sizing:border-box;
@@ -45,14 +39,22 @@
 
     html{
       scroll-behavior:smooth;
+      scroll-padding-top:95px;
     }
 
     body{
       margin:0;
+
       color:#172b28;
       background:#f5f8f7;
+
       font-family:"DM Sans",Arial,Helvetica,sans-serif;
+
       line-height:1.6;
+    }
+
+    body.lightbox-open{
+      overflow:hidden;
     }
 
     a{
@@ -71,11 +73,13 @@
 
     .topbar{
       min-height:38px;
+
       padding:8px 5%;
 
       display:flex;
       align-items:center;
       justify-content:space-between;
+
       gap:20px;
 
       background:#082d28;
@@ -96,11 +100,13 @@
       z-index:1000;
 
       min-height:78px;
+
       padding:12px 5%;
 
       display:flex;
       align-items:center;
       justify-content:space-between;
+
       gap:25px;
 
       background:rgba(255,255,255,.96);
@@ -113,7 +119,9 @@
     .brand{
       display:flex;
       align-items:center;
+
       gap:12px;
+
       flex-shrink:0;
     }
 
@@ -131,6 +139,7 @@
 
       font-size:15px;
       font-weight:800;
+
       letter-spacing:.5px;
     }
 
@@ -140,6 +149,7 @@
 
       font-size:16px;
       font-weight:800;
+
       line-height:1.05;
     }
 
@@ -154,6 +164,7 @@
 
       font-size:9px;
       font-weight:700;
+
       letter-spacing:1.4px;
     }
 
@@ -161,6 +172,7 @@
       display:flex;
       align-items:center;
       justify-content:flex-end;
+
       gap:8px;
     }
 
@@ -182,6 +194,7 @@
 
     .nav-cta{
       background:#0b3b35;
+
       color:white !important;
 
       padding:11px 16px !important;
@@ -215,6 +228,7 @@
 
     .hero{
       min-height:430px;
+
       padding:80px 5%;
 
       display:flex;
@@ -244,6 +258,7 @@
 
       font-size:12px;
       font-weight:800;
+
       letter-spacing:2px;
     }
 
@@ -280,18 +295,19 @@
 
 
     /* =====================================================
-       GALLERY SECTION
+       MAIN
     ====================================================== */
 
     .section{
       width:min(1200px,90%);
+
       margin:auto;
 
       padding:75px 0;
     }
 
     .section-head{
-      margin-bottom:35px;
+      margin-bottom:30px;
     }
 
     .section-head h2{
@@ -321,6 +337,75 @@
 
 
     /* =====================================================
+       DESTINATION FILTERS
+    ====================================================== */
+
+    .destination-area{
+      margin-bottom:35px;
+    }
+
+    .filter-label{
+      display:block;
+
+      margin-bottom:10px;
+
+      color:#667773;
+
+      font-size:12px;
+      font-weight:800;
+
+      letter-spacing:1.4px;
+
+      text-transform:uppercase;
+    }
+
+    .destination-filters{
+      display:flex;
+
+      flex-wrap:wrap;
+
+      gap:10px;
+    }
+
+    .destination-filter{
+      border:1px solid #cddcd8;
+
+      padding:10px 17px;
+
+      border-radius:999px;
+
+      background:white;
+      color:#425550;
+
+      font-weight:700;
+
+      cursor:pointer;
+
+      transition:
+        background .2s ease,
+        color .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
+    }
+
+    .destination-filter:hover{
+      transform:translateY(-1px);
+
+      background:#eef5f3;
+
+      color:#0b3b35;
+    }
+
+    .destination-filter.active{
+      background:#0b3b35;
+
+      border-color:#0b3b35;
+
+      color:white;
+    }
+
+
+    /* =====================================================
        GALLERY GRID
     ====================================================== */
 
@@ -344,16 +429,12 @@
 
       border-radius:22px;
 
-      background-color:#dce8e5;
-
-      background-position:center;
-      background-size:cover;
+      background:#dce8e5;
 
       cursor:pointer;
 
       box-shadow:
-        0 10px 30px
-        rgba(15,52,46,.08);
+        0 10px 30px rgba(15,52,46,.08);
 
       transition:
         transform .25s ease,
@@ -364,8 +445,27 @@
       transform:translateY(-5px);
 
       box-shadow:
-        0 18px 40px
-        rgba(15,52,46,.15);
+        0 18px 40px rgba(15,52,46,.15);
+    }
+
+    .gallery-item img{
+      position:absolute;
+
+      inset:0;
+
+      width:100%;
+      height:100%;
+
+      display:block;
+
+      object-fit:cover;
+
+      transition:
+        transform .45s ease;
+    }
+
+    .gallery-item:hover img{
+      transform:scale(1.05);
     }
 
     .gallery-item::after{
@@ -378,57 +478,94 @@
       background:
         linear-gradient(
           to top,
-          rgba(0,0,0,.70),
-          rgba(0,0,0,.05) 60%
+          rgba(0,0,0,.72),
+          rgba(0,0,0,.04) 65%
         );
+
+      pointer-events:none;
     }
 
-    .gallery-item span{
+    .gallery-caption{
       position:absolute;
 
       left:22px;
+      right:22px;
       bottom:20px;
 
       z-index:2;
 
       color:white;
+    }
+
+    .gallery-caption strong{
+      display:block;
 
       font-size:17px;
       font-weight:800;
+
+      line-height:1.25;
+    }
+
+    .gallery-caption small{
+      display:block;
+
+      margin-top:3px;
+
+      color:#d8e8e4;
+
+      font-size:11px;
+      font-weight:700;
+
+      letter-spacing:.5px;
     }
 
 
     /* =====================================================
-       GALLERY SIZES
+       DYNAMIC GALLERY SIZES
     ====================================================== */
 
-    .g1{
+    .gallery-item:nth-child(4n + 1){
       grid-column:span 7;
       grid-row:span 2;
-
-      background-image:
-        url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1400&q=90");
     }
 
-    .g2{
+    .gallery-item:nth-child(4n + 2){
       grid-column:span 5;
-
-      background-image:
-        url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=90");
     }
 
-    .g3{
+    .gallery-item:nth-child(4n + 3){
       grid-column:span 5;
-
-      background-image:
-        url("https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=90");
     }
 
-    .g4{
+    .gallery-item:nth-child(4n + 4){
       grid-column:span 12;
+    }
 
-      background-image:
-        url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=90");
+
+    /* =====================================================
+       STATUS
+    ====================================================== */
+
+    .gallery-status{
+      padding:50px 25px;
+
+      text-align:center;
+
+      background:white;
+
+      border:1px solid #dfe9e6;
+
+      border-radius:22px;
+
+      color:#60726d;
+    }
+
+    .gallery-status strong{
+      color:#29453f;
+    }
+
+    .gallery-error{
+      color:#9a4038;
     }
 
 
@@ -469,6 +606,7 @@
 
     .booking-banner h2 em{
       color:#bfe0d9;
+
       font-style:italic;
     }
 
@@ -514,6 +652,7 @@
 
     .footer-top{
       width:min(1200px,100%);
+
       margin:auto;
 
       display:flex;
@@ -559,6 +698,7 @@
 
     .footer-bottom{
       width:min(1200px,100%);
+
       margin:35px auto 0;
 
       padding-top:20px;
@@ -581,6 +721,7 @@
 
     .developer-credit{
       color:#b8cfca;
+
       font-weight:700;
     }
 
@@ -603,8 +744,7 @@
 
       padding:25px;
 
-      background:
-        rgba(0,0,0,.88);
+      background:rgba(0,0,0,.88);
     }
 
     .lightbox.open{
@@ -620,8 +760,22 @@
       border-radius:12px;
 
       box-shadow:
-        0 25px 70px
-        rgba(0,0,0,.5);
+        0 25px 70px rgba(0,0,0,.5);
+    }
+
+    .lightbox-caption{
+      position:absolute;
+
+      left:25px;
+      right:25px;
+      bottom:22px;
+
+      text-align:center;
+
+      color:white;
+
+      font-size:14px;
+      font-weight:700;
     }
 
     .lightbox-close{
@@ -682,12 +836,10 @@
         background:white;
 
         border-bottom:
-          1px solid
-          #dce7e4;
+          1px solid #dce7e4;
 
         box-shadow:
-          0 15px 30px
-          rgba(0,0,0,.08);
+          0 15px 30px rgba(0,0,0,.08);
       }
 
       nav.open{
@@ -700,12 +852,32 @@
 
       .hero{
         min-height:470px;
+
         padding:70px 6%;
       }
 
       .section{
         width:90%;
+
         padding:60px 0;
+      }
+
+      .destination-filters{
+        overflow-x:auto;
+
+        flex-wrap:nowrap;
+
+        padding-bottom:5px;
+
+        scrollbar-width:none;
+      }
+
+      .destination-filters::-webkit-scrollbar{
+        display:none;
+      }
+
+      .destination-filter{
+        flex-shrink:0;
       }
 
       .gallery-grid{
@@ -714,17 +886,17 @@
         grid-auto-rows:210px;
       }
 
-      .g1{
+      .gallery-item:nth-child(4n + 1){
         grid-column:span 2;
         grid-row:span 1;
       }
 
-      .g2,
-      .g3{
+      .gallery-item:nth-child(4n + 2),
+      .gallery-item:nth-child(4n + 3){
         grid-column:span 1;
       }
 
-      .g4{
+      .gallery-item:nth-child(4n + 4){
         grid-column:span 2;
       }
 
@@ -732,11 +904,13 @@
         padding:40px 28px;
 
         flex-direction:column;
+
         align-items:flex-start;
       }
 
       .footer-top{
         flex-direction:column;
+
         align-items:flex-start;
       }
 
@@ -780,393 +954,383 @@
         margin-bottom:0;
       }
 
+      .lightbox{
+        padding:15px;
+      }
+
+      .lightbox-close{
+        top:15px;
+        right:15px;
+      }
+
+      .lightbox-caption{
+        left:15px;
+        right:15px;
+        bottom:15px;
+      }
+
       .footer-bottom{
         flex-direction:column;
       }
 
     }
 
-  </style>
-
-</head>
-
-
-<body>
-
-
-  <!-- =====================================================
+  </style></head><body>  <!-- =====================================================
        TOP BAR
-  ====================================================== -->
+  ====================================================== -->  <div class="topbar"><span>
+  ✦ Discover Bangladesh with RHS
+</span>
 
-  <div class="topbar">
+<span>
+  Easy booking · Friendly service · Memorable journeys
+</span>
 
-    <span>
-      ✦ Discover Bangladesh with RHS
-    </span>
+  </div>  <!-- =====================================================
+       HEADER
+  ====================================================== -->  <header class="header"><a
+  class="brand"
+  href="index.html"
+  aria-label="RHS TOUR AND TRAVELS home"
+>
 
-    <span>
-      Easy booking · Friendly service · Memorable journeys
-    </span>
+  <span class="brand-mark">
+    RHS
+  </span>
+
+  <span class="brand-name">
+
+    RHS TOUR <b>& TRAVELS</b>
+
+    <small>
+      YOUR JOURNEY, OUR CARE
+    </small>
+
+  </span>
+
+</a>
+
+
+<button
+  class="menu-toggle"
+  id="menuToggle"
+  type="button"
+  aria-label="Open menu"
+>
+  ☰
+</button>
+
+
+<nav id="nav">
+
+  <a href="index.html">
+    Home
+  </a>
+
+  <a href="packages.html">
+    Tour Packages
+  </a>
+
+  <a href="index.html#about">
+    About Us
+  </a>
+
+  <a href="gallery.html">
+    Gallery
+  </a>
+
+  <a href="enquiry.html">
+    Enquiry
+  </a>
+
+  <a href="contact.html">
+    Contact
+  </a>
+
+  <a
+    class="nav-cta"
+    href="booking.html"
+  >
+    Book Now
+    <span>↗</span>
+  </a>
+
+</nav>
+
+  </header>  <!-- =====================================================
+       HERO
+  ====================================================== -->  <section class="hero"><div class="hero-content">
+
+  <div class="eyebrow light">
+    A GLIMPSE OF BANGLADESH
+  </div>
+
+  <h1>
+    See the places
+    <br>
+    <em>you'll remember.</em>
+  </h1>
+
+  <p>
+    Explore beautiful landscapes, peaceful escapes
+    and unforgettable moments from the journeys
+    of RHS TOUR AND TRAVELS.
+  </p>
+
+</div>
+
+  </section>  <!-- =====================================================
+       GALLERY
+  ====================================================== -->  <main class="section"><div class="section-head">
+
+  <div class="eyebrow">
+    TRAVEL STORIES
+  </div>
+
+  <h2>
+    Places that make you
+    <em>feel alive.</em>
+  </h2>
+
+  <p id="galleryIntro">
+    Choose a destination and explore moments
+    captured by RHS TOUR AND TRAVELS.
+  </p>
+
+</div>
+
+
+<!-- ===================================================
+     DESTINATION FILTERS
+==================================================== -->
+
+<div class="destination-area">
+
+  <span class="filter-label">
+    Explore by destination
+  </span>
+
+  <div
+    class="destination-filters"
+    id="destinationFilters"
+  >
+
+    <button
+      class="destination-filter active"
+      data-destination="all"
+      type="button"
+    >
+      All Destinations
+    </button>
 
   </div>
 
+</div>
 
-  <!-- =====================================================
-       HEADER
-  ====================================================== -->
 
-  <header class="header">
+<!-- ===================================================
+     GALLERY GRID
+==================================================== -->
 
-    <a
-      class="brand"
-      href="index.html"
-      aria-label="RHS TOUR AND TRAVELS home"
-    >
+<div
+  class="gallery-grid"
+  id="galleryGrid"
+>
 
-      <span class="brand-mark">
-        RHS
-      </span>
+  <div class="gallery-status">
+    Loading gallery...
+  </div>
 
+</div>
 
-      <span class="brand-name">
-
-        RHS TOUR <b>& TRAVELS</b>
-
-        <small>
-          YOUR JOURNEY, OUR CARE
-        </small>
-
-      </span>
-
-    </a>
-
-
-    <button
-      class="menu-toggle"
-      id="menuToggle"
-      type="button"
-      aria-label="Open menu"
-    >
-      ☰
-    </button>
-
-
-    <nav id="nav">
-
-      <a href="index.html">
-        Home
-      </a>
-
-      <a href="packages.html">
-        Tour Packages
-      </a>
-
-      <a href="index.html#about">
-        About Us
-      </a>
-
-      <a href="gallery.html">
-        Gallery
-      </a>
-
-      <a href="enquiry.html">
-        Enquiry
-      </a>
-
-      <a href="contact.html">
-        Contact
-      </a>
-
-      <a
-        class="nav-cta"
-        href="booking.html"
-      >
-        Book Now
-        <span>↗</span>
-      </a>
-
-    </nav>
-
-  </header>
-
-
-  <!-- =====================================================
-       HERO
-  ====================================================== -->
-
-  <section class="hero">
-
-    <div class="hero-content">
-
-      <div class="eyebrow light">
-        A GLIMPSE OF BANGLADESH
-      </div>
-
-
-      <h1>
-        See the places
-        <br>
-        <em>you'll remember.</em>
-      </h1>
-
-
-      <p>
-        Explore beautiful landscapes, peaceful escapes
-        and unforgettable moments from the journeys
-        of RHS TOUR AND TRAVELS.
-      </p>
-
-    </div>
-
-  </section>
-
-
-  <!-- =====================================================
-       GALLERY
-  ====================================================== -->
-
-  <main class="section">
-
-    <div class="section-head">
-
-      <div class="eyebrow">
-        TRAVEL STORIES
-      </div>
-
-
-      <h2>
-        Places that make you
-        <em>feel alive.</em>
-      </h2>
-
-
-      <p>
-        Get inspired for your next adventure and discover
-        the beauty waiting for you across Bangladesh.
-      </p>
-
-    </div>
-
-
-    <div class="gallery-grid">
-
-
-      <div
-        class="gallery-item g1"
-        data-image="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1800&q=90"
-      >
-
-        <span>
-          Hills & waterfalls
-        </span>
-
-      </div>
-
-
-      <div
-        class="gallery-item g2"
-        data-image="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=90"
-      >
-
-        <span>
-          Blue horizons
-        </span>
-
-      </div>
-
-
-      <div
-        class="gallery-item g3"
-        data-image="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1600&q=90"
-      >
-
-        <span>
-          Green escapes
-        </span>
-
-      </div>
-
-
-      <div
-        class="gallery-item g4"
-        data-image="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=90"
-      >
-
-        <span>
-          River adventures
-        </span>
-
-      </div>
-
-
-    </div>
-
-  </main>
-
-
-  <!-- =====================================================
+  </main>  <!-- =====================================================
        BOOKING CTA
-  ====================================================== -->
+  ====================================================== -->  <section class="booking-banner"><div>
 
-  <section class="booking-banner">
+  <div class="eyebrow light">
+    READY FOR YOUR OWN STORY?
+  </div>
 
-    <div>
+  <h2>
+    Your next adventure
+    <br>
+    <em>starts here.</em>
+  </h2>
 
-      <div class="eyebrow light">
-        READY FOR YOUR OWN STORY?
-      </div>
+</div>
 
+<a
+  class="btn btn-light"
+  href="packages.html"
+>
+  Explore Packages
+  <span>→</span>
+</a>
 
-      <h2>
-        Your next adventure
-        <br>
-        <em>starts here.</em>
-      </h2>
-
-    </div>
-
-
-    <a
-      class="btn btn-light"
-      href="packages.html"
-    >
-      Explore Packages
-      <span>→</span>
-    </a>
-
-  </section>
-
-
-  <!-- =====================================================
+  </section>  <!-- =====================================================
        FOOTER
-  ====================================================== -->
+  ====================================================== -->  <footer class="footer"><div class="footer-top">
 
-  <footer class="footer">
+  <a
+    class="brand brand-footer"
+    href="index.html"
+  >
 
-    <div class="footer-top">
+    <span class="brand-mark">
+      RHS
+    </span>
 
-      <a
-        class="brand brand-footer"
-        href="index.html"
-      >
+    <span class="brand-name">
 
-        <span class="brand-mark">
-          RHS
-        </span>
+      RHS TOUR
+      <b>& TRAVELS</b>
 
+      <small>
+        YOUR JOURNEY, OUR CARE
+      </small>
 
-        <span class="brand-name">
+    </span>
 
-          RHS TOUR
-          <b>& TRAVELS</b>
-
-          <small>
-            YOUR JOURNEY, OUR CARE
-          </small>
-
-        </span>
-
-      </a>
+  </a>
 
 
-      <p>
-        Explore more.
-        Experience more.
-        <br>
-        Make memories with RHS.
-      </p>
+  <p>
+    Explore more.
+    Experience more.
+    <br>
+    Make memories with RHS.
+  </p>
 
 
-      <a
-        href="#top"
-        class="back-top"
-        onclick="window.scrollTo({top:0,behavior:'smooth'});return false;"
-      >
-        Back to top ↑
-      </a>
+  <a
+    href="#top"
+    class="back-top"
+    onclick="window.scrollTo({top:0,behavior:'smooth'});return false;"
+  >
+    Back to top ↑
+  </a>
 
-    </div>
-
-
-    <div class="footer-bottom">
-
-      <span>
-        ©
-        <span id="year"></span>
-        RHS TOUR AND TRAVELS.
-        All rights reserved.
-      </span>
+</div>
 
 
-      <span>
-        Made for curious travellers in Bangladesh.
-      </span>
+<div class="footer-bottom">
 
+  <span>
+    ©
+    <span id="year"></span>
+    RHS TOUR AND TRAVELS.
+    All rights reserved.
+  </span>
 
-      <span class="developer-credit">
-        Developed by RIFAT HASAN SRIJON
-      </span>
+  <span>
+    Made for curious travellers in Bangladesh.
+  </span>
 
-    </div>
+  <span class="developer-credit">
+    Developed by RIFAT HASAN SRIJON
+  </span>
 
-  </footer>
+</div>
 
-
-  <!-- =====================================================
+  </footer>  <!-- =====================================================
        LIGHTBOX
-  ====================================================== -->
-
-  <div
+  ====================================================== -->  <div
     class="lightbox"
     id="lightbox"
     role="dialog"
     aria-modal="true"
-    aria-label="Gallery image"
-  >
+    aria-label="Gallery image viewer"
+  ><button
+  class="lightbox-close"
+  id="lightboxClose"
+  type="button"
+  aria-label="Close image"
+>
+  ×
+</button>
 
-    <button
-      class="lightbox-close"
-      id="lightboxClose"
-      type="button"
-      aria-label="Close image"
-    >
-      ×
-    </button>
+<img
+  id="lightboxImage"
+  src=""
+  alt="RHS TOUR AND TRAVELS gallery image"
+>
 
+<div
+  class="lightbox-caption"
+  id="lightboxCaption"
+></div>
 
-    <img
-      id="lightboxImage"
-      src=""
-      alt="RHS TOUR AND TRAVELS gallery image"
-    >
-
-  </div>
-
-
-  <!-- =====================================================
+  </div>  <!-- =====================================================
        JAVASCRIPT
-  ====================================================== -->
+  ====================================================== -->  <script>
 
-  <script>
+    /* =====================================================
+       ELEMENTS
+    ====================================================== */
+
+    const galleryGrid =
+      document.getElementById("galleryGrid");
+
+    const destinationFilters =
+      document.getElementById(
+        "destinationFilters"
+      );
+
+    const galleryIntro =
+      document.getElementById(
+        "galleryIntro"
+      );
+
+    const menuToggle =
+      document.getElementById(
+        "menuToggle"
+      );
+
+    const nav =
+      document.getElementById("nav");
+
+    const lightbox =
+      document.getElementById("lightbox");
+
+    const lightboxImage =
+      document.getElementById(
+        "lightboxImage"
+      );
+
+    const lightboxCaption =
+      document.getElementById(
+        "lightboxCaption"
+      );
+
+    const lightboxClose =
+      document.getElementById(
+        "lightboxClose"
+      );
+
+
+    /* =====================================================
+       STATE
+    ====================================================== */
+
+    let gallery = [];
+
+    let destinations = [];
+
+    let activeDestination = "all";
+
 
     /* =====================================================
        YEAR
     ====================================================== */
 
-    document.getElementById("year").textContent =
+    document.getElementById(
+      "year"
+    ).textContent =
       new Date().getFullYear();
 
 
     /* =====================================================
        MOBILE MENU
     ====================================================== */
-
-    const menuToggle =
-      document.getElementById("menuToggle");
-
-    const nav =
-      document.getElementById("nav");
-
 
     menuToggle.addEventListener(
       "click",
@@ -1195,55 +1359,392 @@
 
 
     /* =====================================================
-       LIGHTBOX
+       ESCAPE HTML
     ====================================================== */
 
-    const galleryItems =
-      document.querySelectorAll(".gallery-item");
+    function escapeHtml(value){
 
-    const lightbox =
-      document.getElementById("lightbox");
+      return String(value ?? "")
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#039;");
 
-    const lightboxImage =
-      document.getElementById("lightboxImage");
-
-    const lightboxClose =
-      document.getElementById("lightboxClose");
+    }
 
 
-    galleryItems.forEach(
-      function(item){
+    /* =====================================================
+       DESTINATION NAME
+    ====================================================== */
 
-        item.addEventListener(
-          "click",
-          function(){
+    function getDestinationName(
+      destinationId
+    ){
 
-            const image =
-              item.dataset.image;
+      if(!destinationId){
+        return "";
+      }
 
-            lightboxImage.src =
-              image;
+      const destination =
+        destinations.find(
+          function(item){
 
-            lightbox.classList.add("open");
-
-            document.body.style.overflow =
-              "hidden";
+            return String(item.id) ===
+              String(destinationId);
 
           }
         );
 
-      }
-    );
+      return destination
+        ? destination.name
+        : "";
 
+    }
+
+
+    /* =====================================================
+       DESTINATION FILTERS
+    ====================================================== */
+
+    function renderDestinationFilters(){
+
+      const activeDestinations =
+        destinations.filter(
+          function(item){
+
+            return Number(item.active) !== 0;
+
+          }
+        );
+
+
+      destinationFilters.innerHTML = `
+
+        <button
+          class="destination-filter ${
+            activeDestination === "all"
+              ? "active"
+              : ""
+          }"
+          data-destination="all"
+          type="button"
+        >
+          All Destinations
+        </button>
+
+        ${
+          activeDestinations.map(
+            function(destination){
+
+              const isActive =
+                String(
+                  activeDestination
+                ) ===
+                String(
+                  destination.id
+                );
+
+
+              return `
+
+                <button
+                  class="destination-filter ${
+                    isActive
+                      ? "active"
+                      : ""
+                  }"
+                  data-destination="${escapeHtml(
+                    destination.id
+                  )}"
+                  type="button"
+                >
+                  ${escapeHtml(
+                    destination.name
+                  )}
+                </button>
+
+              `;
+
+            }
+          ).join("")
+        }
+
+      `;
+
+
+      destinationFilters
+        .querySelectorAll(
+          ".destination-filter"
+        )
+        .forEach(
+          function(button){
+
+            button.addEventListener(
+              "click",
+              function(){
+
+                activeDestination =
+                  button.dataset.destination ||
+                  "all";
+
+                renderDestinationFilters();
+
+                updateGalleryIntro();
+
+                renderGallery();
+
+              }
+            );
+
+          }
+        );
+
+    }
+
+
+    /* =====================================================
+       GALLERY INTRO
+    ====================================================== */
+
+    function updateGalleryIntro(){
+
+      if(
+        activeDestination === "all"
+      ){
+
+        galleryIntro.textContent =
+          "Choose a destination and explore moments captured by RHS TOUR AND TRAVELS.";
+
+        return;
+
+      }
+
+
+      const destinationName =
+        getDestinationName(
+          activeDestination
+        );
+
+
+      if(destinationName){
+
+        galleryIntro.textContent =
+          "Explore beautiful moments from " +
+          destinationName +
+          " with RHS TOUR AND TRAVELS.";
+
+      }
+
+    }
+
+
+    /* =====================================================
+       RENDER GALLERY
+    ====================================================== */
+
+    function renderGallery(){
+
+      const list =
+        gallery.filter(
+          function(item){
+
+            if(
+              activeDestination === "all"
+            ){
+
+              return true;
+
+            }
+
+
+            return String(
+              item.destination_id || ""
+            ) ===
+            String(
+              activeDestination
+            );
+
+          }
+        );
+
+
+      if(!list.length){
+
+        galleryGrid.innerHTML = `
+
+          <div class="gallery-status">
+
+            <strong>
+              No gallery photos found.
+            </strong>
+
+            <br>
+
+            Try another destination.
+
+          </div>
+
+        `;
+
+        return;
+
+      }
+
+
+      galleryGrid.innerHTML =
+        list.map(
+          function(item){
+
+            const image =
+              item.image ||
+              item.image_url ||
+              "";
+
+
+            const caption =
+              item.caption ||
+              item.title ||
+              "RHS TOUR AND TRAVELS";
+
+
+            const destinationName =
+              getDestinationName(
+                item.destination_id
+              );
+
+
+            if(!image){
+              return "";
+            }
+
+
+            return `
+
+              <article
+                class="gallery-item"
+                data-image="${escapeHtml(image)}"
+                data-caption="${escapeHtml(caption)}"
+              >
+
+                <img
+                  src="${escapeHtml(image)}"
+                  alt="${escapeHtml(caption)}"
+                  loading="lazy"
+                >
+
+                <div class="gallery-caption">
+
+                  <strong>
+                    ${escapeHtml(caption)}
+                  </strong>
+
+                  ${
+                    destinationName
+                      ? `
+                        <small>
+                          ${escapeHtml(
+                            destinationName
+                          )}
+                        </small>
+                      `
+                      : ""
+                  }
+
+                </div>
+
+              </article>
+
+            `;
+
+          }
+        )
+        .join("");
+
+
+      attachGalleryEvents();
+
+    }
+
+
+    /* =====================================================
+       GALLERY EVENTS
+    ====================================================== */
+
+    function attachGalleryEvents(){
+
+      galleryGrid
+        .querySelectorAll(
+          ".gallery-item"
+        )
+        .forEach(
+          function(item){
+
+            item.addEventListener(
+              "click",
+              function(){
+
+                const image =
+                  item.dataset.image || "";
+
+
+                const caption =
+                  item.dataset.caption ||
+                  "";
+
+
+                lightboxImage.src =
+                  image;
+
+
+                lightboxImage.alt =
+                  caption ||
+                  "RHS TOUR AND TRAVELS gallery image";
+
+
+                lightboxCaption.textContent =
+                  caption;
+
+
+                lightbox.classList.add(
+                  "open"
+                );
+
+
+                document.body.classList.add(
+                  "lightbox-open"
+                );
+
+              }
+            );
+
+          }
+        );
+
+    }
+
+
+    /* =====================================================
+       CLOSE LIGHTBOX
+    ====================================================== */
 
     function closeLightbox(){
 
-      lightbox.classList.remove("open");
+      lightbox.classList.remove(
+        "open"
+      );
+
 
       lightboxImage.src = "";
 
-      document.body.style.overflow =
+
+      lightboxCaption.textContent =
         "";
+
+
+      document.body.classList.remove(
+        "lightbox-open"
+      );
 
     }
 
@@ -1285,7 +1786,191 @@
       }
     );
 
-  </script>
 
-</body>
-</html>
+    /* =====================================================
+       LOAD DESTINATIONS
+    ====================================================== */
+
+    async function loadDestinations(){
+
+      try{
+
+        const response =
+          await fetch(
+            "/api/destinations"
+          );
+
+
+        if(!response.ok){
+
+          throw new Error(
+            "Failed to load destinations"
+          );
+
+        }
+
+
+        const data =
+          await response.json();
+
+
+        destinations =
+          Array.isArray(data)
+            ? data
+            : Array.isArray(
+                data.destinations
+              )
+              ? data.destinations
+              : [];
+
+
+        renderDestinationFilters();
+
+        updateGalleryIntro();
+
+      }catch(error){
+
+        console.error(
+          "Destination loading error:",
+          error
+        );
+
+
+        destinations = [];
+
+        renderDestinationFilters();
+
+      }
+
+    }
+
+
+    /* =====================================================
+       LOAD GALLERY
+    ====================================================== */
+
+    async function loadGallery(){
+
+      try{
+
+        const response =
+          await fetch(
+            "/api/gallery"
+          );
+
+
+        if(!response.ok){
+
+          throw new Error(
+            "Failed to load gallery"
+          );
+
+        }
+
+
+        const data =
+          await response.json();
+
+
+        gallery =
+          Array.isArray(data)
+            ? data
+            : Array.isArray(
+                data.gallery
+              )
+              ? data.gallery
+              : [];
+
+
+        renderGallery();
+
+      }catch(error){
+
+        console.error(
+          "Gallery loading error:",
+          error
+        );
+
+
+        galleryGrid.innerHTML = `
+
+          <div class="
+            gallery-status
+            gallery-error
+          ">
+
+            <strong>
+              Unable to load the gallery.
+            </strong>
+
+            <br>
+
+            Please refresh the page or contact
+            RHS TOUR AND TRAVELS.
+
+          </div>
+
+        `;
+
+      }
+
+    }
+
+
+    /* =====================================================
+       READ DESTINATION FROM URL
+    ====================================================== */
+
+    function readDestinationFromUrl(){
+
+      const params =
+        new URLSearchParams(
+          window.location.search
+        );
+
+
+      const destination =
+        params.get(
+          "destination"
+        );
+
+
+      if(!destination){
+        return;
+      }
+
+
+      activeDestination =
+        destination;
+
+    }
+
+
+    /* =====================================================
+       START
+    ====================================================== */
+
+    async function start(){
+
+      readDestinationFromUrl();
+
+
+      await Promise.all([
+        loadDestinations(),
+        loadGallery()
+      ]);
+
+
+      renderDestinationFilters();
+
+      updateGalleryIntro();
+
+      renderGallery();
+
+    }
+
+
+    start();
+
+  </script></body>
+    </html>
