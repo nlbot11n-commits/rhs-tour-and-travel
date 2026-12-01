@@ -1103,14 +1103,6 @@ export default {
           ).trim();
 
 
-        /*
-         * FIX:
-         * The booking.html page sends the customer's
-         * name using "name".
-         *
-         * We continue supporting the older names too.
-         */
-
         const customerName =
           String(
             body.customer_name ||
@@ -1133,14 +1125,6 @@ export default {
             ""
           ).trim();
 
-
-        /*
-         * FIX:
-         * The booking.html page sends the travel date
-         * using "date".
-         *
-         * We continue supporting the older names too.
-         */
 
         const travelDate =
           String(
@@ -1413,6 +1397,66 @@ export default {
 
 
     // =================================================
+    // PUBLIC DESTINATIONS
+    // =================================================
+
+    if (
+      path ===
+        "/api/destinations" &&
+      method === "GET"
+    ) {
+
+      try {
+
+        const result =
+          await env.DB
+            .prepare(
+              `
+              SELECT
+                id,
+                name,
+                description,
+                image,
+                active,
+                created_at
+              FROM destinations
+              WHERE active = 1
+              ORDER BY created_at ASC
+              `
+            )
+            .all();
+
+
+        return json(
+          {
+            ok: true,
+            success: true,
+            destinations:
+              result.results || []
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            ok: false,
+            success: false,
+            error:
+              error?.message ||
+              "Could not load destinations."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
     // PUBLIC PACKAGES
     // =================================================
 
@@ -1439,6 +1483,7 @@ export default {
                 description,
                 price_label,
                 active,
+                destination_id,
                 created_at
               FROM packages
               WHERE active = 1
@@ -1498,7 +1543,8 @@ export default {
                 image,
                 image AS image_url,
                 caption,
-                caption AS title
+                caption AS title,
+                destination_id
               FROM gallery
               ORDER BY id DESC
               `
@@ -2107,6 +2153,295 @@ export default {
 
 
       // ===============================================
+      // ADMIN DESTINATIONS
+      // ===============================================
+
+      if (
+        path ===
+          "/api/admin/destinations" &&
+        method === "GET"
+      ) {
+
+        try {
+
+          const result =
+            await env.DB
+              .prepare(
+                `
+                SELECT
+                  id,
+                  name,
+                  description,
+                  image,
+                  active,
+                  created_at
+                FROM destinations
+                ORDER BY created_at ASC
+                `
+              )
+              .all();
+
+
+          return json(
+            {
+              ok: true,
+              success: true,
+              destinations:
+                result.results || []
+            }
+          );
+
+        } catch (
+          error
+        ) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                error?.message ||
+                "Could not load destinations."
+            },
+            500
+          );
+
+        }
+
+      }
+
+
+      // ===============================================
+      // ADMIN DESTINATION CREATE / UPDATE
+      // ===============================================
+
+      if (
+        path ===
+          "/api/admin/destinations" &&
+        method === "POST"
+      ) {
+
+        try {
+
+          const body =
+            await request.json();
+
+
+          const id =
+            String(
+              body.id || ""
+            ).trim();
+
+
+          const name =
+            String(
+              body.name || ""
+            ).trim();
+
+
+          const description =
+            String(
+              body.description || ""
+            ).trim();
+
+
+          const image =
+            String(
+              body.image || ""
+            ).trim();
+
+
+          const active =
+            body.active === false ||
+            body.active === 0 ||
+            body.active === "0"
+              ? 0
+              : 1;
+
+
+          if (
+            !id ||
+            !name
+          ) {
+
+            return json(
+              {
+                ok: false,
+                success: false,
+                error:
+                  "Destination ID and name are required."
+              },
+              400
+            );
+
+          }
+
+
+          const createdAt =
+            new Date()
+              .toISOString();
+
+
+          await env.DB
+            .prepare(
+              `
+              INSERT INTO destinations
+              (
+                id,
+                name,
+                description,
+                image,
+                active,
+                created_at
+              )
+              VALUES
+              (?, ?, ?, ?, ?, ?)
+
+              ON CONFLICT(id)
+              DO UPDATE SET
+                name = excluded.name,
+                description = excluded.description,
+                image = excluded.image,
+                active = excluded.active
+              `
+            )
+            .bind(
+              id,
+              name,
+              description,
+              image,
+              active,
+              createdAt
+            )
+            .run();
+
+
+          return json(
+            {
+              ok: true,
+              success: true,
+              destination: {
+                id,
+                name,
+                description,
+                image,
+                active
+              }
+            }
+          );
+
+        } catch (
+          error
+        ) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                error?.message ||
+                "Could not save destination."
+            },
+            500
+          );
+
+        }
+
+      }
+
+
+      // ===============================================
+      // ADMIN DELETE DESTINATION
+      // ===============================================
+
+      const destinationDeleteMatch =
+        path.match(
+          /^\/api\/admin\/destinations\/([^/]+)$/
+        );
+
+
+      if (
+        destinationDeleteMatch &&
+        method === "DELETE"
+      ) {
+
+        try {
+
+          const destinationId =
+            decodeURIComponent(
+              destinationDeleteMatch[1]
+            );
+
+
+          await env.DB
+            .prepare(
+              `
+              UPDATE packages
+              SET destination_id = NULL
+              WHERE destination_id = ?
+              `
+            )
+            .bind(
+              destinationId
+            )
+            .run();
+
+
+          await env.DB
+            .prepare(
+              `
+              UPDATE gallery
+              SET destination_id = NULL
+              WHERE destination_id = ?
+              `
+            )
+            .bind(
+              destinationId
+            )
+            .run();
+
+
+          await env.DB
+            .prepare(
+              `
+              DELETE FROM destinations
+              WHERE id = ?
+              `
+            )
+            .bind(
+              destinationId
+            )
+            .run();
+
+
+          return json(
+            {
+              ok: true,
+              success: true
+            }
+          );
+
+        } catch (
+          error
+        ) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                error?.message ||
+                "Could not delete destination."
+            },
+            500
+          );
+
+        }
+
+      }
+
+
+      // ===============================================
       // ADMIN BOOKING UPDATE
       // ===============================================
 
@@ -2144,10 +2479,6 @@ export default {
 
           }
 
-
-          // =========================================
-          // STATUS
-          // =========================================
 
           if (
             typeof body.status !==
@@ -2203,10 +2534,6 @@ export default {
 
           }
 
-
-          // =========================================
-          // PAYMENT STATUS
-          // =========================================
 
           if (
             typeof body.payment_status !==
@@ -2268,10 +2595,6 @@ export default {
 
           }
 
-
-          // =========================================
-          // CHECK BOOKING
-          // =========================================
 
           const booking =
             await env.DB
@@ -3009,6 +3332,15 @@ export default {
             body.old_price;
 
 
+          const destinationId =
+            String(
+              body.destination_id ||
+              body.destinationId ||
+              ""
+            ).trim() ||
+            null;
+
+
           const price =
             priceRaw === "" ||
             priceRaw === null ||
@@ -3056,6 +3388,44 @@ export default {
               },
               400
             );
+
+          }
+
+
+          if (
+            destinationId
+          ) {
+
+            const destination =
+              await env.DB
+                .prepare(
+                  `
+                  SELECT
+                    id
+                  FROM destinations
+                  WHERE id = ?
+                  LIMIT 1
+                  `
+                )
+                .bind(
+                  destinationId
+                )
+                .first();
+
+
+            if (!destination) {
+
+              return json(
+                {
+                  ok: false,
+                  success: false,
+                  error:
+                    "Selected destination was not found."
+                },
+                404
+              );
+
+            }
 
           }
 
@@ -3118,10 +3488,11 @@ export default {
                 description,
                 price_label,
                 active,
+                destination_id,
                 created_at
               )
               VALUES
-              (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 
               ON CONFLICT(id)
               DO UPDATE SET
@@ -3133,7 +3504,8 @@ export default {
                 image = excluded.image,
                 description = excluded.description,
                 price_label = excluded.price_label,
-                active = excluded.active
+                active = excluded.active,
+                destination_id = excluded.destination_id
               `
             )
             .bind(
@@ -3147,6 +3519,7 @@ export default {
               description,
               priceLabel,
               active,
+              destinationId,
               createdAt
             )
             .run();
@@ -3274,6 +3647,15 @@ export default {
             ).trim();
 
 
+          const destinationId =
+            String(
+              body.destination_id ||
+              body.destinationId ||
+              ""
+            ).trim() ||
+            null;
+
+
           if (!image) {
 
             return json(
@@ -3285,6 +3667,44 @@ export default {
               },
               400
             );
+
+          }
+
+
+          if (
+            destinationId
+          ) {
+
+            const destination =
+              await env.DB
+                .prepare(
+                  `
+                  SELECT
+                    id
+                  FROM destinations
+                  WHERE id = ?
+                  LIMIT 1
+                  `
+                )
+                .bind(
+                  destinationId
+                )
+                .first();
+
+
+            if (!destination) {
+
+              return json(
+                {
+                  ok: false,
+                  success: false,
+                  error:
+                    "Selected destination was not found."
+                },
+                404
+              );
+
+            }
 
           }
 
@@ -3301,16 +3721,18 @@ export default {
               (
                 image,
                 caption,
-                created_at
+                created_at,
+                destination_id
               )
               VALUES
-              (?, ?, ?)
+              (?, ?, ?, ?)
               `
             )
             .bind(
               image,
               caption,
-              createdAt
+              createdAt,
+              destinationId
             )
             .run();
 
