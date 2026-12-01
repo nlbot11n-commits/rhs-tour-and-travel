@@ -55,7 +55,7 @@
       top:52px;
       right:0;
       z-index:1000;
-      width:270px;
+      width:280px;
       padding:8px;
       border:1px solid #dfe9e4;
       border-radius:16px;
@@ -124,15 +124,104 @@
     }
 
     /* =================================================
-       MENU NAVIGATION IMPROVEMENT
+       MENU NAVIGATION
        ================================================= */
 
     #customer-enquiry,
+    #destination-management,
     #package-editing,
     #new-package,
     #gallery-editor{
       scroll-margin-top:24px;
     }
+
+    /* =================================================
+       DESTINATION MANAGEMENT
+       ================================================= */
+
+    .destination-list{
+      display:grid;
+      gap:12px;
+      margin-top:20px;
+    }
+
+    .destination-card{
+      display:grid;
+      grid-template-columns:90px 1fr auto;
+      gap:14px;
+      align-items:center;
+      padding:14px;
+      border:1px solid #e1ebe6;
+      border-radius:14px;
+      background:#fff;
+    }
+
+    .destination-card img{
+      width:90px;
+      height:65px;
+      object-fit:cover;
+      border-radius:9px;
+      background:#eef4f1;
+    }
+
+    .destination-card h3{
+      margin:0 0 4px;
+      color:#173d34;
+      font-size:16px;
+    }
+
+    .destination-card p{
+      margin:3px 0;
+      color:#687871;
+      font-size:12px;
+    }
+
+    .destination-card small{
+      color:#8a9892;
+    }
+
+    .destination-actions{
+      display:flex;
+      gap:7px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    .destination-code{
+      display:inline-block;
+      margin-top:3px;
+      padding:3px 7px;
+      border-radius:6px;
+      background:#eef5f1;
+      color:#0b5b48;
+      font-size:10px;
+      font-weight:800;
+      letter-spacing:.04em;
+    }
+
+    .package-destination,
+    .gallery-destination{
+      display:inline-block;
+      margin-top:5px;
+      padding:3px 7px;
+      border-radius:6px;
+      background:#eef5f1;
+      color:#0b5b48;
+      font-size:10px;
+      font-weight:800;
+    }
+
+    .empty-state{
+      padding:20px;
+      border:1px dashed #d7e3dd;
+      border-radius:12px;
+      color:#718079;
+      text-align:center;
+    }
+
+    /* =================================================
+       MOBILE
+       ================================================= */
 
     @media(max-width:600px){
 
@@ -151,6 +240,20 @@
       .admin-menu-box{
         right:0;
         width:250px;
+      }
+
+      .destination-card{
+        grid-template-columns:70px 1fr;
+      }
+
+      .destination-card img{
+        width:70px;
+        height:58px;
+      }
+
+      .destination-actions{
+        grid-column:1 / -1;
+        justify-content:flex-start;
       }
 
     }
@@ -253,7 +356,6 @@
     hidden
   >
 
-
     <!-- ===================================================
          DASHBOARD TOP
          =================================================== -->
@@ -283,10 +385,6 @@
           Sign out
         </button>
 
-
-        <!-- ===============================================
-             3-DOT MENU
-             =============================================== -->
 
         <details class="admin-menu">
 
@@ -320,6 +418,19 @@
 
             <a
               class="admin-menu-link"
+              href="#destination-management"
+            >
+              Destinations / Albums
+
+              <small>
+                Create and manage tourist destinations
+              </small>
+
+            </a>
+
+
+            <a
+              class="admin-menu-link"
               href="#package-editing"
             >
               Package Editing
@@ -338,7 +449,7 @@
               New Package Adding System
 
               <small>
-                Add a new tour package
+                Add a new tour package under a destination
               </small>
 
             </a>
@@ -351,7 +462,7 @@
               Gallery Editor
 
               <small>
-                Add or delete website photos
+                Add photos inside a destination album
               </small>
 
             </a>
@@ -382,8 +493,9 @@
         </h1>
 
         <p class="dashboard-intro">
-          Manage customer enquiries, tour packages,
-          payments and your website gallery from one place.
+          Manage customer enquiries, destinations,
+          tour packages, payments and your website gallery
+          from one place.
         </p>
 
       </div>
@@ -463,12 +575,12 @@
           <div>
 
             <h3>
-              Tour Packages
+              Destinations
             </h3>
 
             <p>
-              Manage the tour packages currently
-              available on your website.
+              Create tourist destinations that work as
+              package groups and gallery albums.
             </p>
 
           </div>
@@ -485,12 +597,34 @@
           <div>
 
             <h3>
+              Tour Packages
+            </h3>
+
+            <p>
+              Add several tour packages under each
+              destination.
+            </p>
+
+          </div>
+
+        </article>
+
+
+        <article class="control-card">
+
+          <div class="control-icon">
+            04
+          </div>
+
+          <div>
+
+            <h3>
               Gallery
             </h3>
 
             <p>
-              Manage the photos used by the RHS
-              TOUR AND TRAVELS website.
+              Add destination-specific photos to your
+              website gallery.
             </p>
 
           </div>
@@ -659,6 +793,131 @@
 
 
     <!-- ===================================================
+         DESTINATION / ALBUM MANAGEMENT
+         =================================================== -->
+
+    <section
+      id="destination-management"
+      class="panel"
+    >
+
+      <div class="table-head">
+
+        <div>
+
+          <p class="eyebrow">
+            DESTINATION MANAGEMENT
+          </p>
+
+          <h2>
+            Tourist Destinations / Albums
+          </h2>
+
+          <p>
+            Create destinations such as Cox's Bazar,
+            Sreemangal and Bandarban. The same destination
+            can contain tour packages and gallery photos.
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <form id="destinationForm">
+
+        <input
+          type="hidden"
+          id="destinationEditId"
+        >
+
+
+        <label>
+          Destination ID
+
+          <input
+            id="destinationId"
+            placeholder="example: coxs-bazar"
+            required
+          >
+
+        </label>
+
+
+        <label>
+          Destination Name
+
+          <input
+            id="destinationName"
+            placeholder="Cox's Bazar"
+            required
+          >
+
+        </label>
+
+
+        <label>
+          Destination Image URL
+
+          <input
+            id="destinationImage"
+            type="url"
+            placeholder="https://..."
+          >
+
+        </label>
+
+
+        <label>
+          Description
+
+          <textarea
+            id="destinationDescription"
+            rows="4"
+            placeholder="Describe this destination..."
+          ></textarea>
+
+        </label>
+
+
+        <div>
+
+          <button
+            type="submit"
+            id="destinationSave"
+          >
+            Add Destination
+          </button>
+
+
+          <button
+            type="button"
+            id="destinationCancel"
+            class="secondary"
+          >
+            Clear
+          </button>
+
+        </div>
+
+
+        <p
+          id="destinationMessage"
+          class="message"
+        ></p>
+
+      </form>
+
+
+      <div
+        id="destinationRows"
+        class="destination-list"
+      ></div>
+
+    </section>
+
+
+    <!-- ===================================================
          PACKAGE MANAGEMENT
          =================================================== -->
 
@@ -680,7 +939,7 @@
           </h2>
 
           <p>
-            Edit your existing tour packages.
+            Add and manage packages under a destination.
           </p>
 
         </div>
@@ -701,11 +960,28 @@
 
 
           <label>
-            Package ID
+            Destination
+
+            <select
+              id="packageDestination"
+              required
+            >
+
+              <option value="">
+                Select destination
+              </option>
+
+            </select>
+
+          </label>
+
+
+          <label>
+            Package ID / Code
 
             <input
               id="packageId"
-              placeholder="example: coxs"
+              placeholder="example: coxs-day-01"
               required
             >
 
@@ -717,7 +993,7 @@
 
             <input
               id="packageName"
-              placeholder="Cox's Bazar"
+              placeholder="Cox's Bazar Day Tour"
               required
             >
 
@@ -868,6 +1144,7 @@
             <tr>
 
               <th>Package</th>
+              <th>Destination</th>
               <th>Price</th>
               <th>Category</th>
               <th>Actions</th>
@@ -881,7 +1158,7 @@
 
             <tr>
 
-              <td colspan="4">
+              <td colspan="5">
                 Loading packages…
               </td>
 
@@ -918,7 +1195,7 @@
           </h2>
 
           <p>
-            Add and delete photos used by the website.
+            Add photos inside a destination album.
           </p>
 
         </div>
@@ -932,6 +1209,23 @@
           type="hidden"
           id="galleryEditId"
         >
+
+
+        <label>
+          Destination / Album
+
+          <select
+            id="galleryDestination"
+            required
+          >
+
+            <option value="">
+              Select destination
+            </option>
+
+          </select>
+
+        </label>
 
 
         <label>
@@ -952,7 +1246,7 @@
 
           <input
             id="galleryCaption"
-            placeholder="Beautiful mountain view"
+            placeholder="Beautiful beach view"
             required
           >
 
@@ -1021,19 +1315,25 @@
      Close the 3-dot menu after selecting an item.
      ===================================================== */
 
-  const adminMenu = document.querySelector(".admin-menu");
+  const adminMenu =
+    document.querySelector(".admin-menu");
 
-  document.querySelectorAll(".admin-menu-link").forEach(function(link){
+  document
+    .querySelectorAll(".admin-menu-link")
+    .forEach(function(link){
 
-    link.addEventListener("click", function(){
+      link.addEventListener(
+        "click",
+        function(){
 
-      if(adminMenu){
-        adminMenu.removeAttribute("open");
-      }
+          if(adminMenu){
+            adminMenu.removeAttribute("open");
+          }
+
+        }
+      );
 
     });
-
-  });
 </script>
 
 </body>
