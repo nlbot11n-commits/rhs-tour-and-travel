@@ -1103,10 +1103,19 @@ export default {
           ).trim();
 
 
+        /*
+         * FIX:
+         * The booking.html page sends the customer's
+         * name using "name".
+         *
+         * We continue supporting the older names too.
+         */
+
         const customerName =
           String(
             body.customer_name ||
             body.customerName ||
+            body.name ||
             ""
           ).trim();
 
@@ -1125,10 +1134,19 @@ export default {
           ).trim();
 
 
+        /*
+         * FIX:
+         * The booking.html page sends the travel date
+         * using "date".
+         *
+         * We continue supporting the older names too.
+         */
+
         const travelDate =
           String(
             body.travel_date ||
             body.travelDate ||
+            body.date ||
             ""
           ).trim();
 
