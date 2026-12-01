@@ -25,13 +25,24 @@ const bookingForm =
 const filters =
   document.querySelectorAll("[data-filter]");
 
+const menuToggle =
+  document.getElementById("menuToggle");
+
+const nav =
+  document.getElementById("nav");
+
+const yearElement =
+  document.getElementById("year");
+
 
 // =====================================================
 // STATE
 // =====================================================
 
 let packages = [];
+
 let gallery = [];
+
 let destinations = [];
 
 let currentFilter = "all";
@@ -48,17 +59,23 @@ const translations = {
 
   en: {
 
-    allPackages: "All packages",
+    allPackages:
+      "All packages",
 
-    hillsNature: "Hills & nature",
+    hillsNature:
+      "Hills & nature",
 
-    waterBeach: "Water & beach",
+    waterBeach:
+      "Water & beach",
 
-    adventure: "Adventure",
+    adventure:
+      "Adventure",
 
-    choosePackage: "Choose a package",
+    choosePackage:
+      "Choose a package",
 
-    loading: "Loading...",
+    loading:
+      "Loading...",
 
     noPackages:
       "No packages available right now.",
@@ -68,21 +85,6 @@ const translations = {
 
     noDestinations:
       "No destinations available right now.",
-
-    destinationsTitle:
-      "Explore our destinations",
-
-    destinationsEyebrow:
-      "DISCOVER BANGLADESH",
-
-    destinationsDescription:
-      "Choose a destination and discover the tours, places and experiences waiting for you.",
-
-    viewPackages:
-      "View packages",
-
-    viewGallery:
-      "View gallery",
 
     bookNow:
       "Book now",
@@ -121,7 +123,16 @@ const translations = {
       "Please enter the number of people.",
 
     packageRequired:
-      "Please select a package."
+      "Please select a package.",
+
+    destinations:
+      "Explore destinations",
+
+    discoverDestination:
+      "Discover your next destination",
+
+    viewPackages:
+      "View packages"
 
   },
 
@@ -153,21 +164,6 @@ const translations = {
 
     noDestinations:
       "এই মুহূর্তে কোনো গন্তব্য পাওয়া যায়নি।",
-
-    destinationsTitle:
-      "আমাদের গন্তব্যসমূহ",
-
-    destinationsEyebrow:
-      "বাংলাদেশ আবিষ্কার করুন",
-
-    destinationsDescription:
-      "একটি গন্তব্য নির্বাচন করুন এবং সেখানে থাকা ট্যুর, দর্শনীয় স্থান ও অভিজ্ঞতাগুলো দেখুন।",
-
-    viewPackages:
-      "প্যাকেজ দেখুন",
-
-    viewGallery:
-      "গ্যালারি দেখুন",
 
     bookNow:
       "বুক করুন",
@@ -206,7 +202,16 @@ const translations = {
       "কতজন যাবেন তা লিখুন।",
 
     packageRequired:
-      "একটি প্যাকেজ নির্বাচন করুন।"
+      "একটি প্যাকেজ নির্বাচন করুন।",
+
+    destinations:
+      "গন্তব্যসমূহ দেখুন",
+
+    discoverDestination:
+      "আপনার পরবর্তী গন্তব্য আবিষ্কার করুন",
+
+    viewPackages:
+      "প্যাকেজ দেখুন"
 
   }
 
@@ -220,50 +225,131 @@ const translations = {
 const staticTranslations = {
 
   "Home": "হোম",
+
   "Packages": "প্যাকেজ",
+
   "Gallery": "গ্যালারি",
+
   "About": "আমাদের সম্পর্কে",
+
   "Contact": "যোগাযোগ",
-  "Book your trip": "আপনার ট্রিপ বুক করুন",
-  "Book Your Trip": "আপনার ট্রিপ বুক করুন",
-  "Explore Bangladesh": "বাংলাদেশ ঘুরে দেখুন",
-  "Travel with us": "আমাদের সাথে ভ্রমণ করুন",
-  "Travel": "ভ্রমণ",
-  "Tour": "ট্যুর",
-  "Tours": "ট্যুরসমূহ",
-  "Travel & Tours": "ট্রাভেল ও ট্যুর",
-  "Tour and Travels": "ট্যুর অ্যান্ড ট্রাভেলস",
-  "Beautiful Bangladesh": "সুন্দর বাংলাদেশ",
-  "Discover": "আবিষ্কার করুন",
-  "Explore": "ঘুরে দেখুন",
-  "Contact us": "যোগাযোগ করুন",
-  "Send enquiry": "জিজ্ঞাসা পাঠান",
-  "Send Enquiry": "জিজ্ঞাসা পাঠান",
-  "Customer Enquiries": "কাস্টমার জিজ্ঞাসা",
-  "Price": "মূল্য",
-  "Category": "ক্যাটাগরি",
-  "Description": "বিবরণ",
-  "Name": "নাম",
-  "Phone": "ফোন",
-  "Email": "ইমেইল",
-  "Date": "তারিখ",
-  "Travel date": "ভ্রমণের তারিখ",
-  "People": "জনসংখ্যা",
-  "Message": "বার্তা",
-  "Optional": "ঐচ্ছিক",
-  "Submit": "জমা দিন",
-  "Submit booking": "বুকিং জমা দিন",
-  "Book Now": "বুক করুন",
-  "Gallery": "গ্যালারি",
-  "Our Gallery": "আমাদের গ্যালারি",
-  "Follow us": "আমাদের অনুসরণ করুন",
-  "WhatsApp": "WhatsApp",
-  "Facebook": "Facebook",
-  "Bangladesh": "বাংলাদেশ",
-  "Adventure": "অ্যাডভেঞ্চার",
-  "Hills & nature": "পাহাড় ও প্রকৃতি",
-  "Water & beach": "সমুদ্র ও সৈকত",
-  "All packages": "সব প্যাকেজ"
+
+  "Book your trip":
+    "আপনার ট্রিপ বুক করুন",
+
+  "Book Your Trip":
+    "আপনার ট্রিপ বুক করুন",
+
+  "Explore Bangladesh":
+    "বাংলাদেশ ঘুরে দেখুন",
+
+  "Travel with us":
+    "আমাদের সাথে ভ্রমণ করুন",
+
+  "Travel":
+    "ভ্রমণ",
+
+  "Tour":
+    "ট্যুর",
+
+  "Tours":
+    "ট্যুরসমূহ",
+
+  "Travel & Tours":
+    "ট্রাভেল ও ট্যুর",
+
+  "Tour and Travels":
+    "ট্যুর অ্যান্ড ট্রাভেলস",
+
+  "Beautiful Bangladesh":
+    "সুন্দর বাংলাদেশ",
+
+  "Discover":
+    "আবিষ্কার করুন",
+
+  "Explore":
+    "ঘুরে দেখুন",
+
+  "Contact us":
+    "যোগাযোগ করুন",
+
+  "Send enquiry":
+    "জিজ্ঞাসা পাঠান",
+
+  "Send Enquiry":
+    "জিজ্ঞাসা পাঠান",
+
+  "Customer Enquiries":
+    "কাস্টমার জিজ্ঞাসা",
+
+  "Price":
+    "মূল্য",
+
+  "Category":
+    "ক্যাটাগরি",
+
+  "Description":
+    "বিবরণ",
+
+  "Name":
+    "নাম",
+
+  "Phone":
+    "ফোন",
+
+  "Email":
+    "ইমেইল",
+
+  "Date":
+    "তারিখ",
+
+  "Travel date":
+    "ভ্রমণের তারিখ",
+
+  "People":
+    "জনসংখ্যা",
+
+  "Message":
+    "বার্তা",
+
+  "Optional":
+    "ঐচ্ছিক",
+
+  "Submit":
+    "জমা দিন",
+
+  "Submit booking":
+    "বুকিং জমা দিন",
+
+  "Book Now":
+    "বুক করুন",
+
+  "Our Gallery":
+    "আমাদের গ্যালারি",
+
+  "Follow us":
+    "আমাদের অনুসরণ করুন",
+
+  "WhatsApp":
+    "WhatsApp",
+
+  "Facebook":
+    "Facebook",
+
+  "Bangladesh":
+    "বাংলাদেশ",
+
+  "Adventure":
+    "অ্যাডভেঞ্চার",
+
+  "Hills & nature":
+    "পাহাড় ও প্রকৃতি",
+
+  "Water & beach":
+    "সমুদ্র ও সৈকত",
+
+  "All packages":
+    "সব প্যাকেজ"
 
 };
 
@@ -275,11 +361,31 @@ const staticTranslations = {
 function escapeHTML(value) {
 
   return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+
+    .replace(
+      /</g,
+      "&lt;"
+    )
+
+    .replace(
+      />/g,
+      "&gt;"
+    )
+
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+
+    .replace(
+      /'/g,
+      "&#039;"
+    );
 
 }
 
@@ -305,10 +411,13 @@ function setLanguage(language) {
     language !== "en" &&
     language !== "bn"
   ) {
+
     language = "en";
+
   }
 
-  currentLanguage = language;
+  currentLanguage =
+    language;
 
   localStorage.setItem(
     "rhsLanguage",
@@ -337,18 +446,29 @@ function updateLanguage() {
       "[data-en][data-bn]"
     );
 
-  elements.forEach(function (element) {
+  elements.forEach(
+    function (element) {
 
-    const text =
-      currentLanguage === "bn"
-        ? element.getAttribute("data-bn")
-        : element.getAttribute("data-en");
+      const text =
+        currentLanguage === "bn"
 
-    if (text !== null) {
-      element.textContent = text;
+          ? element.getAttribute(
+              "data-bn"
+            )
+
+          : element.getAttribute(
+              "data-en"
+            );
+
+      if (text !== null) {
+
+        element.textContent =
+          text;
+
+      }
+
     }
-
-  });
+  );
 
   translateStaticText();
 
@@ -357,8 +477,12 @@ function updateLanguage() {
 
 function translateStaticText() {
 
-  if (currentLanguage !== "bn") {
+  if (
+    currentLanguage !== "bn"
+  ) {
+
     return;
+
   }
 
   const walker =
@@ -369,32 +493,42 @@ function translateStaticText() {
 
   const nodes = [];
 
-  while (walker.nextNode()) {
-    nodes.push(walker.currentNode);
+  while (
+    walker.nextNode()
+  ) {
+
+    nodes.push(
+      walker.currentNode
+    );
+
   }
 
-  nodes.forEach(function (node) {
+  nodes.forEach(
+    function (node) {
 
-    const text =
-      node.nodeValue.trim();
+      const text =
+        node.nodeValue.trim();
 
-    if (!text) {
-      return;
+      if (!text) {
+
+        return;
+
+      }
+
+      if (
+        staticTranslations[text]
+      ) {
+
+        node.nodeValue =
+          node.nodeValue.replace(
+            text,
+            staticTranslations[text]
+          );
+
+      }
+
     }
-
-    if (
-      staticTranslations[text]
-    ) {
-
-      node.nodeValue =
-        node.nodeValue.replace(
-          text,
-          staticTranslations[text]
-        );
-
-    }
-
-  });
+  );
 
 }
 
@@ -410,48 +544,26 @@ function createLanguageSwitcher() {
       "rhsLanguageSwitcher"
     )
   ) {
+
     return;
+
   }
 
   const wrapper =
-    document.createElement("div");
+    document.createElement(
+      "div"
+    );
 
   wrapper.id =
     "rhsLanguageSwitcher";
 
-  wrapper.style.position =
-    "fixed";
-
-  wrapper.style.right =
-    "18px";
-
-  wrapper.style.bottom =
-    "18px";
-
-  wrapper.style.zIndex =
-    "99999";
-
-  wrapper.style.display =
-    "flex";
-
-  wrapper.style.gap =
-    "5px";
-
-  wrapper.style.padding =
-    "5px";
-
-  wrapper.style.borderRadius =
-    "999px";
-
-  wrapper.style.background =
-    "rgba(255,255,255,.95)";
-
-  wrapper.style.boxShadow =
-    "0 5px 20px rgba(0,0,0,.15)";
-
+  wrapper.className =
+    "language-switcher";
 
   const enButton =
-    document.createElement("button");
+    document.createElement(
+      "button"
+    );
 
   enButton.type =
     "button";
@@ -462,12 +574,10 @@ function createLanguageSwitcher() {
   enButton.id =
     "rhsLangEN";
 
-  enButton.style.cursor =
-    "pointer";
-
-
   const bnButton =
-    document.createElement("button");
+    document.createElement(
+      "button"
+    );
 
   bnButton.type =
     "button";
@@ -478,30 +588,35 @@ function createLanguageSwitcher() {
   bnButton.id =
     "rhsLangBN";
 
-  bnButton.style.cursor =
-    "pointer";
-
-
   enButton.addEventListener(
     "click",
     function () {
+
       setLanguage("en");
+
     }
   );
-
 
   bnButton.addEventListener(
     "click",
     function () {
+
       setLanguage("bn");
+
     }
   );
 
+  wrapper.appendChild(
+    enButton
+  );
 
-  wrapper.appendChild(enButton);
-  wrapper.appendChild(bnButton);
+  wrapper.appendChild(
+    bnButton
+  );
 
-  document.body.appendChild(wrapper);
+  document.body.appendChild(
+    wrapper
+  );
 
 }
 
@@ -518,19 +633,114 @@ function updateLanguageSwitcher() {
       "rhsLangBN"
     );
 
-  if (!enButton || !bnButton) {
+  if (
+    !enButton ||
+    !bnButton
+  ) {
+
     return;
+
   }
 
-  enButton.style.fontWeight =
+  enButton.classList.toggle(
+    "active",
     currentLanguage === "en"
-      ? "700"
-      : "400";
+  );
 
-  bnButton.style.fontWeight =
+  bnButton.classList.toggle(
+    "active",
     currentLanguage === "bn"
-      ? "700"
-      : "400";
+  );
+
+}
+
+
+// =====================================================
+// MOBILE MENU
+// =====================================================
+
+function setupMobileMenu() {
+
+  if (
+    !menuToggle ||
+    !nav
+  ) {
+
+    return;
+
+  }
+
+  menuToggle.addEventListener(
+    "click",
+    function () {
+
+      nav.classList.toggle(
+        "open"
+      );
+
+      const isOpen =
+        nav.classList.contains(
+          "open"
+        );
+
+      menuToggle.setAttribute(
+        "aria-expanded",
+        String(isOpen)
+      );
+
+    }
+  );
+
+
+  const navLinks =
+    nav.querySelectorAll(
+      "a"
+    );
+
+  navLinks.forEach(
+    function (link) {
+
+      link.addEventListener(
+        "click",
+        function () {
+
+          nav.classList.remove(
+            "open"
+          );
+
+          menuToggle.setAttribute(
+            "aria-expanded",
+            "false"
+          );
+
+        }
+      );
+
+    }
+  );
+
+
+  window.addEventListener(
+    "resize",
+    function () {
+
+      if (
+        window.innerWidth > 800
+      ) {
+
+        nav.classList.remove(
+          "open"
+        );
+
+        menuToggle.setAttribute(
+          "aria-expanded",
+          "false"
+        );
+
+      }
+
+    }
+  );
 
 }
 
@@ -546,18 +756,40 @@ function setupFacebookLinks() {
       'a[href*="facebook.com"]'
     );
 
-  links.forEach(function (link) {
+  links.forEach(
+    function (link) {
 
-    link.href =
-      RHS_FACEBOOK_URL;
+      link.href =
+        RHS_FACEBOOK_URL;
 
-    link.target =
-      "_blank";
+      link.target =
+        "_blank";
 
-    link.rel =
-      "noopener noreferrer";
+      link.rel =
+        "noopener noreferrer";
 
-  });
+    }
+  );
+
+}
+
+
+// =====================================================
+// FOOTER YEAR
+// =====================================================
+
+function setupFooterYear() {
+
+  if (
+    !yearElement
+  ) {
+
+    return;
+
+  }
+
+  yearElement.textContent =
+    new Date().getFullYear();
 
 }
 
@@ -577,7 +809,9 @@ function setupDateField() {
     );
 
   if (!dateInput) {
+
     return;
+
   }
 
   const today =
@@ -589,12 +823,18 @@ function setupDateField() {
   const month =
     String(
       today.getMonth() + 1
-    ).padStart(2, "0");
+    ).padStart(
+      2,
+      "0"
+    );
 
   const day =
     String(
       today.getDate()
-    ).padStart(2, "0");
+    ).padStart(
+      2,
+      "0"
+    );
 
   dateInput.min =
     `${year}-${month}-${day}`;
@@ -614,15 +854,21 @@ function setupPeopleField() {
     );
 
   if (!peopleInput) {
+
     return;
+
   }
 
   peopleInput.min =
     "1";
 
-  if (!peopleInput.value) {
+  if (
+    !peopleInput.value
+  ) {
+
     peopleInput.value =
       "1";
+
   }
 
 }
@@ -640,7 +886,9 @@ function formatMoney(value) {
   if (
     !Number.isFinite(number)
   ) {
+
     return "";
+
   }
 
   return new Intl.NumberFormat(
@@ -651,33 +899,111 @@ function formatMoney(value) {
 
 
 // =====================================================
-// DESTINATION HELPERS
+// PACKAGE HELPERS
 // =====================================================
 
-function destinationName(destination) {
+function packageName(pkg) {
+
+  return (
+    pkg?.name ||
+    "Tour Package"
+  );
+
+}
+
+
+function packageCategory(pkg) {
+
+  return String(
+    pkg?.category ||
+    ""
+  ).toLowerCase();
+
+}
+
+
+function packageDescription(pkg) {
+
+  return (
+    pkg?.description ||
+    ""
+  );
+
+}
+
+
+function packageTag(pkg) {
+
+  return (
+    pkg?.tag ||
+    ""
+  );
+
+}
+
+
+function packagePrice(pkg) {
+
+  const value =
+    Number(
+      pkg?.price
+    );
+
+  if (
+    !Number.isFinite(value)
+  ) {
+
+    return 0;
+
+  }
+
+  return value;
+
+}
+
+
+function packageDestinationId(pkg) {
+
+  return (
+    pkg?.destination_id ??
+    pkg?.destinationId ??
+    ""
+  );
+
+}
+
+
+function getDestinationById(
+  id
+) {
+
+  return destinations.find(
+    function (destination) {
+
+      return (
+        String(
+          destination.id
+        ) ===
+        String(id)
+      );
+
+    }
+  );
+
+}
+
+
+function destinationName(
+  destinationId
+) {
+
+  const destination =
+    getDestinationById(
+      destinationId
+    );
 
   return (
     destination?.name ||
-    "Destination"
-  );
-
-}
-
-
-function destinationDescription(destination) {
-
-  return (
-    destination?.description ||
-    ""
-  );
-
-}
-
-
-function destinationImage(destination) {
-
-  return (
-    destination?.image ||
     ""
   );
 
@@ -685,7 +1011,55 @@ function destinationImage(destination) {
 
 
 // =====================================================
-// CREATE DESTINATION SECTION
+// FILTER
+// =====================================================
+
+function setupPackageFilters() {
+
+  if (!filters.length) {
+
+    return;
+
+  }
+
+  filters.forEach(
+    function (button) {
+
+      button.addEventListener(
+        "click",
+        function () {
+
+          currentFilter =
+            button.dataset.filter ||
+            "all";
+
+          filters.forEach(
+            function (item) {
+
+              item.classList.remove(
+                "active"
+              );
+
+            }
+          );
+
+          button.classList.add(
+            "active"
+          );
+
+          renderPackages();
+
+        }
+      );
+
+    }
+  );
+
+}
+
+
+// =====================================================
+// DESTINATION SECTION
 // =====================================================
 
 function createDestinationSection() {
@@ -695,109 +1069,77 @@ function createDestinationSection() {
       "rhsDestinationsSection"
     )
   ) {
-    return;
-  }
 
+    return document.getElementById(
+      "rhsDestinationsSection"
+    );
+
+  }
 
   const packageSection =
     document.querySelector(
       ".packages-section"
     );
 
-
   if (!packageSection) {
-    return;
+
+    return null;
+
   }
 
-
   const section =
-    document.createElement("section");
-
-  section.className =
-    "section destinations-section";
+    document.createElement(
+      "section"
+    );
 
   section.id =
     "rhsDestinationsSection";
 
-
-  const head =
-    document.createElement("div");
-
-  head.className =
-    "section-head";
+  section.className =
+    "section rhs-destinations-section";
 
 
-  const content =
-    document.createElement("div");
+  section.innerHTML = `
 
+    <div class="section-head">
 
-  const eyebrow =
-    document.createElement("div");
+      <div>
 
-  eyebrow.className =
-    "eyebrow";
+        <div class="eyebrow">
+          DESTINATIONS
+        </div>
 
-  eyebrow.textContent =
-    t("destinationsEyebrow");
+        <h2>
+          ${escapeHTML(
+            t("destinations")
+          )}
+        </h2>
 
+        <p>
+          ${escapeHTML(
+            t("discoverDestination")
+          )}
+        </p>
 
-  const title =
-    document.createElement("h2");
+      </div>
 
-  title.innerHTML =
-    `${escapeHTML(
-      t("destinationsTitle")
-    )} <em>with RHS</em>`;
+    </div>
 
+    <div
+      class="package-grid"
+      id="rhsDestinationGrid"
+    ></div>
 
-  const description =
-    document.createElement("p");
-
-  description.textContent =
-    t("destinationsDescription");
-
-
-  content.appendChild(
-    eyebrow
-  );
-
-  content.appendChild(
-    title
-  );
-
-  content.appendChild(
-    description
-  );
-
-
-  head.appendChild(
-    content
-  );
-
-
-  const grid =
-    document.createElement("div");
-
-  grid.id =
-    "destinationGrid";
-
-  grid.className =
-    "destination-grid";
-
-
-  section.appendChild(
-    head
-  );
-
-  section.appendChild(
-    grid
-  );
+  `;
 
 
   packageSection.parentNode.insertBefore(
     section,
     packageSection
   );
+
+
+  return section;
 
 }
 
@@ -808,26 +1150,6 @@ function createDestinationSection() {
 
 async function loadDestinations() {
 
-  createDestinationSection();
-
-
-  const container =
-    document.getElementById(
-      "destinationGrid"
-    );
-
-
-  if (!container) {
-    return;
-  }
-
-
-  container.innerHTML =
-    `<p>${escapeHTML(
-      t("loading")
-    )}</p>`;
-
-
   try {
 
     const response =
@@ -835,16 +1157,21 @@ async function loadDestinations() {
         "/api/destinations",
         {
           method: "GET",
+
           headers: {
             "Accept":
               "application/json"
           },
-          cache: "no-store"
+
+          cache:
+            "no-store"
         }
       );
 
 
-    if (!response.ok) {
+    if (
+      !response.ok
+    ) {
 
       throw new Error(
         "Could not load destinations."
@@ -876,6 +1203,14 @@ async function loadDestinations() {
 
     renderDestinations();
 
+
+    /*
+     * Destination data is also needed
+     * when packages are rendered.
+     */
+
+    renderPackages();
+
   } catch (error) {
 
     console.error(
@@ -898,34 +1233,50 @@ async function loadDestinations() {
 
 function renderDestinations() {
 
-  createDestinationSection();
+  const section =
+    createDestinationSection();
+
+  if (!section) {
+
+    return;
+
+  }
 
 
-  const container =
+  const destinationGrid =
     document.getElementById(
-      "destinationGrid"
+      "rhsDestinationGrid"
     );
 
+  if (
+    !destinationGrid
+  ) {
 
-  if (!container) {
     return;
+
   }
 
 
-  container.innerHTML =
+  if (
+    !destinations.length
+  ) {
+
+    destinationGrid.innerHTML =
+      `
+        <p class="empty-state">
+          ${escapeHTML(
+            t("noDestinations")
+          )}
+        </p>
+      `;
+
+    return;
+
+  }
+
+
+  destinationGrid.innerHTML =
     "";
-
-
-  if (!destinations.length) {
-
-    container.innerHTML =
-      `<p>${escapeHTML(
-        t("noDestinations")
-      )}</p>`;
-
-    return;
-
-  }
 
 
   destinations.forEach(
@@ -937,29 +1288,36 @@ function renderDestinations() {
         );
 
       card.className =
-        "destination-card";
+        "package-card";
 
 
-      const image =
-        document.createElement(
-          "img"
+      if (
+        destination.image
+      ) {
+
+        const image =
+          document.createElement(
+            "img"
+          );
+
+        image.className =
+          "package-image";
+
+        image.loading =
+          "lazy";
+
+        image.alt =
+          destination.name ||
+          "Destination";
+
+        image.src =
+          destination.image;
+
+        card.appendChild(
+          image
         );
 
-      image.className =
-        "destination-image";
-
-      image.loading =
-        "lazy";
-
-      image.alt =
-        destinationName(
-          destination
-        );
-
-      image.src =
-        destinationImage(
-          destination
-        );
+      }
 
 
       const body =
@@ -968,7 +1326,7 @@ function renderDestinations() {
         );
 
       body.className =
-        "destination-body";
+        "package-body";
 
 
       const title =
@@ -977,9 +1335,8 @@ function renderDestinations() {
         );
 
       title.textContent =
-        destinationName(
-          destination
-        );
+        destination.name ||
+        "Destination";
 
 
       const description =
@@ -988,65 +1345,46 @@ function renderDestinations() {
         );
 
       description.className =
-        "destination-description";
+        "package-description";
 
       description.textContent =
-        destinationDescription(
-          destination
-        );
+        destination.description ||
+        "";
 
 
-      const actions =
+      const footer =
         document.createElement(
           "div"
         );
 
-      actions.className =
-        "destination-actions";
+      footer.className =
+        "package-footer";
 
 
-      const packagesLink =
+      const button =
         document.createElement(
-          "a"
+          "button"
         );
 
-      packagesLink.className =
-        "destination-link";
+      button.type =
+        "button";
 
-      packagesLink.href =
-        `packages.html?destination=${encodeURIComponent(
-          destination.id
-        )}`;
+      button.className =
+        "package-book-button";
 
-      packagesLink.textContent =
-        t("viewPackages") +
-        " →";
+      button.textContent =
+        t("viewPackages");
 
 
-      const galleryLink =
-        document.createElement(
-          "a"
-        );
+      button.addEventListener(
+        "click",
+        function () {
 
-      galleryLink.className =
-        "destination-link";
+          showDestinationPackages(
+            destination.id
+          );
 
-      galleryLink.href =
-        `gallery.html?destination=${encodeURIComponent(
-          destination.id
-        )}`;
-
-      galleryLink.textContent =
-        t("viewGallery") +
-        " →";
-
-
-      actions.appendChild(
-        packagesLink
-      );
-
-      actions.appendChild(
-        galleryLink
+        }
       );
 
 
@@ -1055,9 +1393,7 @@ function renderDestinations() {
       );
 
       if (
-        destinationDescription(
-          destination
-        )
+        destination.description
       ) {
 
         body.appendChild(
@@ -1066,21 +1402,20 @@ function renderDestinations() {
 
       }
 
-      body.appendChild(
-        actions
+
+      footer.appendChild(
+        button
       );
 
-
-      card.appendChild(
-        image
+      body.appendChild(
+        footer
       );
 
       card.appendChild(
         body
       );
 
-
-      container.appendChild(
+      destinationGrid.appendChild(
         card
       );
 
@@ -1091,103 +1426,103 @@ function renderDestinations() {
 
 
 // =====================================================
-// PACKAGE HELPERS
+// SHOW DESTINATION PACKAGES
 // =====================================================
 
-function packageName(pkg) {
+function showDestinationPackages(
+  destinationId
+) {
 
-  return (
-    pkg.name ||
-    "Tour Package"
-  );
+  if (!destinationId) {
 
-}
+    return;
 
-
-function packageCategory(pkg) {
-
-  return String(
-    pkg.category ||
-    ""
-  ).toLowerCase();
-
-}
+  }
 
 
-function packageDescription(pkg) {
-
-  return (
-    pkg.description ||
-    ""
-  );
-
-}
+  const destination =
+    getDestinationById(
+      destinationId
+    );
 
 
-function packageTag(pkg) {
+  const packageSection =
+    document.querySelector(
+      ".packages-section"
+    );
 
-  return (
-    pkg.tag ||
-    ""
-  );
-
-}
-
-
-function packagePrice(pkg) {
-
-  const value =
-    Number(pkg.price);
 
   if (
-    !Number.isFinite(value)
+    !packageSection
   ) {
-    return 0;
-  }
 
-  return value;
-
-}
-
-
-// =====================================================
-// FILTER
-// =====================================================
-
-function setupPackageFilters() {
-
-  if (!filters.length) {
     return;
+
   }
 
-  filters.forEach(function (button) {
 
-    button.addEventListener(
-      "click",
-      function () {
+  /*
+   * Show all packages belonging
+   * to this destination.
+   */
 
-        currentFilter =
-          button.dataset.filter ||
-          "all";
+  currentFilter =
+    `destination:${destinationId}`;
 
-        filters.forEach(
-          function (item) {
-            item.classList.remove(
-              "active"
-            );
-          }
-        );
 
-        button.classList.add(
+  if (filters.length) {
+
+    filters.forEach(
+      function (button) {
+
+        button.classList.remove(
           "active"
         );
-
-        renderPackages();
 
       }
     );
 
-  });
+  }
+
+
+  renderPackages();
+
+
+  packageSection.scrollIntoView(
+    {
+      behavior: "smooth",
+      block: "start"
+    }
+  );
+
+
+  /*
+   * Add a temporary heading
+   * above the package grid.
+   */
+
+  const sectionHead =
+    packageSection.querySelector(
+      ".section-head h2"
+    );
+
+
+  if (
+    sectionHead
+  ) {
+
+    if (
+      destination?.name
+    ) {
+
+      sectionHead.innerHTML =
+        `Packages for <em>${escapeHTML(
+          destination.name
+        )}</em>`;
+
+    }
+
+  }
 
 }
 
@@ -1199,13 +1534,17 @@ function setupPackageFilters() {
 async function loadPackages() {
 
   if (!grid) {
+
     return;
+
   }
 
+
   grid.innerHTML =
-    `<p>${escapeHTML(
+    `<p class="loading">${escapeHTML(
       t("loading")
     )}</p>`;
+
 
   try {
 
@@ -1214,16 +1553,21 @@ async function loadPackages() {
         "/api/packages",
         {
           method: "GET",
+
           headers: {
             "Accept":
               "application/json"
           },
-          cache: "no-store"
+
+          cache:
+            "no-store"
         }
       );
 
 
-    if (!response.ok) {
+    if (
+      !response.ok
+    ) {
 
       throw new Error(
         "Could not load packages."
@@ -1264,12 +1608,18 @@ async function loadPackages() {
       error
     );
 
+
     packages = [];
 
+
     grid.innerHTML =
-      `<p>${escapeHTML(
-        t("noPackages")
-      )}</p>`;
+      `
+        <p class="empty-state">
+          ${escapeHTML(
+            t("noPackages")
+          )}
+        </p>
+      `;
 
   }
 
@@ -1283,7 +1633,9 @@ async function loadPackages() {
 function renderPackages() {
 
   if (!grid) {
+
     return;
+
   }
 
 
@@ -1295,34 +1647,80 @@ function renderPackages() {
     currentFilter !== "all"
   ) {
 
-    visiblePackages =
-      visiblePackages.filter(
-        function (pkg) {
+    if (
+      String(
+        currentFilter
+      ).startsWith(
+        "destination:"
+      )
+    ) {
 
-          return (
-            packageCategory(pkg) ===
-            currentFilter
-          );
+      const destinationId =
+        String(
+          currentFilter
+        ).replace(
+          "destination:",
+          ""
+        );
 
-        }
-      );
+
+      visiblePackages =
+        visiblePackages.filter(
+          function (pkg) {
+
+            return (
+              String(
+                packageDestinationId(
+                  pkg
+                )
+              ) ===
+              String(
+                destinationId
+              )
+            );
+
+          }
+        );
+
+    } else {
+
+      visiblePackages =
+        visiblePackages.filter(
+          function (pkg) {
+
+            return (
+              packageCategory(pkg) ===
+              currentFilter
+            );
+
+          }
+        );
+
+    }
 
   }
 
 
-  if (!visiblePackages.length) {
+  if (
+    !visiblePackages.length
+  ) {
 
     grid.innerHTML =
-      `<p>${escapeHTML(
-        t("noPackages")
-      )}</p>`;
+      `
+        <p class="empty-state">
+          ${escapeHTML(
+            t("noPackages")
+          )}
+        </p>
+      `;
 
     return;
 
   }
 
 
-  grid.innerHTML = "";
+  grid.innerHTML =
+    "";
 
 
   visiblePackages.forEach(
@@ -1367,6 +1765,7 @@ function renderPackages() {
       const tag =
         packageTag(pkg);
 
+
       if (tag) {
 
         const tagElement =
@@ -1382,6 +1781,38 @@ function renderPackages() {
 
         body.appendChild(
           tagElement
+        );
+
+      }
+
+
+      const destinationId =
+        packageDestinationId(
+          pkg
+        );
+
+
+      const destination =
+        destinationName(
+          destinationId
+        );
+
+
+      if (destination) {
+
+        const destinationElement =
+          document.createElement(
+            "span"
+          );
+
+        destinationElement.className =
+          "package-tag";
+
+        destinationElement.textContent =
+          destination;
+
+        body.appendChild(
+          destinationElement
         );
 
       }
@@ -1442,10 +1873,14 @@ function renderPackages() {
         packagePrice(pkg);
 
 
-      if (priceValue > 0) {
+      if (
+        priceValue > 0
+      ) {
 
         price.textContent =
-          `${pkg.price_label || t("from")} ৳${formatMoney(priceValue)}`;
+          `${pkg.price_label || t("from")} ৳${formatMoney(
+            priceValue
+          )}`;
 
       } else {
 
@@ -1495,13 +1930,27 @@ function renderPackages() {
         title
       );
 
-      body.appendChild(
-        category
-      );
+      if (
+        packageCategory(pkg)
+      ) {
 
-      body.appendChild(
-        description
-      );
+        body.appendChild(
+          category
+        );
+
+      }
+
+
+      if (
+        packageDescription(pkg)
+      ) {
+
+        body.appendChild(
+          description
+        );
+
+      }
+
 
       body.appendChild(
         footer
@@ -1534,11 +1983,15 @@ function renderPackages() {
 function selectPackage(id) {
 
   if (!select) {
+
     return;
+
   }
+
 
   select.value =
     id;
+
 
   if (
     bookingForm
@@ -1563,7 +2016,9 @@ function selectPackage(id) {
 function populatePackageSelect() {
 
   if (!select) {
+
     return;
+
   }
 
 
@@ -1586,9 +2041,6 @@ function populatePackageSelect() {
   firstOption.textContent =
     t("choosePackage");
 
-  firstOption.disabled =
-    false;
-
   firstOption.selected =
     true;
 
@@ -1606,11 +2058,25 @@ function populatePackageSelect() {
           "option"
         );
 
+
       option.value =
         pkg.id;
 
+
+      const destination =
+        destinationName(
+          packageDestinationId(
+            pkg
+          )
+        );
+
+
       option.textContent =
         `${packageName(pkg)}${
+          destination
+            ? ` — ${destination}`
+            : ""
+        }${
           packagePrice(pkg) > 0
             ? ` — ৳${formatMoney(
                 packagePrice(pkg)
@@ -1631,7 +2097,12 @@ function populatePackageSelect() {
     oldValue &&
     packages.some(
       function (pkg) {
-        return pkg.id === oldValue;
+
+        return (
+          String(pkg.id) ===
+          String(oldValue)
+        );
+
       }
     )
   ) {
@@ -1651,9 +2122,13 @@ function populatePackageSelect() {
 function getGalleryContainer() {
 
   const ids = [
+
     "galleryGrid",
+
     "galleryRows",
+
     "photoGallery"
+
   ];
 
 
@@ -1669,16 +2144,22 @@ function getGalleryContainer() {
       );
 
     if (element) {
+
       return element;
+
     }
 
   }
 
 
   const classes = [
+
     ".gallery-grid",
+
     ".gallery-items",
+
     ".gallery-list"
+
   ];
 
 
@@ -1694,7 +2175,9 @@ function getGalleryContainer() {
       );
 
     if (element) {
+
       return element;
+
     }
 
   }
@@ -1718,19 +2201,26 @@ async function loadGallery() {
         "/api/gallery",
         {
           method: "GET",
+
           headers: {
             "Accept":
               "application/json"
           },
-          cache: "no-store"
+
+          cache:
+            "no-store"
         }
       );
 
 
-    if (!response.ok) {
+    if (
+      !response.ok
+    ) {
+
       throw new Error(
         "Could not load gallery."
       );
+
     }
 
 
@@ -1755,6 +2245,7 @@ async function loadGallery() {
       error
     );
 
+
     gallery = [];
 
     renderGallery();
@@ -1775,24 +2266,31 @@ function renderGallery() {
 
 
   if (!container) {
+
     return;
+
+  }
+
+
+  /*
+   * The homepage currently has
+   * four static gallery blocks.
+   *
+   * We only replace them when
+   * database gallery data exists.
+   */
+
+  if (
+    !gallery.length
+  ) {
+
+    return;
+
   }
 
 
   container.innerHTML =
     "";
-
-
-  if (!gallery.length) {
-
-    container.innerHTML =
-      `<p>${escapeHTML(
-        t("noGallery")
-      )}</p>`;
-
-    return;
-
-  }
 
 
   gallery.forEach(
@@ -1812,10 +2310,12 @@ function renderGallery() {
           "img"
         );
 
+
       image.src =
         item.image_url ||
         item.image ||
         "";
+
 
       image.alt =
         item.title ||
@@ -1848,6 +2348,7 @@ function renderGallery() {
         figcaption.textContent =
           caption;
 
+
         wrapper.appendChild(
           figcaption
         );
@@ -1874,7 +2375,9 @@ function getFormValue(
 ) {
 
   if (!bookingForm) {
+
     return "";
+
   }
 
 
@@ -1892,6 +2395,37 @@ function getFormValue(
 
 
 // =====================================================
+// GET BOOKING METHOD
+// =====================================================
+
+function getBookingMethod(
+  event
+) {
+
+  const submitter =
+    event.submitter;
+
+
+  if (
+    submitter &&
+    submitter.name ===
+      "bookingMethod"
+  ) {
+
+    return (
+      submitter.value ||
+      ""
+    );
+
+  }
+
+
+  return "payment";
+
+}
+
+
+// =====================================================
 // BOOKING SUBMIT
 // =====================================================
 
@@ -1903,43 +2437,64 @@ async function handleBookingSubmit(
 
 
   if (!bookingForm) {
+
     return;
+
   }
 
 
-  const submitButton =
-    event.submitter ||
-    bookingForm.querySelector(
+  const submitButtons =
+    bookingForm.querySelectorAll(
       'button[type="submit"]'
     );
 
 
   const packageId =
-    getFormValue("package");
+    getFormValue(
+      "package"
+    );
 
 
   const customerName =
-    getFormValue("name");
+    getFormValue(
+      "name"
+    );
 
 
   const phone =
-    getFormValue("phone");
+    getFormValue(
+      "phone"
+    );
 
 
   const travelDate =
-    getFormValue("date");
+    getFormValue(
+      "date"
+    );
 
 
   const people =
-    getFormValue("people");
+    getFormValue(
+      "people"
+    );
 
 
   const email =
-    getFormValue("email");
+    getFormValue(
+      "email"
+    );
 
 
   const message =
-    getFormValue("message");
+    getFormValue(
+      "message"
+    );
+
+
+  const bookingMethod =
+    getBookingMethod(
+      event
+    );
 
 
   if (!packageId) {
@@ -2003,9 +2558,12 @@ async function handleBookingSubmit(
   const selectedPackage =
     packages.find(
       function (pkg) {
+
         return (
-          pkg.id === packageId
+          String(pkg.id) ===
+          String(packageId)
         );
+
       }
     );
 
@@ -2021,21 +2579,14 @@ async function handleBookingSubmit(
   }
 
 
-  const oldText =
-    submitButton
-      ? submitButton.textContent
-      : "";
+  submitButtons.forEach(
+    function (button) {
 
+      button.disabled =
+        true;
 
-  if (submitButton) {
-
-    submitButton.disabled =
-      true;
-
-    submitButton.textContent =
-      t("submitting");
-
-  }
+    }
+  );
 
 
   try {
@@ -2044,14 +2595,17 @@ async function handleBookingSubmit(
       await fetch(
         "/api/bookings",
         {
+
           method: "POST",
 
           headers: {
+
             "content-type":
               "application/json",
 
             "accept":
               "application/json"
+
           },
 
           body:
@@ -2091,11 +2645,16 @@ async function handleBookingSubmit(
 
     let data = {};
 
+
     try {
+
       data =
         await response.json();
+
     } catch {
+
       data = {};
+
     }
 
 
@@ -2127,31 +2686,74 @@ async function handleBookingSubmit(
 
 
     /*
-     * If the package has a price,
-     * continue to the payment page.
+     * WhatsApp booking
+     *
+     * This is now based on the
+     * actual button clicked.
      */
 
-    const price =
-      packagePrice(
-        selectedPackage
+    if (
+      bookingMethod ===
+      "whatsapp"
+    ) {
+
+      const whatsappMessage =
+        [
+
+          "RHS TOUR AND TRAVELS - NEW BOOKING",
+
+          "",
+
+          `Booking ID: ${bookingId}`,
+
+          `Package: ${packageName(
+            selectedPackage
+          )}`,
+
+          `Name: ${customerName}`,
+
+          `Phone: ${phone}`,
+
+          `Travel Date: ${travelDate}`,
+
+          `People: ${people}`,
+
+          email
+            ? `Email: ${email}`
+            : "",
+
+          message
+            ? `Message: ${message}`
+            : ""
+
+        ]
+
+          .filter(Boolean)
+
+          .join("\n");
+
+
+      const whatsappURL =
+        `https://wa.me/${RHS_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+          whatsappMessage
+        )}`;
+
+
+      alert(
+        t("bookingSuccess") +
+        `\n\nBooking ID: ${bookingId}`
       );
 
 
-    if (price > 0) {
-
-      const params =
-        new URLSearchParams();
-
-
-      params.set(
-        "booking_id",
-        bookingId
+      window.open(
+        whatsappURL,
+        "_blank"
       );
 
 
-      window.location.href =
-        `/payment.html?${params.toString()}`;
+      bookingForm.reset();
 
+      setupPeopleField();
 
       return;
 
@@ -2159,52 +2761,25 @@ async function handleBookingSubmit(
 
 
     /*
-     * Free / contact packages:
-     * open WhatsApp after booking.
+     * Online payment
+     *
+     * Always send the customer
+     * to the payment page.
      */
 
-    const whatsappMessage =
-      [
-        "RHS TOUR AND TRAVELS - NEW BOOKING",
-        "",
-        `Booking ID: ${bookingId}`,
-        `Package: ${packageName(selectedPackage)}`,
-        `Name: ${customerName}`,
-        `Phone: ${phone}`,
-        `Travel Date: ${travelDate}`,
-        `People: ${people}`,
-        email
-          ? `Email: ${email}`
-          : "",
-        message
-          ? `Message: ${message}`
-          : ""
-      ]
-        .filter(Boolean)
-        .join("\n");
+    const params =
+      new URLSearchParams();
 
 
-    const whatsappURL =
-      `https://wa.me/${RHS_WHATSAPP_NUMBER}?text=${encodeURIComponent(
-        whatsappMessage
-      )}`;
-
-
-    alert(
-      t("bookingSuccess") +
-      `\n\nBooking ID: ${bookingId}`
+    params.set(
+      "booking_id",
+      bookingId
     );
 
 
-    window.open(
-      whatsappURL,
-      "_blank"
-    );
+    window.location.href =
+      `/payment.html?${params.toString()}`;
 
-
-    bookingForm.reset();
-
-    setupPeopleField();
 
   } catch (error) {
 
@@ -2219,18 +2794,17 @@ async function handleBookingSubmit(
       t("bookingFailed")
     );
 
+
   } finally {
 
-    if (submitButton) {
+    submitButtons.forEach(
+      function (button) {
 
-      submitButton.disabled =
-        false;
+        button.disabled =
+          false;
 
-      submitButton.textContent =
-        oldText ||
-        t("submit");
-
-    }
+      }
+    );
 
   }
 
@@ -2244,7 +2818,9 @@ async function handleBookingSubmit(
 function setupBookingForm() {
 
   if (!bookingForm) {
+
     return;
+
   }
 
 
@@ -2264,7 +2840,11 @@ async function initRHS() {
 
   createLanguageSwitcher();
 
+  setupMobileMenu();
+
   setupFacebookLinks();
+
+  setupFooterYear();
 
   setupDateField();
 
@@ -2280,9 +2860,13 @@ async function initRHS() {
 
 
   await Promise.allSettled([
+
     loadDestinations(),
+
     loadPackages(),
+
     loadGallery()
+
   ]);
 
 }
