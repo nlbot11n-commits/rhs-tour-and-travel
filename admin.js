@@ -485,15 +485,11 @@ async function loadBookings() {
       // PAYMENT METHOD
       // -------------------------------------------------
 
-      const paymentMethod =
-        document.createElement("td");
-
-      paymentMethod.textContent =
-        booking.payment_method ||
-        "Not submitted";
-
       tr.appendChild(
-        paymentMethod
+        cell(
+          booking.payment_method ||
+          "Not submitted"
+        )
       );
 
 
@@ -1238,11 +1234,17 @@ async function loadPackages() {
     return;
   }
 
+
   packages.forEach(
     function (p) {
 
       const tr =
         document.createElement("tr");
+
+
+      // -------------------------------------------------
+      // PACKAGE NAME
+      // -------------------------------------------------
 
       tr.appendChild(
         cell(
@@ -1251,6 +1253,11 @@ async function loadPackages() {
         )
       );
 
+
+      // -------------------------------------------------
+      // PRICE
+      // -------------------------------------------------
+
       tr.appendChild(
         cell(
           formatPrice(
@@ -1258,6 +1265,11 @@ async function loadPackages() {
           )
         )
       );
+
+
+      // -------------------------------------------------
+      // CATEGORY
+      // -------------------------------------------------
 
       tr.appendChild(
         cell(
@@ -1268,8 +1280,53 @@ async function loadPackages() {
         )
       );
 
+
+      // -------------------------------------------------
+      // ACTIONS
+      // -------------------------------------------------
+
       const action =
         document.createElement("td");
+
+
+      const buttons =
+        document.createElement("div");
+
+      buttons.className =
+        "admin-actions";
+
+
+      // -------------------------------------------------
+      // EDIT BUTTON
+      // -------------------------------------------------
+
+      const edit =
+        document.createElement("button");
+
+      edit.type =
+        "button";
+
+      edit.textContent =
+        "Edit";
+
+      edit.addEventListener(
+        "click",
+        function () {
+
+          editPackage(
+            p
+          );
+        }
+      );
+
+      buttons.appendChild(
+        edit
+      );
+
+
+      // -------------------------------------------------
+      // DELETE BUTTON
+      // -------------------------------------------------
 
       const button =
         document.createElement("button");
@@ -1293,19 +1350,93 @@ async function loadPackages() {
         }
       );
 
-      action.appendChild(
+      buttons.appendChild(
         button
+      );
+
+
+      action.appendChild(
+        buttons
       );
 
       tr.appendChild(
         action
       );
 
+
       tbody.appendChild(
         tr
       );
+
     }
   );
+}
+
+
+// =====================================================
+// EDIT PACKAGE
+// =====================================================
+
+function editPackage(
+  p
+) {
+
+  $("packageId").value =
+    p.id || "";
+
+  $("packageEditId").value =
+    p.id || "";
+
+  $("packageName").value =
+    p.name || "";
+
+  $("packageCategory").value =
+    p.category || "";
+
+  $("packagePrice").value =
+    p.price === null ||
+    p.price === undefined
+      ? ""
+      : p.price;
+
+  $("packageOldPrice").value =
+    p.old_price === null ||
+    p.old_price === undefined
+      ? ""
+      : p.old_price;
+
+  $("packageTag").value =
+    p.tag || "";
+
+  $("packageImage").value =
+    p.image || "";
+
+  $("packageDescription").value =
+    p.description || "";
+
+  if ($("packagePriceLabel")) {
+
+    $("packagePriceLabel").value =
+      p.price_label ||
+      "From";
+  }
+
+  $("packageSave").textContent =
+    "Update Package";
+
+  $("packageMessage").textContent =
+    `Editing: ${p.name || p.id}`;
+
+  const section =
+    $("package-editing");
+
+  if (section) {
+
+    section.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
 }
 
 
@@ -1319,8 +1450,15 @@ $("packageForm").addEventListener(
 
     event.preventDefault();
 
+    const editing =
+      Boolean(
+        $("packageEditId").value.trim()
+      );
+
     $("packageMessage").textContent =
-      "Saving package…";
+      editing
+        ? "Updating package…"
+        : "Saving package…";
 
     try {
 
@@ -1361,17 +1499,28 @@ $("packageForm").addEventListener(
               $("packageImage").value.trim(),
 
             description:
-              $("packageDescription").value.trim()
+              $("packageDescription").value.trim(),
+
+            priceLabel:
+              $("packagePriceLabel")
+                ? $("packagePriceLabel").value
+                : "From"
           })
         }
       );
 
+
       $("packageMessage").textContent =
-        "Package added successfully.";
+        editing
+          ? "Package updated successfully."
+          : "Package added successfully.";
+
 
       clearPackageForm();
 
+
       await loadPackages();
+
 
     } catch (error) {
 
@@ -1399,8 +1548,11 @@ function clearPackageForm() {
   $("packageEditId").value =
     "";
 
-  $("packagePriceLabel").value =
-    "From";
+  if ($("packagePriceLabel")) {
+
+    $("packagePriceLabel").value =
+      "From";
+  }
 
   $("packageSave").textContent =
     "Add Package";
@@ -1647,9 +1799,6 @@ async function deleteGallery(
   }
 
   try {
-
-    // Gallery delete uses the ID
-    // as a query parameter.
 
     await api(
       `/admin/gallery?id=${encodeURIComponent(
