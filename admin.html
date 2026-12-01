@@ -15,29 +15,52 @@
 
 <main class="shell">
 
+  <!-- =====================================================
+       ADMIN HEADER
+       ===================================================== -->
+
   <header class="top">
+
     <a href="/" class="brand">
       RHS <span>TOUR & TRAVELS</span>
     </a>
 
     <span>PRIVATE ADMIN</span>
+
   </header>
 
 
-  <!-- LOGIN -->
+  <!-- =====================================================
+       LOGIN
+       ===================================================== -->
 
-  <section id="loginPanel" class="panel login">
+  <section
+    id="loginPanel"
+    class="panel login"
+  >
 
-    <h1>Admin sign in</h1>
+    <div class="login-brand">
+      RHS
+    </div>
+
+    <p class="eyebrow">
+      RHS TOUR AND TRAVELS
+    </p>
+
+    <h1>
+      Admin sign in
+    </h1>
 
     <p>
       Sign in with your authorized admin email and password.
     </p>
 
+
     <form id="loginForm">
 
       <label>
         Email
+
         <input
           name="email"
           type="email"
@@ -46,8 +69,10 @@
         >
       </label>
 
+
       <label>
         Password
+
         <input
           name="password"
           type="password"
@@ -56,9 +81,11 @@
         >
       </label>
 
+
       <button type="submit">
         Sign in
       </button>
+
 
       <p
         id="loginMessage"
@@ -71,39 +98,169 @@
   </section>
 
 
-  <!-- DASHBOARD -->
+  <!-- =====================================================
+       ADMIN DASHBOARD
+       ===================================================== -->
 
-  <section id="dashboard" hidden>
+  <section
+    id="dashboard"
+    hidden
+  >
 
-    <div class="heading">
 
-      <div>
+    <!-- ===================================================
+         DASHBOARD HERO
+         =================================================== -->
+
+    <section class="dashboard-hero panel">
+
+      <div class="dashboard-hero-content">
 
         <p class="eyebrow">
           RHS TOUR AND TRAVELS
         </p>
 
         <h1>
-          Admin Dashboard
+          Welcome to your Admin Dashboard
         </h1>
+
+        <p class="dashboard-intro">
+          Manage customer enquiries, tour packages,
+          payments and your website gallery from one place.
+        </p>
 
       </div>
 
-      <button
-        id="logout"
-        class="secondary"
-      >
-        Sign out
-      </button>
 
-    </div>
+      <div class="dashboard-hero-actions">
+
+        <button
+          id="refresh"
+          type="button"
+        >
+          Refresh Data
+        </button>
 
 
-    <!-- BOOKING STATS -->
+        <button
+          id="logout"
+          type="button"
+          class="secondary"
+        >
+          Sign out
+        </button>
 
-    <div class="stats">
+      </div>
 
-      <article class="panel">
+    </section>
+
+
+    <!-- ===================================================
+         CONTROL CENTER
+         =================================================== -->
+
+    <section class="panel control-center">
+
+      <div class="control-heading">
+
+        <div>
+
+          <p class="eyebrow">
+            CONTROL CENTER
+          </p>
+
+          <h2>
+            RHS Administration
+          </h2>
+
+          <p>
+            Your main management areas are shown below.
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <div class="control-grid">
+
+        <article class="control-card">
+
+          <div class="control-icon">
+            01
+          </div>
+
+          <div>
+
+            <h3>
+              Customer Enquiries
+            </h3>
+
+            <p>
+              Review bookings, customer information,
+              payment status and booking status.
+            </p>
+
+          </div>
+
+        </article>
+
+
+        <article class="control-card">
+
+          <div class="control-icon">
+            02
+          </div>
+
+          <div>
+
+            <h3>
+              Tour Packages
+            </h3>
+
+            <p>
+              Manage the tour packages currently
+              available on your website.
+            </p>
+
+          </div>
+
+        </article>
+
+
+        <article class="control-card">
+
+          <div class="control-icon">
+            03
+          </div>
+
+          <div>
+
+            <h3>
+              Gallery
+            </h3>
+
+            <p>
+              Manage the photos used by the RHS
+              TOUR AND TRAVELS website.
+            </p>
+
+          </div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+    <!-- ===================================================
+         BOOKING STATISTICS
+         =================================================== -->
+
+    <section class="stats">
+
+      <article class="panel stat-card">
 
         <small>
           Total enquiries
@@ -113,10 +270,14 @@
           0
         </strong>
 
+        <span>
+          All customer bookings
+        </span>
+
       </article>
 
 
-      <article class="panel">
+      <article class="panel stat-card">
 
         <small>
           Pending
@@ -126,10 +287,14 @@
           0
         </strong>
 
+        <span>
+          Waiting for action
+        </span>
+
       </article>
 
 
-      <article class="panel">
+      <article class="panel stat-card">
 
         <small>
           Confirmed
@@ -139,10 +304,14 @@
           0
         </strong>
 
+        <span>
+          Confirmed bookings
+        </span>
+
       </article>
 
 
-      <article class="panel">
+      <article class="panel stat-card">
 
         <small>
           Cancelled
@@ -152,18 +321,28 @@
           0
         </strong>
 
+        <span>
+          Cancelled bookings
+        </span>
+
       </article>
 
-    </div>
+    </section>
 
 
-    <!-- BOOKINGS -->
+    <!-- ===================================================
+         CUSTOMER ENQUIRIES
+         =================================================== -->
 
     <section class="panel">
 
       <div class="table-head">
 
         <div>
+
+          <p class="eyebrow">
+            CUSTOMER MANAGEMENT
+          </p>
 
           <h2>
             Customer enquiries
@@ -174,13 +353,6 @@
           </p>
 
         </div>
-
-        <button
-          id="refresh"
-          class="secondary"
-        >
-          Refresh
-        </button>
 
       </div>
 
@@ -264,13 +436,19 @@
     </section>
 
 
-    <!-- PACKAGE MANAGEMENT -->
+    <!-- ===================================================
+         PACKAGE MANAGEMENT
+         =================================================== -->
 
     <section class="panel">
 
       <div class="table-head">
 
         <div>
+
+          <p class="eyebrow">
+            PACKAGE MANAGEMENT
+          </p>
 
           <h2>
             Tour Packages
@@ -495,13 +673,19 @@
     </section>
 
 
-    <!-- GALLERY -->
+    <!-- ===================================================
+         GALLERY MANAGEMENT
+         =================================================== -->
 
     <section class="panel">
 
       <div class="table-head">
 
         <div>
+
+          <p class="eyebrow">
+            WEBSITE CONTENT
+          </p>
 
           <h2>
             Gallery
@@ -585,6 +769,10 @@
 
     </section>
 
+
+    <!-- ===================================================
+         FOOTER
+         =================================================== -->
 
     <p class="foot">
 
