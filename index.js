@@ -1397,6 +1397,141 @@ export default {
 
 
     // =================================================
+    // PUBLIC BOOKING ENQUIRY
+    // =================================================
+
+    const publicBookingMatch =
+      path.match(
+        /^\/api\/bookings\/([^/]+)$/
+      );
+
+
+    if (
+      publicBookingMatch &&
+      method === "GET"
+    ) {
+
+      try {
+
+        const bookingId =
+          decodeURIComponent(
+            publicBookingMatch[1]
+          ).trim();
+
+
+        if (!bookingId) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "Booking ID is required."
+            },
+            400
+          );
+
+        }
+
+
+        const booking =
+          await env.DB
+            .prepare(
+              `
+              SELECT
+                booking_id,
+                package_id,
+                package_name,
+                customer_name,
+                phone,
+                travel_date,
+                people,
+                status,
+                payment_method,
+                payment_status,
+                full_amount,
+                advance_amount,
+                cashout_fee,
+                payable_amount
+              FROM bookings
+              WHERE booking_id = ?
+              LIMIT 1
+              `
+            )
+            .bind(
+              bookingId
+            )
+            .first();
+
+
+        if (!booking) {
+
+          return json(
+            {
+              ok: false,
+              success: false,
+              error:
+                "Booking not found."
+            },
+            404
+          );
+
+        }
+
+
+        const fullAmount =
+          Number(
+            booking.full_amount || 0
+          );
+
+        const advanceAmount =
+          Number(
+            booking.advance_amount || 0
+          );
+
+        const dueAmount =
+          Math.max(
+            0,
+            fullAmount -
+            advanceAmount
+          );
+
+
+        return json(
+          {
+            ok: true,
+            success: true,
+
+            booking: {
+              ...booking,
+
+              due_amount:
+                dueAmount
+            }
+          }
+        );
+
+      } catch (
+        error
+      ) {
+
+        return json(
+          {
+            ok: false,
+            success: false,
+            error:
+              error?.message ||
+              "Could not load booking information."
+          },
+          500
+        );
+
+      }
+
+    }
+
+
+    // =================================================
     // PUBLIC DESTINATIONS
     // =================================================
 
