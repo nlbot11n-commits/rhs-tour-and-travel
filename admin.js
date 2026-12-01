@@ -492,23 +492,6 @@ async function loadBookings() {
         booking.payment_method ||
         "Not submitted";
 
-      if (booking.transaction_id) {
-
-        paymentMethod.appendChild(
-          document.createElement("br")
-        );
-
-        const transaction =
-          document.createElement("small");
-
-        transaction.textContent =
-          `Txn: ${booking.transaction_id}`;
-
-        paymentMethod.appendChild(
-          transaction
-        );
-      }
-
       tr.appendChild(
         paymentMethod
       );
@@ -809,10 +792,6 @@ function createPaymentControls(
   );
 
 
-  // -------------------------------------------------
-  // PAYMENT AMOUNT INFORMATION
-  // -------------------------------------------------
-
   if (
     booking.full_amount !== undefined &&
     booking.full_amount !== null
@@ -884,10 +863,6 @@ function createPaymentControls(
     "admin-actions";
 
 
-  // -------------------------------------------------
-  // MARK PAID
-  // -------------------------------------------------
-
   const paid =
     document.createElement("button");
 
@@ -914,10 +889,6 @@ function createPaymentControls(
     paid
   );
 
-
-  // -------------------------------------------------
-  // REJECT
-  // -------------------------------------------------
 
   const rejected =
     document.createElement("button");
@@ -1041,9 +1012,6 @@ async function openReceipt(
           bookingId
         )}/receipt`
       );
-
-    // Worker currently returns receiptUrl.
-    // Keep fallback for older response format.
 
     const receiptUrl =
       data.receiptUrl ||
@@ -1461,9 +1429,6 @@ async function deletePackage(
 
   try {
 
-    // Worker expects the package ID
-    // in the URL path.
-
     await api(
       `/admin/packages/${encodeURIComponent(
         p.id
@@ -1683,11 +1648,11 @@ async function deleteGallery(
 
   try {
 
-    // Worker expects the gallery ID
-    // in the URL path.
+    // Gallery delete uses the ID
+    // as a query parameter.
 
     await api(
-      `/admin/gallery/${encodeURIComponent(
+      `/admin/gallery?id=${encodeURIComponent(
         item.id
       )}`,
       {
