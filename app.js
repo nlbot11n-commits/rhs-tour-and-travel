@@ -32,6 +32,7 @@ const filters =
 
 let packages = [];
 let gallery = [];
+let destinations = [];
 
 let currentFilter = "all";
 
@@ -64,6 +65,24 @@ const translations = {
 
     noGallery:
       "No gallery photos available right now.",
+
+    noDestinations:
+      "No destinations available right now.",
+
+    destinationsTitle:
+      "Explore our destinations",
+
+    destinationsEyebrow:
+      "DISCOVER BANGLADESH",
+
+    destinationsDescription:
+      "Choose a destination and discover the tours, places and experiences waiting for you.",
+
+    viewPackages:
+      "View packages",
+
+    viewGallery:
+      "View gallery",
 
     bookNow:
       "Book now",
@@ -131,6 +150,24 @@ const translations = {
 
     noGallery:
       "এই মুহূর্তে কোনো গ্যালারি ছবি নেই।",
+
+    noDestinations:
+      "এই মুহূর্তে কোনো গন্তব্য পাওয়া যায়নি।",
+
+    destinationsTitle:
+      "আমাদের গন্তব্যসমূহ",
+
+    destinationsEyebrow:
+      "বাংলাদেশ আবিষ্কার করুন",
+
+    destinationsDescription:
+      "একটি গন্তব্য নির্বাচন করুন এবং সেখানে থাকা ট্যুর, দর্শনীয় স্থান ও অভিজ্ঞতাগুলো দেখুন।",
+
+    viewPackages:
+      "প্যাকেজ দেখুন",
+
+    viewGallery:
+      "গ্যালারি দেখুন",
 
     bookNow:
       "বুক করুন",
@@ -279,6 +316,8 @@ function setLanguage(language) {
   );
 
   updateLanguage();
+
+  renderDestinations();
 
   renderPackages();
 
@@ -607,6 +646,446 @@ function formatMoney(value) {
   return new Intl.NumberFormat(
     "en-BD"
   ).format(number);
+
+}
+
+
+// =====================================================
+// DESTINATION HELPERS
+// =====================================================
+
+function destinationName(destination) {
+
+  return (
+    destination?.name ||
+    "Destination"
+  );
+
+}
+
+
+function destinationDescription(destination) {
+
+  return (
+    destination?.description ||
+    ""
+  );
+
+}
+
+
+function destinationImage(destination) {
+
+  return (
+    destination?.image ||
+    ""
+  );
+
+}
+
+
+// =====================================================
+// CREATE DESTINATION SECTION
+// =====================================================
+
+function createDestinationSection() {
+
+  if (
+    document.getElementById(
+      "rhsDestinationsSection"
+    )
+  ) {
+    return;
+  }
+
+
+  const packageSection =
+    document.querySelector(
+      ".packages-section"
+    );
+
+
+  if (!packageSection) {
+    return;
+  }
+
+
+  const section =
+    document.createElement("section");
+
+  section.className =
+    "section destinations-section";
+
+  section.id =
+    "rhsDestinationsSection";
+
+
+  const head =
+    document.createElement("div");
+
+  head.className =
+    "section-head";
+
+
+  const content =
+    document.createElement("div");
+
+
+  const eyebrow =
+    document.createElement("div");
+
+  eyebrow.className =
+    "eyebrow";
+
+  eyebrow.textContent =
+    t("destinationsEyebrow");
+
+
+  const title =
+    document.createElement("h2");
+
+  title.innerHTML =
+    `${escapeHTML(
+      t("destinationsTitle")
+    )} <em>with RHS</em>`;
+
+
+  const description =
+    document.createElement("p");
+
+  description.textContent =
+    t("destinationsDescription");
+
+
+  content.appendChild(
+    eyebrow
+  );
+
+  content.appendChild(
+    title
+  );
+
+  content.appendChild(
+    description
+  );
+
+
+  head.appendChild(
+    content
+  );
+
+
+  const grid =
+    document.createElement("div");
+
+  grid.id =
+    "destinationGrid";
+
+  grid.className =
+    "destination-grid";
+
+
+  section.appendChild(
+    head
+  );
+
+  section.appendChild(
+    grid
+  );
+
+
+  packageSection.parentNode.insertBefore(
+    section,
+    packageSection
+  );
+
+}
+
+
+// =====================================================
+// LOAD DESTINATIONS
+// =====================================================
+
+async function loadDestinations() {
+
+  createDestinationSection();
+
+
+  const container =
+    document.getElementById(
+      "destinationGrid"
+    );
+
+
+  if (!container) {
+    return;
+  }
+
+
+  container.innerHTML =
+    `<p>${escapeHTML(
+      t("loading")
+    )}</p>`;
+
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/destinations",
+        {
+          method: "GET",
+          headers: {
+            "Accept":
+              "application/json"
+          },
+          cache: "no-store"
+        }
+      );
+
+
+    if (!response.ok) {
+
+      throw new Error(
+        "Could not load destinations."
+      );
+
+    }
+
+
+    const data =
+      await response.json();
+
+
+    if (
+      data &&
+      Array.isArray(
+        data.destinations
+      )
+    ) {
+
+      destinations =
+        data.destinations;
+
+    } else {
+
+      destinations = [];
+
+    }
+
+
+    renderDestinations();
+
+  } catch (error) {
+
+    console.error(
+      "Destination loading error:",
+      error
+    );
+
+    destinations = [];
+
+    renderDestinations();
+
+  }
+
+}
+
+
+// =====================================================
+// RENDER DESTINATIONS
+// =====================================================
+
+function renderDestinations() {
+
+  createDestinationSection();
+
+
+  const container =
+    document.getElementById(
+      "destinationGrid"
+    );
+
+
+  if (!container) {
+    return;
+  }
+
+
+  container.innerHTML =
+    "";
+
+
+  if (!destinations.length) {
+
+    container.innerHTML =
+      `<p>${escapeHTML(
+        t("noDestinations")
+      )}</p>`;
+
+    return;
+
+  }
+
+
+  destinations.forEach(
+    function (destination) {
+
+      const card =
+        document.createElement(
+          "article"
+        );
+
+      card.className =
+        "destination-card";
+
+
+      const image =
+        document.createElement(
+          "img"
+        );
+
+      image.className =
+        "destination-image";
+
+      image.loading =
+        "lazy";
+
+      image.alt =
+        destinationName(
+          destination
+        );
+
+      image.src =
+        destinationImage(
+          destination
+        );
+
+
+      const body =
+        document.createElement(
+          "div"
+        );
+
+      body.className =
+        "destination-body";
+
+
+      const title =
+        document.createElement(
+          "h3"
+        );
+
+      title.textContent =
+        destinationName(
+          destination
+        );
+
+
+      const description =
+        document.createElement(
+          "p"
+        );
+
+      description.className =
+        "destination-description";
+
+      description.textContent =
+        destinationDescription(
+          destination
+        );
+
+
+      const actions =
+        document.createElement(
+          "div"
+        );
+
+      actions.className =
+        "destination-actions";
+
+
+      const packagesLink =
+        document.createElement(
+          "a"
+        );
+
+      packagesLink.className =
+        "destination-link";
+
+      packagesLink.href =
+        `packages.html?destination=${encodeURIComponent(
+          destination.id
+        )}`;
+
+      packagesLink.textContent =
+        t("viewPackages") +
+        " →";
+
+
+      const galleryLink =
+        document.createElement(
+          "a"
+        );
+
+      galleryLink.className =
+        "destination-link";
+
+      galleryLink.href =
+        `gallery.html?destination=${encodeURIComponent(
+          destination.id
+        )}`;
+
+      galleryLink.textContent =
+        t("viewGallery") +
+        " →";
+
+
+      actions.appendChild(
+        packagesLink
+      );
+
+      actions.appendChild(
+        galleryLink
+      );
+
+
+      body.appendChild(
+        title
+      );
+
+      if (
+        destinationDescription(
+          destination
+        )
+      ) {
+
+        body.appendChild(
+          description
+        );
+
+      }
+
+      body.appendChild(
+        actions
+      );
+
+
+      card.appendChild(
+        image
+      );
+
+      card.appendChild(
+        body
+      );
+
+
+      container.appendChild(
+        card
+      );
+
+    }
+  );
 
 }
 
@@ -1429,6 +1908,7 @@ async function handleBookingSubmit(
 
 
   const submitButton =
+    event.submitter ||
     bookingForm.querySelector(
       'button[type="submit"]'
     );
@@ -1800,6 +2280,7 @@ async function initRHS() {
 
 
   await Promise.allSettled([
+    loadDestinations(),
     loadPackages(),
     loadGallery()
   ]);
