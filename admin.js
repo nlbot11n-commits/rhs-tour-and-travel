@@ -1162,15 +1162,8 @@ async function deleteGallery(encodedId) {
 
   try {
 
-    /*
-      IMPORTANT:
-      This query-parameter version is intentionally kept
-      because this is the version already tested and working
-      on the current deployed system.
-    */
-
     await api(
-      `/admin/gallery?id=${encodeURIComponent(id)}`,
+      `/admin/gallery/${encodeURIComponent(id)}`,
       {
         method: "DELETE"
       }
